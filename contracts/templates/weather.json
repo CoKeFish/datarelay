@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "network": "testnet",
+  "project": "weather",
+  "freight": false,
+  "feeds": [
+    { "name": "nyc_temperature", "source": "temp", "min": -1000, "max": 700, "maxDelta": 200, "maxAgeSeconds": 1800 }
+  ]
+}

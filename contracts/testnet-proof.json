@@ -1,0 +1,150 @@
+{
+  "network": "Testnet",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "contracts": {
+    "registry": {
+      "id": "CCIJX3NMW3FLY3IQLEH2UZW5VD4QSAKAY7IM5ZTMF2KAOHONYC7NM6FW",
+      "wasm": "0142e0c00a2c9dfa1c02cab85dd236c0d3f211151396db8e8a0e5748fc84eeaa"
+    },
+    "freight": {
+      "id": "CC3WSBAEEVOYEC352UZHP3N3DZH74FYRUPCHNCRXT4FJYGMMPMX2CYFX",
+      "wasm": "e3fbfee7f3cb7325ead67b1310a141e723e80b0dd634266ac1bf1186536f321f"
+    }
+  },
+  "transactions": {
+    "accounts": {
+      "hash": "ff93b4e8796b08bdb3a6b6568042f5f427d0ba0ece9b77fecee7ffbaf08b5b77",
+      "ledger": 6299228,
+      "status": "SUCCESS"
+    },
+    "registryUpload": {
+      "hash": "04e26d799c4ea5704af3704125e3228e6ed106065b27bab0bf40b33f28b325ac",
+      "ledger": 6299229,
+      "status": "SUCCESS"
+    },
+    "registryDeploy": {
+      "hash": "7a7bd79c49e332b5917ce3bb5b6780ff0f5a79d9a685f6558f58e83b55a78c27",
+      "ledger": 6299230,
+      "status": "SUCCESS"
+    },
+    "freightUpload": {
+      "hash": "de92c2d23e3c8d63c2134833f77e85f6bba059b4f7a6126615fc74d0996a9426",
+      "ledger": 6299231,
+      "status": "SUCCESS"
+    },
+    "freightDeploy": {
+      "hash": "bc67c6846fc9254cecde7aea2c40c75af20c3976bea9e14de0917d4bf041d39b",
+      "ledger": 6299232,
+      "status": "SUCCESS"
+    },
+    "register_container": {
+      "hash": "3e4ce7749f15d7e7f2b366fdc17413ce08bf01ac17b00bf8e84dd38f2ccd4fd2",
+      "ledger": 6299233,
+      "status": "SUCCESS"
+    },
+    "register_ltl": {
+      "hash": "d1ecd0476529ffb2acec5863cb249050a17ad7412e5e22845349c9827d23a91b",
+      "ledger": 6299234,
+      "status": "SUCCESS"
+    },
+    "register_diesel": {
+      "hash": "4448c464d7b1e19121e33aeca248e63cffc4f2147f819314901bb2e4004e533f",
+      "ledger": 6299235,
+      "status": "SUCCESS"
+    },
+    "publish": {
+      "hash": "02ca7caab2b49a835f9aa2dd2e31526f09946586e55177d72ab00a8fc35b0427",
+      "ledger": 6299236,
+      "status": "SUCCESS"
+    },
+    "settle": {
+      "hash": "56768c08423d0665a8f97bfa3d5a03bc2eef20308743800782e6c5686321e27b",
+      "ledger": 6299237,
+      "status": "SUCCESS"
+    },
+    "duplicate": {
+      "hash": "fb6d0966e12aeebdcdc2968b48a0525e85fdd310138b8968838ce93301847694",
+      "ledger": 6299238,
+      "status": "FAILED",
+      "contractError": 101
+    }
+  },
+  "fields": {
+    "container": {
+      "feed_id": "1",
+      "definition": {
+        "source": "https://www.odfl.com/us/en/resources/fuel-surcharge.html",
+        "category": "container",
+        "unit": "percent",
+        "decimals": 2,
+        "parserSha": "8dacbe6a480f1f71a2a7165529731344320d86796d23a0f7ccb7f89aacfdd40c"
+      },
+      "ruleHash": "7667be629a75b50aa2b480b1e7bce695c408606fe19fb773df43a58c2f9cea9f",
+      "value": 62.3,
+      "evidence": "CONTAINER SHIPMENTS: Effective Wed 12/16/2026 to Tue 12/22/2026 the container fuel will be as follows: 62.3% (39.9% average one year ago today) (ODFL 705 TARIFF ONLY",
+      "start": "2026-12-16",
+      "end": "2026-12-22",
+      "time": 1797519787216,
+      "sample": false,
+      "hash": "e56e06e735d459003035efc6149578f90a9fef9c4a82c9fbc1dacc43b65a3bb8"
+    },
+    "ltl": {
+      "feed_id": "2",
+      "definition": {
+        "source": "https://www.odfl.com/us/en/resources/fuel-surcharge.html",
+        "category": "ltl",
+        "unit": "percent",
+        "decimals": 2,
+        "parserSha": "8dacbe6a480f1f71a2a7165529731344320d86796d23a0f7ccb7f89aacfdd40c"
+      },
+      "ruleHash": "b19e53c1139a757f4238a574fcf14c6c8ae6b7bfc9e9a866e9679b1687ac89e0",
+      "value": 40.82,
+      "evidence": "QUOTE FROM WED 12/23/2026 TO TUE 12/29/2026 LTL SHIPMENTS: 40.82%",
+      "start": "2026-12-23",
+      "end": "2026-12-29",
+      "time": 1797519787216,
+      "sample": false,
+      "hash": "a6c1d1f971f3f6ab95f8794d5d6ca7914ccd05b8a15e38f29aea568bf3ba3b49"
+    },
+    "diesel": {
+      "feed_id": "3",
+      "definition": {
+        "source": "https://www.eia.gov/petroleum/gasdiesel/",
+        "category": "diesel",
+        "unit": "usd_gal",
+        "decimals": 3,
+        "parserSha": "8dacbe6a480f1f71a2a7165529731344320d86796d23a0f7ccb7f89aacfdd40c"
+      },
+      "ruleHash": "7f66db5f1a52ea6c7d4712ca3883686a492f5651e6f92ec382e0f55aa489eb63",
+      "value": 5.015,
+      "evidence": "U.S. On-Highway Diesel Fuel Prices* · U.S. · 2026-12-14 · 5.015 USD per gallon",
+      "sourceDate": "2026-12-14",
+      "time": 1797519787217,
+      "sample": false,
+      "hash": "b580d48643d38fbc2a5f5775c3583f889667296940e0176e891ed2acaa8c0881"
+    }
+  },
+  "checks": {
+    "wrongCategory": {
+      "simulationError": 105
+    },
+    "outsidePeriod": {
+      "simulationError": 110
+    },
+    "duplicate": {
+      "simulationError": 101
+    }
+  },
+  "protocol": 30,
+  "payment": {
+    "orderId": "1001",
+    "payer": "GABWORTI2NIUP6RVUVENIDFHALC5EJDKYHSAU7YE2AEGJ4BBTMCDF7HW",
+    "recipient": "GAJ4U3JAZ73JWWYYB5N4WQCF66VUT2T3UBLFMM5BVHMXI5EM4J4DFTHG",
+    "base": "10000000000",
+    "amount": "6230000000",
+    "settledAt": "1797519839",
+    "before": "84398594258",
+    "after": "90628594258",
+    "afterDuplicate": "90628594258"
+  }
+}

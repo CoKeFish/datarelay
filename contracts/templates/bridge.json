@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "network": "testnet",
+  "project": "bridge",
+  "freight": true,
+  "feeds": [
+    { "name": "container", "source": "container", "min": 0, "max": 10000, "maxDelta": 1000, "maxAgeSeconds": 3600 },
+    { "name": "ltl", "source": "ltl", "min": 0, "max": 10000, "maxDelta": 1000, "maxAgeSeconds": 3600 },
+    { "name": "diesel", "source": "diesel", "min": 1, "max": 100000, "maxDelta": 1000, "maxAgeSeconds": 3600 }
+  ]
+}

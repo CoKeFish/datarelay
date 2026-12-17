@@ -1,0 +1,43 @@
+{
+  "name": "datarelay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "core": "cargo build --manifest-path crates/core/Cargo.toml --release --target wasm32-unknown-unknown",
+    "dev": "npm run core && node --use-system-ca ./node_modules/vite/bin/vite.js --host 127.0.0.1",
+    "build": "npm run core && tsc --noEmit && vite build",
+    "preview": "node --use-system-ca ./node_modules/vite/bin/vite.js preview --host 127.0.0.1",
+    "test": "npm run core && tsx --test tests/*.test.ts",
+    "contracts:build": "stellar contract build --manifest-path contracts/Cargo.toml",
+    "contracts:test": "cargo test --locked --manifest-path contracts/Cargo.toml",
+    "oracle:init": "node --use-system-ca --import tsx scripts/oracle.mjs init",
+    "oracle:setup": "node --use-system-ca --import tsx scripts/oracle.mjs setup",
+    "oracle:plan": "node --use-system-ca --import tsx scripts/oracle.mjs plan",
+    "oracle:deploy": "npm run contracts:build && node --use-system-ca --import tsx scripts/oracle.mjs deploy",
+    "oracle:publish": "node --use-system-ca --import tsx scripts/oracle.mjs publish",
+    "oracle:verify": "node --use-system-ca --import tsx scripts/oracle.mjs verify",
+    "oracle:smoke": "npm run oracle:verify && node --use-system-ca --import tsx scripts/testnet.mjs --installed",
+    "testnet:demo": "npm run contracts:build && node --use-system-ca --import tsx scripts/testnet.mjs",
+    "testnet:verify": "node --use-system-ca scripts/verify-testnet.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "lucide-react": "^0.577.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cheerio": "^1.1.2",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

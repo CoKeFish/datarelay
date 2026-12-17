@@ -1,0 +1,77 @@
+# Deploy an oracle project on Stellar Testnet
+
+A project uses one precompiled [registry](registry/src/lib.rs) for its feeds and optionally one [freight consumer](freight/src/lib.rs). The CLI derives the addresses, uploads missing WASM, invokes constructors, installs rules, publishes the first readings and reads them back. A project can be deployed again without knowing the last transaction hash.
+
+## Choose a workflow
+
+Start at the repository root with Node 22.22, Rust 1.95, rustup and Stellar CLI 28.0.0. The contracts use Soroban SDK 28.0.0 with OpenZeppelin 0.8.0. They were tested on protocol 30.
+
+```bash
+npm ci
+rustup target add wasm32v1-none
+npm run contracts:test
+npm run contracts:build
+```
+
+### Inspect an existing deployment without signing
+
+```bash
+npm run oracle:verify
+npm run oracle:verify -- contracts/templates/weather.json
+npm run testnet:verify
+```
+
+The state verifier reads the local manifest under `.stellar/deployments/` first. On a clean machine it uses the public [bridge](deployments/bridge.json) or [weather](deployments/weather.json) snapshot. It compares the addresses, downloaded WASM hashes, administrator, consumer settings, publisher, full rules, versions, history and evidence. If a public snapshot has been superseded, the verifier checks its historical sequence. A stale reading remains inspectable. The consumer can only quote eligible rates.
+
+The separate transaction verifier checks the [payment record](deployments/settlement.json) through RPC while transaction history is retained. Neither read-only command requires a secret key.
+
+### Install a project you control
+
+```bash
+npm run oracle:setup
+npm run oracle:plan -- contracts/templates/bridge.json
+npm run oracle:deploy -- contracts/templates/bridge.json
+npm run oracle:publish -- contracts/templates/bridge.json
+npm run oracle:verify -- contracts/templates/bridge.json
+```
+
+- **Setup** creates or reuses two dedicated Stellar CLI identities, `datarelay-test-owner-v1` and `datarelay-test-publisher-v1`. The CLI uses the OS credential store with configuration under `~/.config/datarelay-testnet`. Friendbot funds missing accounts. The tool stops if secure storage is unavailable. Keep these identities available for subsequent writes.
+- **Plan** validates the file and prints the fields offline. It never signs. The default file is [bridge.json](templates/bridge.json). Use [weather.json](templates/weather.json) for a registry without payments.
+- **Deploy** rebuilds the two artifacts. The owner signs deployment and configuration. The publisher signs a separate batch for feeds without readings. An unchanged installation sends zero transactions. Re-running deploy is safe after a partial installation. Do not run concurrent writers against the same identities.
+- **Publish** refreshes all fields in one atomic batch. Any invalid member rejects the entire batch. A failed fetch leaves the previous accepted reading eligible until expiry unless an authorized account pauses the feed. There is no background scheduler.
+- **Verify** reads chain state and simulates a quote when a current freight rate is available. It does not pay anyone.
+- **Smoke** is an optional payment test for the local default bridge. Run `npm run oracle:publish` if needed, then `npm run oracle:smoke`. A disposable account pays test XLM to the project owner. Each run funds a different payer. The script deliberately submits a duplicate to verify error 101. Inspect `.stellar/deployments/settlement.json`.
+
+The network is fixed to `https://soroban-testnet.stellar.org` with passphrase `Test SDF Network ; September 2015`. Deployment transactions use a fresh sequence number, simulated resource costs and a 10 test XLM fee ceiling per transaction. Do not reuse these project identities for Mainnet. Endpoints, evidence and public keys in the signed transactions are public.
+
+### Create a new configuration
+
+```bash
+npm run oracle:init -- markets xlm eur
+npm run oracle:plan -- contracts/templates/markets.json
+npm run oracle:deploy -- contracts/templates/markets.json
+```
+
+The generator never overwrites an existing template. You can also download a template under **Testnet proof → Templates** or from a preset oracle's detail view. Pass the saved file path after `--`.
+
+| Field | Meaning |
+|---|---|
+| `schema`, `network` | Use 1 and `testnet`. |
+| `project` | Lowercase slug, up to 32 characters. Reuse it to recover an installation with the same owner. Change it to create a separate instance. |
+| `freight` | Deploy the consumer for `container` or `ltl`. It uses the native test XLM Stellar Asset Contract. |
+| `feeds` | One to eight entries. A name is unique per owner and registry. |
+| `source` | One of `container`, `ltl`, `diesel`, `gas`, `temp`, `xlm` or `eur`. The CLI derives URLs and units from reviewed definitions. Browser-only custom API URLs cannot enter the server-side publisher. |
+| `min`, `max`, `maxDelta` | Integers in the displayed scale. A freight delta of 1,000 permits a change of ten percentage points. |
+| `maxAgeSeconds` | 60 to 604,800 seconds from observation time. This is separate from the service period. |
+
+The rule hash binds the publisher's extraction definition, including a SHA-256 digest of the LF-normalized parser file. Bounds and publisher addresses are checked separately against contract state. A new source can be added under a new name. Reusing a name with changed settings fails. Deliberate rule revisions use the contract's owner-authorized `update_feed` path. The installer never upgrades code or removes a feed automatically.
+
+## Ecosystem choices
+
+| Reused building block | Reason |
+|---|---|
+| [Stellar CLI upload and deploy](https://developers.stellar.org/docs/tools/cli/cookbook/deploy-contract) and [Soroban constructors](https://developers.stellar.org/docs/build/smart-contracts/example-contracts/deployer) | A single WASM hash can back independent projects. The CLI derives each address from Testnet, the owner and the SHA-256 salt of `datarelay:v1:<project>:<registry or freight>`. Each instance is initialized at creation. An extra on-chain factory would add another administrator and contract to maintain. |
+| [OpenZeppelin Access Control](https://docs.openzeppelin.com/stellar-contracts/access/access-control) and [Pausable](https://docs.openzeppelin.com/stellar-contracts/utils/pausable) | Admin authorization, two-step administrator handoff and a global emergency stop. Feed ownership and publisher permissions remain scoped to each feed. |
+| [Stellar JS SDK and RPC](https://stellar.github.io/js-stellar-sdk/reference/network-rpc/) | Typed arguments from the WASM specification, simulation, resource fees, submission, polling and binary verification. Signing stays with the local CLI for managed deployments. |
+
+A stable signing identity matters more than a saved JSON file. Losing the signer prevents future authorized writes. The scripts do not restore archived entries, rotate lost keys or extend TTL automatically. Testnet can reset. The contracts are unaudited.
