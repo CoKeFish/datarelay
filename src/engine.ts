@@ -33,7 +33,7 @@ export function meta(f: Origin) {
     org: new URL(f.api.url).hostname,
     url: f.api.url,
     field: pathText(f.api.path),
-    color: '#87d6ff',
+    color: '#1474a3',
     unit: f.api.unit,
   }
 }

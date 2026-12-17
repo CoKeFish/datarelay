@@ -33,7 +33,7 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## Try it in 2 minutes
 
-The home page shows example readings. Drag the globe to rotate it or pause it with the motion control. **How it works** walks through the recorded freight example. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
+Select a sample feed on the home page to open its source. The Stellar postmark opens the recorded Testnet proof. **How it works** walks through the freight example. Drag the globe to rotate it or pause it with the motion control. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
 
 1. [Start the app locally](#run-it-locally) and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
 2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
@@ -133,6 +133,7 @@ flowchart LR
 |---|---|---|---|
 | 2026-12-17 | Keep one [payment rule](crates/core/src/lib.rs) for the contract and the simulator, with the same error codes. | The two former copies disagreed on the maximum age of a reading. | Testing two implementations against each other. |
 | 2026-12-17 | Publish from the browser with a disposable Testnet account. | Anyone can create an oracle and see a contract use it without installing a wallet. | Keeping a publisher key on the server. Requiring a wallet extension for a Testnet demo. |
+| 2026-12-17 | Give the courier a letter and put the Testnet receipt behind a postmark. | Tie the identity to the journey of a reading. Keep simulations clearly labeled. | A decorative globe as the main identity. |
 | 2026-12-17 | Render the globe locally with a 3D projection on Canvas. | Keeps the demo self-contained and usable offline. | Remote tiles or a required WebGL context. |
 | 2026-12-17 | Reuse compiled WASM, deterministic per-project addresses and owner-scoped feed names. | A retry recovers the same contracts and history without storing private keys in the application. | Redeploying for every reading or adding a factory contract. |
 | 2026-12-17 | Share one registry across feeds and keep the consumer independent. | A payer pins a specific version, sequence, rule hash and spending cap. | One deployment per feed and a price-only schema. |

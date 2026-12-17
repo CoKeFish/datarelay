@@ -187,6 +187,12 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
             {valueText(feed.key, r.value)}%
           </div>
           <div className="large">{usdc(receipt ?? current.amount)}</div>
+          <span
+            aria-hidden="true"
+            className={'simulated-seal' + (receipt !== undefined ? ' impressed' : '')}
+          >
+            Simulated
+          </span>
         </div>
         <div aria-live="polite" className={'notice ' + (blocked ? 'error' : '')}>
           {status}

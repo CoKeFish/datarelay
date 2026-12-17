@@ -1,11 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <defs>
-    <linearGradient id="relay" x1="6" y1="4" x2="33" y2="36" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#e3daff"/><stop offset=".5" stop-color="#b19aff"/><stop offset="1" stop-color="#7352ff"/>
-    </linearGradient>
-  </defs>
-  <g fill="url(#relay)">
-    <path d="M11 2h10a18 18 0 1 1 0 36H1l4-7h16a11 11 0 1 0 0-22H7z"/>
-    <path d="M9 13h12a7 7 0 0 1 0 14H7l4-7h10a1 1 0 0 0 0-2H6z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 42">
+  <g fill="#5235ED">
+    <path d="M14 2H34C46 2 53 11 50 23C48 33 39 40 27 40H6L10 32H28C35 32 40 28 41 22C43 15 39 10 32 10H10Z"/>
+    <path d="M5 14H30C35 14 38 17 36 22C35 26 32 28 27 28H2L5 22H24L26 19H2Z"/>
   </g>
 </svg>

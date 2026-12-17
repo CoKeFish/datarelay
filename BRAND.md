@@ -1,32 +1,32 @@
 # DataRelay
 
-**Web data, onchain.**
+**Web data, delivered.**
 
-Turn websites and APIs into oracles for Stellar smart contracts. No code required.
+A website publishes a number. DataRelay brings it to a Stellar contract with evidence of its origin. Tell that story with a courier carrying a single letter.
 
-## Mark
+## Identity
 
 ![DataRelay symbol](src/brand.svg)
 
-The two tracks of the D represent a source signal and its relay to a smart contract. Use the [original vector](src/brand.svg) for the app, slides and social profiles. Pair it with **DataRelay** in Geist SemiBold. Keep the capital D and R. Leave at least a quarter of the symbol's width clear on each side. The minimum standalone size is 16 px.
+Use the [vector mark](src/brand.svg) at 16 px or larger. Its three strokes run forward into the D. Pair it with DataRelay in Bricolage Grotesque ExtraBold. Keep a quarter of the symbol width clear around the lockup.
 
-## Color and typography
+[The courier](src/courier.png) is original AI-generated artwork. Preserve the whole silhouette, especially the yellow letter and the shoes. The small four-point star on the envelope doubles as the separator between readings. Use the character at arrival and setup. Keep tables, proofs and payment controls focused on the actual data.
 
-| Role | Color |
-| --- | --- |
-| Page background | `#070710` |
-| Raised surfaces | `#12121E` |
-| Text | `#F4F4FF` |
-| Primary action and focus | `#BBA4FF` |
-| Orbit gradient | `#E3DAFF` → `#B19AFF` → `#7352FF` |
-| Accepted reading | `#60E1AD` |
-| Warning | `#F5BF71` |
-| Error | `#FF9C88` |
+## Printing palette
 
-Set headings and the home page in Geist, workspace controls in Inter and technical labels in IBM Plex Mono. Pair status colors with explicit labels. Use dark text on light violet buttons.
+| Ink | Value | Purpose |
+| --- | --- | --- |
+| Cream | `#FFF9EA` | Paper and reading surfaces |
+| Black violet | `#191622` | Text, rules and the night sky |
+| Ultramarine | `#5132E8` | Actions, links and emphasis |
+| Postal yellow | `#FFCB45` | Envelope and example feeds |
+| Green | `#075E40` | Accepted reading |
+| Brick | `#AD2919` | Errors and blocked actions |
 
-## Motion and evidence
+Use Bricolage Grotesque for headlines and totals. Set home page copy and workspace controls in Hanken Grotesk. Use IBM Plex Mono for exact data and technical identifiers. Keep numbers and units together.
 
-The globe illustrates data traveling between sources. Its routes are decorative. Its callouts use the same example values as the feed strip. In presentations, describe the browser playground as a simulation and use **Testnet proof** for the recorded transaction.
+## Evidence and motion
 
-The globe rotates on drag. The camera, labels and globe move at different rates with the pointer and scroll position. Keep all actions accessible without interacting with the globe. Honor reduced motion, pause when offscreen and provide a pause control for automatic motion.
+The Stellar postmark links to the recorded Testnet receipt. The local payment stamp always says **Simulated**. Never present the animated routes as real network traffic. The strip shows sample readings. A live reading can be published from its detail view.
+
+Use short ink impressions to acknowledge delivery. The globe responds to drag and scroll in the walkthrough. Respect reduced motion and pause the globe off screen. The app should retain its identity without any animation.

@@ -10,7 +10,7 @@ export const sources = {
     digits: 5,
     value: 0.11478,
     interval: 5,
-    color: '#b7a5ff',
+    color: '#5235ed',
   },
   container: {
     name: 'Container surcharge',
@@ -21,7 +21,7 @@ export const sources = {
     digits: 2,
     value: 62.3,
     interval: 1440,
-    color: '#63e3bf',
+    color: '#0b805c',
   },
   eur: {
     name: 'EUR / USD rate',
@@ -32,7 +32,7 @@ export const sources = {
     digits: 4,
     value: 1.0704,
     interval: 60,
-    color: '#7cb4ff',
+    color: '#1d65bf',
   },
   diesel: {
     name: 'US diesel price',
@@ -43,7 +43,7 @@ export const sources = {
     digits: 3,
     value: 5.015,
     interval: 1440,
-    color: '#ffb36a',
+    color: '#aa500a',
   },
   temp: {
     name: 'New York temperature',
@@ -54,7 +54,7 @@ export const sources = {
     digits: 1,
     value: 1.1,
     interval: 15,
-    color: '#63d9f8',
+    color: '#08728f',
   },
   ltl: {
     name: 'LTL fuel surcharge',
@@ -65,7 +65,7 @@ export const sources = {
     digits: 2,
     value: 40.82,
     interval: 1440,
-    color: '#63e3bf',
+    color: '#0b805c',
   },
   gas: {
     name: 'US gasoline price',
@@ -76,7 +76,7 @@ export const sources = {
     digits: 3,
     value: 3.393,
     interval: 1440,
-    color: '#ffb36a',
+    color: '#aa500a',
   },
 } as const
 

@@ -23,7 +23,7 @@ import { Playground } from './components/Playground'
 import { Proof } from './components/Proof'
 import { ModalBox } from './components/ui'
 import { offline, type Feed } from './engine'
-import { Globe } from './Globe'
+import courier from './courier.png'
 import { Landing } from './Landing'
 import { Brand } from './Relay'
 import { EIA, ODFL } from './sources'
@@ -150,9 +150,6 @@ function App() {
                   <i />
                   {offline ? 'Offline' : 'Local sandbox'}
                 </span>
-                <span className="avatar" title="Equipo Dinamita">
-                  ED
-                </span>
               </div>
             </div>
           </header>
@@ -165,12 +162,12 @@ function App() {
             {page === 'Oracles' ? (
               <>
                 <section className="hero">
-                  <Globe compact />
+                  <img className="relay-art" alt="" src={courier} />
                   <div className="hero-text">
                     <h1>
-                      Turn web data into oracles<span>.</span>
+                      Your oracle desk<span>.</span>
                     </h1>
-                    <p>Bring web pages and public APIs to Stellar without writing code.</p>
+                    <p>Choose a website or API to send a reading to Stellar.</p>
                     <form
                       className="url"
                       onSubmit={(e) => {

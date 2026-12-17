@@ -92,7 +92,7 @@ const mapColors = Array.from({ length: 18 }, (_, i) => {
   return 'rgb(' + [76 + 153 * t, 64 + 155 * t, 184 + 71 * t].join(',') + ')'
 })
 
-export function Globe({ compact = false }: { compact?: boolean }) {
+export function Globe() {
   const [paused, setPaused] = useState(false)
   const pause = useRef(false)
   const redraw = useRef<() => void>(() => {})
@@ -296,13 +296,22 @@ export function Globe({ compact = false }: { compact?: boolean }) {
         time += delta / 1000
         x += (mx - x) * 0.11
         y += (my - y) * 0.11
-        scroll += ((compact ? 0 : Math.min(window.scrollY / innerHeight, 1)) - scroll) * 0.13
+        scroll +=
+          (Math.min(
+            1,
+            Math.max(
+              -1,
+              1 - ((sky.getBoundingClientRect().top + sky.clientHeight / 2) * 2) / innerHeight,
+            ),
+          ) -
+            scroll) *
+          0.13
       } else if (reduce.matches) {
         x = y = scroll = 0
       }
       layer.style.translate =
         -x * 12 + 'px ' + (scroll * Math.min(108, el.clientWidth * 0.08) - y * 8) + 'px'
-      if (!compact) sky.style.setProperty('--drift', -scroll * 65 + y * 8 + 'px')
+      sky.style.setProperty('--drift', -scroll * 65 + y * 8 + 'px')
       draw()
     }
     function refresh() {
@@ -327,7 +336,7 @@ export function Globe({ compact = false }: { compact?: boolean }) {
       }
     }
     function grab(e: PointerEvent) {
-      if (compact || e.button !== 0) return
+      if (e.button !== 0) return
       el.setPointerCapture(e.pointerId)
       drag = e.clientX + (spin * el.clientWidth) / 360
     }
@@ -352,10 +361,10 @@ export function Globe({ compact = false }: { compact?: boolean }) {
       document.removeEventListener('visibilitychange', refresh)
       reduce.removeEventListener('change', refresh)
     }
-  }, [compact])
+  }, [])
   return (
     <>
-      <div className={compact ? 'relay-art' : 'planet'} aria-hidden="true">
+      <div className="planet" aria-hidden="true">
         <canvas ref={canvas} />
       </div>
       <button

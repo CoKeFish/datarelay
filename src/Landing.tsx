@@ -15,17 +15,54 @@ import {
   Blocks,
 } from 'lucide-react'
 import { Globe } from './Globe'
-import { Brand, Chart } from './Relay'
+import courier from './courier.png'
+import { Brand } from './Relay'
 import receipt from '../contracts/deployments/settlement.json'
-import { seed } from './engine'
 import { sources, valueText, ODFL } from './sources'
 
+function Postmark({ open }: { open: () => void }) {
+  return (
+    <button className="postmark" onClick={open} aria-label="View Stellar Testnet proof">
+      <svg viewBox="0 0 180 112" fill="none" aria-hidden="true">
+        <circle cx="55" cy="56" r="52" stroke="currentColor" strokeWidth="2.5" />
+        <circle cx="55" cy="56" r="33" stroke="currentColor" strokeWidth="1.5" />
+        <path id="post-top" d="M17 56a38 38 0 0 1 76 0" />
+        <path id="post-bottom" d="M8 56a47 47 0 0 0 94 0" />
+        <g fill="currentColor" textAnchor="middle">
+          <text>
+            <textPath href="#post-top" startOffset="50%">
+              STELLAR
+            </textPath>
+          </text>
+          <text>
+            <textPath href="#post-bottom" startOffset="50%">
+              TESTNET
+            </textPath>
+          </text>
+          <circle cx="13" cy="56" r="2.5" />
+          <circle cx="97" cy="56" r="2.5" />
+        </g>
+        <g transform="translate(32,33) scale(1.44)">
+          <Stellar />
+        </g>
+        {[33, 44, 55, 66, 77].map((y) => (
+          <path
+            key={y}
+            d={'M106 ' + y + ' q14 -8 34 0 t35 0'}
+            stroke="currentColor"
+            strokeWidth="2.5"
+          />
+        ))}
+      </svg>
+    </button>
+  )
+}
 function Stellar() {
   return (
     <svg
       viewBox="0 0 32 32"
-      width="21"
-      height="21"
+      width="32"
+      height="32"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.45"
@@ -36,15 +73,13 @@ function Stellar() {
   )
 }
 
-const samples = seed().feeds
 const { payment, fields } = receipt
 const testAmount = (amount: string) => (Number(amount) / 1e7).toLocaleString('en-US') + ' XLM'
 const rate = valueText('container', fields.container.value) + '%'
-const example = (key: keyof typeof sources) => valueText(key, sources[key].value)
 const metrics = [
   ['xlm', 'XLM / USD', Stellar],
-  ['container', 'Freight surcharge', Truck],
-  ['temp', 'New York weather', CloudSun],
+  ['container', 'Freight', Truck],
+  ['temp', 'NYC weather', CloudSun],
   ['eur', 'EUR / USD', Euro],
 ] as const
 const stages = [
@@ -110,7 +145,6 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
       }}
     >
       <div className="horizon">
-        <div className="sky" aria-hidden="true" />
         <header
           className="masthead frame"
           onBlur={(e) => {
@@ -147,32 +181,13 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
             Launch app <ArrowUpRight />
           </button>
         </header>
-        <main className="frame" onClick={() => setMenu(false)}>
-          <section className="intro">
-            <div className="universe" role="group" aria-label="Example data routes">
-              <Globe />
-              <div aria-hidden="true" className="beacon north">
-                <CloudSun />
-                NYC <b>{example('temp')}°C</b>
-              </div>
-              <div aria-hidden="true" className="beacon east">
-                <Euro />
-                EUR / USD <b>{example('eur')}</b>
-              </div>
-              <div aria-hidden="true" className="beacon west">
-                <Truck />
-                Freight <b>{example('container')}%</b>
-              </div>
-            </div>
+        <main onClick={() => setMenu(false)}>
+          <section className="intro frame">
             <div className="pitch">
-              <button className="built" onClick={proof}>
-                <Stellar />
-                Built on Stellar <ChevronRight />
-              </button>
               <h1>
                 Web data,
                 <br />
-                <span>onchain.</span>
+                <em>delivered.</em>
               </h1>
               <p>
                 Turn websites and APIs into oracles for Stellar smart contracts. No code required.
@@ -182,80 +197,85 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
                   Create oracle <ArrowRight />
                 </button>
                 <button className="try" onClick={demo}>
-                  <Play />
+                  <span>
+                    <Play />
+                  </span>
                   Try demo
                 </button>
               </div>
             </div>
-          </section>
-          <section className="examples-strip" aria-label="Example feeds">
-            <div className="strip-title">
-              <h2>Example feeds</h2>
-              <button onClick={launch}>
-                View workspace <ArrowUpRight />
-              </button>
+            <div className="dispatch">
+              <img src={courier} alt="" fetchPriority="high" width="1254" height="1254" />
+              <Postmark open={proof} />
             </div>
-            <div className="market">
+          </section>
+          <section className="strip" aria-label="Example feeds">
+            <div className="market frame">
+              <h2>Sample feeds</h2>
               {metrics.map(([key, title, Icon]) => {
                 const src = sources[key]
-                const sample = samples.find((s) => s.key === key)!
                 return (
                   <button key={key} onClick={() => create(src.url)} title={'Build from ' + src.org}>
-                    <span className={'currency ' + key}>
-                      <Icon />
-                    </span>
-                    <span className="feed-sample">
-                      {title}
-                      <strong>
-                        {valueText(key, src.value)}
-                        {key === 'temp' || key === 'container' ? src.unit : ''}
-                      </strong>
-                    </span>
-                    <Chart color={src.color} points={sample.points} />
+                    <Icon />
+                    {title}
+                    <strong>
+                      {valueText(key, src.value)}
+                      {key === 'temp' || key === 'container' ? src.unit : ''}
+                    </strong>
                   </button>
                 )
               })}
             </div>
           </section>
           <section id="process">
-            <div>
-              <div className="overline">How it works</div>
-              <h2>From source to Stellar.</h2>
-              {stages.map(([Icon, title, description], i) => (
-                <div className="stage" key={title}>
+            <div className="route frame">
+              <div>
+                <h2>From source to Stellar.</h2>
+                {stages.map(([Icon, title, description], i) => (
+                  <div className="stage" key={title}>
+                    <button
+                      aria-expanded={step === i}
+                      aria-disabled={step === i}
+                      onClick={() => setStep(i)}
+                    >
+                      <Icon />
+                      {title}
+                      <ChevronRight />
+                    </button>
+                    {step === i && <p>{description}</p>}
+                  </div>
+                ))}
+              </div>
+              <div className="universe">
+                <Globe />
+                <div className="case">
+                  <div className="case-heading">
+                    <Truck /> Freight oracle <span>0{step + 1} / 04</span>
+                  </div>
+                  <div className="readout" aria-live="polite" aria-atomic="true">
+                    <Symbol />
+                    {label}
+                    <strong>{value}</strong>
+                    {note}
+                  </div>
                   <button
-                    aria-expanded={step === i}
-                    aria-disabled={step === i}
-                    onClick={() => setStep(i)}
+                    className="create"
+                    onClick={() => (step === 3 ? proof() : setStep(step + 1))}
                   >
-                    <Icon />
-                    {title}
-                    <ChevronRight />
+                    {step === 3 ? 'View Testnet proof' : 'Next step'} <ArrowRight />
                   </button>
-                  {step === i && <p>{description}</p>}
                 </div>
-              ))}
-            </div>
-            <div className="case">
-              <div className="case-heading">
-                <Truck /> Freight oracle <span>0{step + 1} / 04</span>
               </div>
-              <div className="readout" key={step} aria-live="polite">
-                <Symbol />
-                {label}
-                <strong>{value}</strong>
-                {note}
-              </div>
-              <button className="create" onClick={() => (step === 3 ? proof() : setStep(step + 1))}>
-                {step === 3 ? 'View Testnet proof' : 'Next step'} <ArrowRight />
-              </button>
             </div>
           </section>
-          <footer className="endcap">
+          <footer className="endcap frame">
             <div className="wordmark">
               <Brand size={28} />
               DataRelay
             </div>
+            <button onClick={launch}>
+              View workspace <ArrowUpRight />
+            </button>
             <button onClick={() => create(ODFL)}>
               Build a freight oracle <ArrowUpRight />
             </button>

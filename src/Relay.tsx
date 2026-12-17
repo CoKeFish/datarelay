@@ -2,7 +2,7 @@ import { useId } from 'react'
 import mark from './brand.svg?inline'
 
 export function Brand({ size = 36 }: { size?: number }) {
-  return <img src={mark} width={size} height={size} alt="" />
+  return <img src={mark} width={Math.round(size * 1.23)} height={size} alt="" />
 }
 export function Chart({
   points,
