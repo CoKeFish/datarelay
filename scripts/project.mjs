@@ -1,7 +1,7 @@
 // Steps to install, publish and inspect a project described by a template.
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
 import { extract } from '../server/extract.ts'
+import { parserSha } from '../server/parser.ts'
 import { definition, rulePreimage, toObservation } from '../src/rule.ts'
 import { isFreight } from '../src/sources.ts'
 import {
@@ -16,8 +16,6 @@ import {
   token,
 } from './stellar.mjs'
 
-// vite.config.ts computes the same digest for rules published from the browser.
-const parserSha = sha(readFileSync('server/extract.ts', 'utf8').replaceAll('\r\n', '\n'))
 const toRecord = (rule) => ({ ...rule, rule_hash: hex(rule.rule_hash) })
 
 function specFor(field, publisher) {

@@ -1,0 +1,21 @@
+name: Update oracles
+# Wakes the publishing service. It needs no secrets: the service holds its own key,
+# decides which oracles are due and reads the sources itself.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          status=$(curl --silent --show-error --request POST --retry 2 --max-time 90 \
+            --output answer.json --write-out '%{http_code}' \
+            https://datarelay-stellar.vercel.app/api/tick)
+          cat answer.json
+          # 503 means that the service has no key yet, so there is nothing to update.
+          [ "$status" = 200 ] || [ "$status" = 503 ]

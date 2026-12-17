@@ -9,5 +9,6 @@ build/
 *.pem
 *.key
 .stellar/
+.vercel/
 .DS_Store
 Thumbs.db

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, FlaskConical, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
-import { event, formatUnits, isPublished, quote, reason, type Feed } from '../engine'
+import { event, formatUnits, onChain, quote, readingFor, type Feed } from '../engine'
 import { txUrl } from '../format'
+import { reason } from '../reasons'
 import { isFreight, valueText, type FreightKey, type Key } from '../sources'
 import type { Workspace } from '../useWorkspace'
 import { Evidence } from './ui'
@@ -36,7 +37,7 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
       log(event(feed, 'Testnet refused payment', `${order.id} · ${text}`, 'warn'))
     }
   }
-  if (!isPublished(feed))
+  if (!onChain(feed))
     return (
       <p className="hint">
         Publish this oracle to Testnet from its detail view to settle the order in the real
@@ -94,18 +95,19 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
         </button>
       </div>
     )
-  const r = feed.readings[0]
+  const latest = feed.readings[0]
+  const r = readingFor(feed, date) ?? latest
   const orderId = order.trim()
   const paid = data.paid.includes(orderId)
   // A reading can be newer than the last tick of the clock.
-  const current = quote(feed, shipment, date, amount, paid, Math.max(now, r.time))
+  const current = quote(feed, shipment, date, amount, paid, Math.max(now, latest.time))
   const blocked = current.code !== 0 && receipt === undefined
 
   function example(mode: 'category' | 'expired' | 'valid') {
     const other = feed.key === 'ltl' ? 'container' : 'ltl'
     setReceipt(undefined)
     setShipment(mode === 'category' ? other : feed.key)
-    setDate(mode === 'expired' ? nextDay(r.end!) : r.start!)
+    setDate(mode === 'expired' ? nextDay(latest.end!) : latest.start!)
     setOrder(unusedOrder(data.paid))
     setAmount('1000')
   }

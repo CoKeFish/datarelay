@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   canPublish,
   event,
+  isPublished,
   meta,
   read,
   restore,
   seed,
   storageKey,
-  type ChainFeed,
+  withReading,
+  type ChainState,
   type Data,
   type Feed,
   type FeedState,
@@ -16,7 +18,7 @@ import {
 import { hostname, valueText } from './sources'
 
 const logLimit = 150
-const historyLimit = 30
+const trendLimit = 30
 const messageOf = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 export const host = (f: Feed) => (f.api ? meta(f).org : hostname(f.key))
 
@@ -55,12 +57,15 @@ export function useWorkspace() {
 
   const sendToTestnet = useCallback(
     async (f: Feed) => {
-      const saved = (chain: ChainFeed) => patch(f.id, { chain, chainError: undefined })
+      const saved = (chain: ChainState) => patch(f.id, { chain, chainError: undefined })
       try {
         // The Stellar SDK is only evaluated when someone publishes.
         const { publishFeed, testAccount } = await import('./testnet')
-        const chain = await publishFeed(f, await testAccount(), saved)
-        saved(chain)
+        const { chain, reading } = await publishFeed(f, await testAccount(), saved)
+        // The service reads the source itself. Show exactly what it published.
+        const isNew = reading.time !== f.readings[0].time
+        const readings = isNew ? withReading(reading, f.readings) : f.readings
+        patch(f.id, { chain, chainError: undefined, readings })
         log(event(f, 'Published to Testnet', `Feed #${chain.id} · sequence ${chain.seq}`, 'ok'))
       } catch (e) {
         const chainError = messageOf(e, 'Publication failed.')
@@ -91,15 +96,15 @@ export function useWorkspace() {
           const change: Partial<FeedState> = {
             error: undefined,
             baseline: replace ? r.value : f.baseline,
-            readings: [r, ...(replace ? [] : f.readings)].slice(0, historyLimit),
-            points: [...(replace ? [] : f.points), r.value].slice(-historyLimit),
+            readings: withReading(r, replace ? [] : f.readings),
+            points: [...(replace ? [] : f.points), r.value].slice(-trendLimit),
           }
           patch(f.id, change)
           const shown = f.api ? String(r.value) : valueText(f.key, r.value)
           const title = r.sample ? 'Sample replayed' : 'Web reading accepted'
           log(event(f, title, shown + ' ' + meta(f).unit, 'ok'))
           const next: Feed = { ...f, ...change }
-          if (next.chain && canPublish(next)) await sendToTestnet(next)
+          if (next.chain && canPublish(next) && !isPublished(next)) await sendToTestnet(next)
         } catch (e) {
           const error = messageOf(e, 'Reading failed.')
           patch(f.id, { error })

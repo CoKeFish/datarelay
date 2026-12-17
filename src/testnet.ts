@@ -1,43 +1,29 @@
-import { Keypair, Networks, contract, rpc } from '@stellar/stellar-sdk'
+// Everything the browser sends to Stellar Testnet.
+import { Keypair } from '@stellar/stellar-sdk'
 import bridge from '../contracts/deployments/bridge.json'
 import {
-  canPublish,
-  formatUnits,
-  isPublished,
-  reason,
-  tokenUnits,
-  type ChainFeed,
-  type Feed,
-} from './engine'
-import {
-  dayNumber,
-  definition,
-  limitsFor,
-  maxAgeSeconds,
-  rulePreimage,
-  toObservation,
-} from './rule'
+  buildRule,
+  connect,
+  digest,
+  freightId,
+  fromHex,
+  fund,
+  ledgerReaches,
+  nextReading,
+  registryId,
+  send,
+  signerFor,
+  toHex,
+  type Freight,
+  type Registry,
+  type Signer,
+} from './chain'
+import { canPublish, formatUnits, onChain, tokenUnits, type ChainState, type Feed } from './engine'
+import { dayNumber, limitsFor, maxAgeSeconds } from './rule'
+import type { Reading } from './sources'
 declare const __PARSER_SHA__: string
 
-// Testnet only. Nothing here can reach an account that holds real money.
-const rpcUrl = 'https://soroban-testnet.stellar.org'
-const networkPassphrase = Networks.TESTNET
-const friendbot = 'https://friendbot.stellar.org/?addr='
-const server = new rpc.Server(rpcUrl)
 const keyName = 'datarelay-testnet-key-v1'
-const registryId = bridge.contracts.registry.id
-const freightId = bridge.contracts.freight.id
-
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
-async function digest(text: string) {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
-}
-const toHex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-const fromHex = (text: string) => Uint8Array.from(text.match(/../g) ?? [], (b) => parseInt(b, 16))
-
-/** Anything that can sign. A browser wallet only has to provide these three members. */
-export type Signer = { publicKey: string } & ReturnType<typeof contract.basicNodeSigner>
 type KeyStore = Pick<Storage, 'getItem' | 'setItem'>
 
 /**
@@ -47,119 +33,77 @@ type KeyStore = Pick<Storage, 'getItem' | 'setItem'>
 export async function testAccount(store: KeyStore = localStorage): Promise<Signer> {
   const saved = store.getItem(keyName)
   const keypair = saved ? Keypair.fromSecret(saved) : Keypair.random()
-  const publicKey = keypair.publicKey()
   if (!saved) store.setItem(keyName, keypair.secret())
-  await fund(publicKey)
-  return { publicKey, ...contract.basicNodeSigner(keypair, networkPassphrase) }
+  await fund(keypair.publicKey())
+  return signerFor(keypair)
 }
-const exists = (address: string) =>
-  server.getAccount(address).then(
-    () => true,
-    () => false,
+
+/** Address of the DataRelay publisher, or nothing when this server has no key. */
+async function serviceAddress(): Promise<string | undefined> {
+  const response = await fetch('/api/service', { signal: AbortSignal.timeout(8000) }).catch(
+    () => null,
   )
-async function fund(address: string) {
-  if (await exists(address)) return
-  const response = await fetch(friendbot + address, { signal: AbortSignal.timeout(45000) })
-  if (!response.ok) throw Error('Friendbot could not fund the test account. Try again.')
-  for (let i = 0; i < 20; i++) {
-    if (await exists(address)) return
-    await wait(1000)
-  }
-  throw Error('The test account is not ready yet. Try again.')
+  const body = response?.ok ? await response.json().catch(() => null) : null
+  return body?.address ?? undefined
+}
+type ServicePublication = { reading: Reading; version: number; seq: string; tx: string }
+async function publishByService(id: string): Promise<ServicePublication> {
+  const response = await fetch('/api/publish?id=' + id, {
+    method: 'POST',
+    signal: AbortSignal.timeout(60000),
+  })
+  const body = await response.json()
+  if (!response.ok) throw Error(body.error ?? 'The publishing service is unavailable.')
+  return body
 }
 
-type Sent<T> = { result: T; sendTransactionResponse?: { hash: string } }
-type Prepared<T> = { result: T; signAndSend: () => Promise<Sent<T>> }
-type Call<T> = (args: Record<string, unknown>) => Promise<Prepared<T>>
-type Registry = {
-  register_feed: Call<bigint>
-  get_feed: Call<{ seq: bigint; version: number }>
-  publish: Call<void>
-}
-type Freight = { settle: Call<bigint> }
-
-/** The client reads the interface from the deployed contract, so both always agree. */
-async function connect<T>(contractId: string, signer: Signer) {
-  const client = await contract.Client.from({ contractId, rpcUrl, networkPassphrase, ...signer })
-  return client as unknown as T
-}
-/** Turn a contract error code into the sentence that the playground shows for it. */
-function explain(error: unknown): Error {
-  const text = error instanceof Error ? error.message : String(error)
-  const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1])
-  return Error(reason[code] ?? 'Testnet rejected the transaction. ' + text.slice(0, 160))
-}
-async function send<T>(prepare: Promise<Prepared<T>>) {
-  try {
-    const sent = await (await prepare).signAndSend()
-    const hash = sent.sendTransactionResponse?.hash
-    if (!hash) throw Error('No transaction hash was returned.')
-    return { result: sent.result, hash }
-  } catch (error) {
-    throw explain(error)
-  }
-}
-/** The contract rejects readings from the future, and ledgers close a few seconds late. */
-async function ledgerReaches(seconds: number) {
-  for (let i = 0; i < 20; i++) {
-    if (Number((await server.getLatestLedger()).closeTime) >= seconds) return
-    await wait(1000)
-  }
-  throw Error('This device clock is ahead of Testnet. Correct it and refresh the reading.')
-}
-
-async function register(feed: Feed, registry: Registry, owner: string) {
-  const { min, max, maxDelta } = limitsFor(feed, feed.baseline)
-  const ruleHash = await digest(rulePreimage(feed, __PARSER_SHA__))
-  const rule = {
-    ...definition(feed),
-    publisher: owner,
-    rule_hash: ruleHash,
-    min,
-    max,
-    max_delta: maxDelta,
-    max_age: BigInt(maxAgeSeconds(feed.interval)),
-  }
+async function register(
+  feed: Feed,
+  registry: Registry,
+  owner: string,
+): Promise<Pick<ChainState, 'id' | 'ruleHash' | 'publisher'>> {
+  // The service only reads reviewed sources. API fields are published from this page.
+  const service = feed.key === 'api' ? undefined : await serviceAddress()
+  const publisher = service ?? owner
+  const limits = limitsFor(feed, feed.baseline)
+  const maxAge = maxAgeSeconds(feed.interval)
+  const rule = await buildRule(feed, publisher, __PARSER_SHA__, limits, maxAge)
   const { result } = await send(registry.register_feed({ owner, rule }))
-  return { id: String(result), ruleHash: toHex(ruleHash) }
+  return { id: String(result), ruleHash: toHex(rule.rule_hash), publisher }
 }
 
 /**
- * Register the feed once, then publish its latest accepted reading. The signer owns
- * the rule and is its publisher. `saved` runs as soon as the rule is on-chain, so a
- * failed publication can be retried without registering the feed twice.
+ * Register the feed once, then publish a reading. Presets are handed to the DataRelay
+ * service, which keeps them updated after the page closes. `saved` runs as soon as the
+ * rule is on-chain, so a failed publication never registers the feed twice.
  */
 export async function publishFeed(
   feed: Feed,
   signer: Signer,
-  saved: (chain: ChainFeed) => void = () => {},
-): Promise<ChainFeed> {
+  saved: (chain: ChainState) => void = () => {},
+): Promise<{ chain: ChainState; reading: Reading }> {
   if (!canPublish(feed)) throw Error('Fetch a live reading before publishing.')
   const registry = await connect<Registry>(registryId, signer)
   const owner = signer.publicKey
   const known = feed.chain?.registry === registryId && feed.chain.owner === owner
-  const { id, ruleHash } = known ? feed.chain! : await register(feed, registry, owner)
-  const base = { registry: registryId, owner, id, ruleHash }
+  const { id, ruleHash, publisher } = known ? feed.chain! : await register(feed, registry, owner)
+  const base = { registry: registryId, owner, publisher, id, ruleHash }
   if (!known) saved({ ...base, version: 1, seq: '0', observedAt: 0, tx: '' })
 
+  if (publisher !== owner) {
+    const { reading, ...published } = await publishByService(id)
+    return { chain: { ...base, ...published, observedAt: reading.time }, reading }
+  }
   const reading = feed.readings[0]
-  const observation = toObservation(reading, definition(feed).decimals)
-  await ledgerReaches(Number(observation.observed_at))
   const { result: current } = await registry.get_feed({ id: BigInt(id) })
-  const seq = current.seq + 1n
-  const { hash } = await send(
-    registry.publish({
-      publisher: owner,
-      reading: {
-        ...observation,
-        feed_id: BigInt(id),
-        version: current.version,
-        seq,
-        evidence: fromHex(reading.hash!),
-      },
-    }),
-  )
-  return { ...base, version: current.version, seq: String(seq), observedAt: reading.time, tx: hash }
+  const next = nextReading(BigInt(id), current, feed, reading)
+  await ledgerReaches(Number(next.observed_at))
+  const { hash: tx } = await send(registry.publish({ publisher: owner, reading: next }))
+  const { version } = current
+  return {
+    chain: { ...base, version, seq: String(next.seq), observedAt: reading.time, tx },
+    reading,
+  }
 }
 
 /** The contract identifies orders by number. Derive a stable one from the visible text. */
@@ -173,7 +117,12 @@ export async function settleOrder(
   signer: Signer,
 ) {
   const { chain } = feed
-  if (!chain || !isPublished(feed)) throw Error('Publish the latest reading to Testnet first.')
+  if (!chain || !onChain(feed)) throw Error('Publish this oracle to Testnet first.')
+  const day = dayNumber(order.date)
+  const feedId = BigInt(chain.id)
+  const registry = await connect<Registry>(registryId, signer)
+  // Pin the rate of the service day. Without one, the contract explains the refusal.
+  const { result: rate } = await registry.get_for_day({ id: feedId, day })
   const freight = await connect<Freight>(freightId, signer)
   const base = tokenUnits(order.amount)
   const { result, hash } = await send(
@@ -182,12 +131,12 @@ export async function settleOrder(
         id: await orderNumber(order.id),
         payer: signer.publicKey,
         recipient: bridge.owner,
-        feed_id: BigInt(chain.id),
+        feed_id: feedId,
         version: chain.version,
-        seq: BigInt(chain.seq),
+        seq: rate?.seq ?? BigInt(chain.seq),
         rule_hash: fromHex(chain.ruleHash),
         category: order.shipment,
-        service_day: dayNumber(order.date),
+        service_day: day,
         base,
         cap: base,
         expires_at: BigInt(Math.floor(Date.now() / 1000) + 900),
