@@ -1,0 +1,477 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T17:16:44.408043+00:00",
+  "title": "Design System: DataRelay",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "displayName": "Paper",
+        "role": "neutral",
+        "canonical": "#fff9ea",
+        "tonalRamp": [
+          "oklch(15% 0.0207 88.7)",
+          "oklch(26% 0.0207 88.7)",
+          "oklch(38% 0.0207 88.7)",
+          "oklch(49% 0.0207 88.7)",
+          "oklch(61% 0.0207 88.7)",
+          "oklch(73% 0.0207 88.7)",
+          "oklch(84% 0.0207 88.7)",
+          "oklch(95% 0.0207 88.7)"
+        ]
+      },
+      "ink": {
+        "displayName": "Ink",
+        "role": "neutral",
+        "canonical": "#191622",
+        "tonalRamp": [
+          "oklch(15% 0.0238 295.7)",
+          "oklch(26% 0.0238 295.7)",
+          "oklch(38% 0.0238 295.7)",
+          "oklch(49% 0.0238 295.7)",
+          "oklch(61% 0.0238 295.7)",
+          "oklch(73% 0.0238 295.7)",
+          "oklch(84% 0.0238 295.7)",
+          "oklch(95% 0.0220 295.7)"
+        ]
+      },
+      "ultramarine": {
+        "displayName": "Ultramarine",
+        "role": "primary",
+        "canonical": "#5132e8",
+        "tonalRamp": [
+          "oklch(15% 0.0300 279.4)",
+          "oklch(26% 0.0800 279.4)",
+          "oklch(38% 0.1400 279.4)",
+          "oklch(49% 0.1800 279.4)",
+          "oklch(61% 0.1700 279.4)",
+          "oklch(73% 0.1300 279.4)",
+          "oklch(84% 0.0750 279.4)",
+          "oklch(95% 0.0220 279.4)"
+        ]
+      },
+      "mail": {
+        "displayName": "Mail",
+        "role": "secondary",
+        "canonical": "#ffcb45",
+        "tonalRamp": [
+          "oklch(15% 0.0300 86.7)",
+          "oklch(26% 0.0800 86.7)",
+          "oklch(38% 0.1400 86.7)",
+          "oklch(49% 0.1551 86.7)",
+          "oklch(61% 0.1551 86.7)",
+          "oklch(73% 0.1300 86.7)",
+          "oklch(84% 0.0750 86.7)",
+          "oklch(95% 0.0220 86.7)"
+        ]
+      },
+      "lavender": {
+        "displayName": "Lavender",
+        "role": "tertiary",
+        "canonical": "#ede8ff",
+        "tonalRamp": [
+          "oklch(15% 0.0300 295.8)",
+          "oklch(26% 0.0312 295.8)",
+          "oklch(38% 0.0312 295.8)",
+          "oklch(49% 0.0312 295.8)",
+          "oklch(61% 0.0312 295.8)",
+          "oklch(73% 0.0312 295.8)",
+          "oklch(84% 0.0312 295.8)",
+          "oklch(95% 0.0220 295.8)"
+        ]
+      },
+      "panel": {
+        "displayName": "Panel",
+        "role": "neutral",
+        "canonical": "#fffdf6",
+        "tonalRamp": [
+          "oklch(15% 0.0095 93.6)",
+          "oklch(26% 0.0095 93.6)",
+          "oklch(38% 0.0095 93.6)",
+          "oklch(49% 0.0095 93.6)",
+          "oklch(61% 0.0095 93.6)",
+          "oklch(73% 0.0095 93.6)",
+          "oklch(84% 0.0095 93.6)",
+          "oklch(95% 0.0095 93.6)"
+        ]
+      },
+      "rule": {
+        "displayName": "Rule",
+        "role": "neutral",
+        "canonical": "#d3cdbc",
+        "tonalRamp": [
+          "oklch(15% 0.0240 90.8)",
+          "oklch(26% 0.0240 90.8)",
+          "oklch(38% 0.0240 90.8)",
+          "oklch(49% 0.0240 90.8)",
+          "oklch(61% 0.0240 90.8)",
+          "oklch(73% 0.0240 90.8)",
+          "oklch(84% 0.0240 90.8)",
+          "oklch(95% 0.0220 90.8)"
+        ]
+      },
+      "secondary": {
+        "displayName": "Secondary",
+        "role": "neutral",
+        "canonical": "#605a64",
+        "tonalRamp": [
+          "oklch(15% 0.0175 312.1)",
+          "oklch(26% 0.0175 312.1)",
+          "oklch(38% 0.0175 312.1)",
+          "oklch(49% 0.0175 312.1)",
+          "oklch(61% 0.0175 312.1)",
+          "oklch(73% 0.0175 312.1)",
+          "oklch(84% 0.0175 312.1)",
+          "oklch(95% 0.0175 312.1)"
+        ]
+      },
+      "accepted": {
+        "displayName": "Accepted",
+        "role": "success",
+        "canonical": "#075e40",
+        "tonalRamp": [
+          "oklch(15% 0.0300 162.5)",
+          "oklch(26% 0.0800 162.5)",
+          "oklch(38% 0.0903 162.5)",
+          "oklch(49% 0.0903 162.5)",
+          "oklch(61% 0.0903 162.5)",
+          "oklch(73% 0.0903 162.5)",
+          "oklch(84% 0.0750 162.5)",
+          "oklch(95% 0.0220 162.5)"
+        ]
+      },
+      "blocked": {
+        "displayName": "Blocked",
+        "role": "error",
+        "canonical": "#ad2919",
+        "tonalRamp": [
+          "oklch(15% 0.0300 30.7)",
+          "oklch(26% 0.0800 30.7)",
+          "oklch(38% 0.1400 30.7)",
+          "oklch(49% 0.1709 30.7)",
+          "oklch(61% 0.1700 30.7)",
+          "oklch(73% 0.1300 30.7)",
+          "oklch(84% 0.0750 30.7)",
+          "oklch(95% 0.0220 30.7)"
+        ]
+      },
+      "white": {
+        "displayName": "White",
+        "role": "neutral",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(38% 0.0000 89.9)",
+          "oklch(49% 0.0000 89.9)",
+          "oklch(61% 0.0000 89.9)",
+          "oklch(73% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "copy": {
+        "displayName": "Copy",
+        "role": "neutral",
+        "canonical": "#352f3b",
+        "tonalRamp": [
+          "oklch(15% 0.0226 307.7)",
+          "oklch(26% 0.0226 307.7)",
+          "oklch(38% 0.0226 307.7)",
+          "oklch(49% 0.0226 307.7)",
+          "oklch(61% 0.0226 307.7)",
+          "oklch(73% 0.0226 307.7)",
+          "oklch(84% 0.0226 307.7)",
+          "oklch(95% 0.0220 307.7)"
+        ]
+      },
+      "over-yellow": {
+        "displayName": "Over Yellow",
+        "role": "neutral",
+        "canonical": "#3e1a9c",
+        "tonalRamp": [
+          "oklch(15% 0.0300 285.0)",
+          "oklch(26% 0.0800 285.0)",
+          "oklch(38% 0.1400 285.0)",
+          "oklch(49% 0.1800 285.0)",
+          "oklch(61% 0.1700 285.0)",
+          "oklch(73% 0.1300 285.0)",
+          "oklch(84% 0.0750 285.0)",
+          "oklch(95% 0.0220 285.0)"
+        ]
+      },
+      "hover": {
+        "displayName": "Hover",
+        "role": "neutral",
+        "canonical": "#3a1dc3",
+        "tonalRamp": [
+          "oklch(15% 0.0300 277.0)",
+          "oklch(26% 0.0800 277.0)",
+          "oklch(38% 0.1400 277.0)",
+          "oklch(49% 0.1800 277.0)",
+          "oklch(61% 0.1700 277.0)",
+          "oklch(73% 0.1300 277.0)",
+          "oklch(84% 0.0750 277.0)",
+          "oklch(95% 0.0220 277.0)"
+        ]
+      },
+      "calculation": {
+        "displayName": "Calculation",
+        "role": "neutral",
+        "canonical": "#4124be",
+        "tonalRamp": [
+          "oklch(15% 0.0300 279.8)",
+          "oklch(26% 0.0800 279.8)",
+          "oklch(38% 0.1400 279.8)",
+          "oklch(49% 0.1800 279.8)",
+          "oklch(61% 0.1700 279.8)",
+          "oklch(73% 0.1300 279.8)",
+          "oklch(84% 0.0750 279.8)",
+          "oklch(95% 0.0220 279.8)"
+        ]
+      },
+      "perforation": {
+        "displayName": "Perforation",
+        "role": "neutral",
+        "canonical": "#807598",
+        "tonalRamp": [
+          "oklch(15% 0.0300 299.1)",
+          "oklch(26% 0.0542 299.1)",
+          "oklch(38% 0.0542 299.1)",
+          "oklch(49% 0.0542 299.1)",
+          "oklch(61% 0.0542 299.1)",
+          "oklch(73% 0.0542 299.1)",
+          "oklch(84% 0.0542 299.1)",
+          "oklch(95% 0.0220 299.1)"
+        ]
+      },
+      "seal": {
+        "displayName": "Seal",
+        "role": "neutral",
+        "canonical": "#11603d",
+        "tonalRamp": [
+          "oklch(15% 0.0300 158.5)",
+          "oklch(26% 0.0800 158.5)",
+          "oklch(38% 0.0935 158.5)",
+          "oklch(49% 0.0935 158.5)",
+          "oklch(61% 0.0935 158.5)",
+          "oklch(73% 0.0935 158.5)",
+          "oklch(84% 0.0750 158.5)",
+          "oklch(95% 0.0220 158.5)"
+        ]
+      },
+      "menu-shadow": {
+        "displayName": "Menu Shadow",
+        "role": "neutral",
+        "canonical": "#1c14381c",
+        "tonalRamp": [
+          "oklch(15% 0.0300 290.1)",
+          "oklch(26% 0.0672 290.1)",
+          "oklch(38% 0.0672 290.1)",
+          "oklch(49% 0.0672 290.1)",
+          "oklch(61% 0.0672 290.1)",
+          "oklch(73% 0.0672 290.1)",
+          "oklch(84% 0.0672 290.1)",
+          "oklch(95% 0.0220 290.1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Opening headline"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section title"
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Opening explanation"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Workspace copy"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status labels"
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Amounts and identifiers"
+      },
+      "navigation": {
+        "displayName": "Navigation",
+        "purpose": "Navigation size in the responsive layout."
+      },
+      "compact-action": {
+        "displayName": "Compact Action",
+        "purpose": "Compact Action size in the responsive layout."
+      },
+      "compact-label": {
+        "displayName": "Compact Label",
+        "purpose": "Compact Label size in the responsive layout."
+      },
+      "seal": {
+        "displayName": "Seal",
+        "purpose": "Seal size in the responsive layout."
+      },
+      "seal-small": {
+        "displayName": "Seal Small",
+        "purpose": "Seal Small size in the responsive layout."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Wordmark size in the responsive layout."
+      },
+      "wordmark-tablet": {
+        "displayName": "Wordmark Tablet",
+        "purpose": "Wordmark Tablet size in the responsive layout."
+      },
+      "wordmark-mobile": {
+        "displayName": "Wordmark Mobile",
+        "purpose": "Wordmark Mobile size in the responsive layout."
+      },
+      "wordmark-small": {
+        "displayName": "Wordmark Small",
+        "purpose": "Wordmark Small size in the responsive layout."
+      },
+      "dialog-title": {
+        "displayName": "Dialog Title",
+        "purpose": "Dialog Title size in the responsive layout."
+      },
+      "step": {
+        "displayName": "Step",
+        "purpose": "Step size in the responsive layout."
+      },
+      "order": {
+        "displayName": "Order",
+        "purpose": "Order size in the responsive layout."
+      },
+      "workspace": {
+        "displayName": "Workspace",
+        "purpose": "Workspace size in the responsive layout."
+      },
+      "headline-mobile": {
+        "displayName": "Headline Mobile",
+        "purpose": "Headline Mobile size in the responsive layout."
+      },
+      "display-mobile": {
+        "displayName": "Display Mobile",
+        "purpose": "Display Mobile size in the responsive layout."
+      }
+    },
+    "shadows": [
+      {
+        "name": "Pressed ink",
+        "value": "0 4px 0 #191622",
+        "purpose": "Primary home action"
+      }
+    ],
+    "motion": [
+      {
+        "name": "Postmark",
+        "value": "380ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "One impression at entry"
+      },
+      {
+        "name": "Simulation",
+        "value": "290ms cubic-bezier(.16,1,.3,1)",
+        "purpose": "Local confirmation"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1120px"
+      },
+      {
+        "name": "tablet",
+        "value": "960px"
+      },
+      {
+        "name": "menu",
+        "value": "840px"
+      },
+      {
+        "name": "single-column",
+        "value": "720px"
+      },
+      {
+        "name": "compact",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Create oracle",
+      "refersTo": "create",
+      "kind": "button",
+      "description": "Opens the source builder.",
+      "html": "<button class=\"ds-create\">Create oracle <svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><path d=\"M3 12h18m-8-8 8 8-8 8\"/></svg></button>",
+      "css": ".ds-create{font-family:Hanken,\"Hanken Grotesk\",sans-serif;box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;color:white;cursor:pointer;gap:13px;background:#5132e8;border:2px solid #191622;box-shadow:0 4px 0 #191622;height:59px;padding:0 26px;border-radius:60px;font-size:18px;font-weight:620;}.ds-create:hover{background:#3a1dc3}.ds-create:focus-visible{outline:2px solid #5132e8;outline-offset:4px}.ds-create:active{box-shadow:0 1px 0 #191622}"
+    },
+    {
+      "name": "Launch app",
+      "refersTo": "portal",
+      "kind": "button",
+      "description": "Opens the workspace.",
+      "html": "<button class=\"ds-portal\">Launch app <svg style=\"rotate:-45deg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><path d=\"M3 12h18m-8-8 8 8-8 8\"/></svg></button>",
+      "css": ".ds-portal{font-family:Hanken,\"Hanken Grotesk\",sans-serif;box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;color:white;cursor:pointer;color:#fff9ea;gap:9px;background:#191622;border:none;border-radius:50px;padding:0 22px;height:48px;font-size:16px;font-weight:550;}.ds-portal:hover{background:#5132e8}.ds-portal:focus-visible{outline:2px solid #5132e8;outline-offset:4px}.ds-portal:active{background:#3a1dc3}"
+    },
+    {
+      "name": "Public URL",
+      "refersTo": "field",
+      "kind": "input",
+      "description": "Accepts a public source.",
+      "html": "<input aria-label=\"Public URL\" class=\"ds-field\" type=\"url\" placeholder=\"Paste a URL...\">",
+      "css": ".ds-field{font-family:Hanken,\"Hanken Grotesk\",sans-serif;box-sizing:border-box;height:43px;width:100%;background:#fffcf5;color:#191622;border:1px solid #d6cfc0;border-radius:8px;padding:0 12px;font-size:14px;}.ds-field:hover{border-color:#807598}.ds-field:focus-visible{outline:2px solid #5132e8;outline-offset:4px}.ds-field:active{border-color:#5132e8}"
+    },
+    {
+      "name": "Active feed",
+      "refersTo": "status",
+      "kind": "chip",
+      "description": "Label for a running feed.",
+      "html": "<span class=\"ds-status\"><svg width=\"6\" height=\"6\" aria-hidden=\"true\"><circle cx=\"3\" cy=\"3\" r=\"3\" fill=\"currentColor\"/></svg>Active</span>",
+      "css": ".ds-status{font-family:Hanken,\"Hanken Grotesk\",sans-serif;box-sizing:border-box;display:inline-flex;align-items:center;gap:7px;background:#dbf4df;color:#075e40;border-radius:30px;font-size:12px;font-weight:520;padding:5px 10px;}"
+    },
+    {
+      "name": "Recorded freight order",
+      "refersTo": "receipt",
+      "kind": "custom",
+      "description": "Recorded example with the network and amount.",
+      "html": "<article class=\"ds-receipt\"><strong>Freight order #1001</strong><p>62.30% surcharge - 623 XLM on Stellar Testnet</p></article>",
+      "css": ".ds-receipt{font-family:Hanken,\"Hanken Grotesk\",sans-serif;box-sizing:border-box;border:2px solid #191622;background:#ede8ff;color:#191622;border-radius:18px;padding:26px 32px;font-size:16px;} .ds-receipt strong{font:800 26px Bricolage,\"Bricolage Grotesque\",sans-serif} .ds-receipt p{margin:6px 0;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A postal service for web data",
+    "overview": "A courier carries one reading from a website to Stellar. Repeat the yellow envelope on the letter, the mailbox and the [mark](src/brand.svg). Keep the [opening scene](src/Landing.tsx) intact, including the courier’s cap, gloves, shoes and postmark. Give evidence more room than artwork in the workspace.",
+    "keyCharacteristics": [
+      "Heavy print lettering with one slanted word.",
+      "A winged envelope with a four-point seal.",
+      "Three illustrations joined by a dotted route."
+    ],
+    "rules": [
+      {
+        "name": "The Paper Rule",
+        "body": "Keep cream paper through the footer. Use ink for text, ultramarine for actions, yellow for examples and lavender for the receipt. Pair green and brick status colors with text. See [workspace](src/style.css) and [brand](src/brand.css) styles.",
+        "section": "colors"
+      },
+      {
+        "name": "The Impression Rule",
+        "body": "Press the primary action’s 4px ink edge down to 1px. Keep the guide flat. The postmark lands once. Confine the draggable globe to the receipt stamp. Pause it offscreen and respect reduced motion.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep all three explanations visible without clicking.",
+      "**Do** identify the currency and environment of each payment."
+    ],
+    "donts": [
+      "**Don't** restore the speed-line D or dark globe backdrop.",
+      "**Don't** present decorative routes or simulations as live activity."
+    ]
+  }
+}

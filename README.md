@@ -33,7 +33,7 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## Try it in 2 minutes
 
-Select a sample feed on the home page to open its source. The Stellar postmark opens the recorded Testnet proof. **How it works** walks through the freight example. Drag the globe to rotate it or pause it with the motion control. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
+Select a sample feed on the home page to open its source. The Stellar postmark opens the recorded Testnet proof. **How it works** illustrates the journey of a reading. Select **See the calculation** to inspect the recorded freight order or **Build this oracle** to use its source. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
 
 1. Open the [live demo](https://datarelay-stellar.vercel.app), or [start the app locally](#run-it-locally), and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
 2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
@@ -140,6 +140,7 @@ flowchart LR
 | 2026-12-17 | Renew contract data on every write, for 30 days. | Stellar archives what nobody renews. The first version would have expired during the judging period. | A separate renewal job. |
 | 2026-12-17 | Keep one [payment rule](crates/core/src/lib.rs) for the contract and the simulator, with the same error codes. | The two former copies disagreed on the maximum age of a reading. | Testing two implementations against each other. |
 | 2026-12-17 | Publish from the browser with a disposable Testnet account. | Anyone can create an oracle and see a contract use it without installing a wallet. | Keeping a publisher key on the server. Requiring a wallet extension for a Testnet demo. |
+| 2026-12-17 | Carry the courier’s envelope into the mark, illustrated guide and receipt. | The three steps stay visible together and the proof is one click away. | Dark globe walkthrough with a separate panel for every step. |
 | 2026-12-17 | Give the courier a letter and put the Testnet receipt behind a postmark. | Tie the identity to the journey of a reading. Keep simulations clearly labeled. | A decorative globe as the main identity. |
 | 2026-12-17 | Render the globe locally with a 3D projection on Canvas. | Keeps the demo self-contained and usable offline. | Remote tiles or a required WebGL context. |
 | 2026-12-17 | Reuse compiled WASM, deterministic per-project addresses and owner-scoped feed names. | A retry recovers the same contracts and history without storing private keys in the application. | Redeploying for every reading or adding a factory contract. |
@@ -230,7 +231,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 
 ## Prior work and credits
 
-See the [brand guide](BRAND.md) for the symbol, type and motion system. The globe renders [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land geometry bundled with [world-atlas](https://github.com/topojson/world-atlas) and decoded with [topojson-client](https://github.com/topojson/topojson-client).
+The [product brief](PRODUCT.md) explains the demo and its limits. The [design system](DESIGN.md) covers the [brand assets](BRAND.md), type, interactions and responsive layout. The globe renders [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land geometry bundled with [world-atlas](https://github.com/topojson/world-atlas) and decoded with [topojson-client](https://github.com/topojson/topojson-client).
 
 The registry and freight logic are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). [Reflector](https://github.com/reflector-network/reflector-contract) and [Stellar examples](https://github.com/stellar/soroban-examples) informed the design. The registry exposes a custom data interface. A SEP-40 adapter is a possible future addition.
 

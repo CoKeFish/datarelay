@@ -2,17 +2,13 @@ import { useState } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
-  ChevronRight,
+  ChevronDown,
   CloudSun,
   Euro,
   Menu,
   Play,
   Truck,
   X,
-  Globe2,
-  ScanLine,
-  ShieldCheck,
-  Blocks,
 } from 'lucide-react'
 import { Globe } from './Globe'
 import courier from './courier.png'
@@ -82,40 +78,108 @@ const metrics = [
   ['temp', 'NYC weather', CloudSun],
   ['eur', 'EUR / USD', Euro],
 ] as const
-const stages = [
-  [
-    Globe2,
-    'Pick a source',
-    'Start with a supported website or paste a public JSON API link.',
-    'Source',
-    'odfl.com',
-    'Fuel surcharge table',
-  ],
-  [
-    ScanLine,
-    'Choose the fields',
-    'Select the container rate from the table. You can track several fields from one source.',
-    'Container · ODFL 705',
-    rate,
-    'LTL rate excluded',
-  ],
-  [
-    ShieldCheck,
-    'Check the reading',
-    'Verify the rate, shipment type and service date before the contract uses the value.',
-    'Validation',
-    'Passed',
-    'Container rate within bounds',
-  ],
-  [
-    Blocks,
-    'Use it on Stellar',
-    'Inspect a recorded Testnet transaction where a contract used the rate to pay a surcharge.',
-    'Testnet payment',
-    testAmount(payment.amount),
-    testAmount(payment.base) + ' × ' + rate,
-  ],
-] as const
+function Trail({ loop }: { loop?: boolean }) {
+  return (
+    <svg
+      className="trail"
+      viewBox="0 0 220 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        strokeDasharray="5 7"
+        d={loop ? 'M6 51C89 99 159 4 100 14C53 23 132 103 211 30' : 'M6 30Q105 105 212 25'}
+      />
+      <path d={loop ? 'M194 30L213 28L210 46' : 'M194 25L214 24L209 44'} />
+    </svg>
+  )
+}
+
+function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
+  const [detail, setDetail] = useState(false)
+  return (
+    <section id="process" aria-labelledby="process-title" className="frame">
+      <h2 id="process-title">
+        From source to <em>Stellar.</em>
+      </h2>
+      <ol className="journey">
+        <li>
+          <div className="print" aria-hidden="true" />
+          <Trail loop />
+          <div>
+            <h3>Pick a source</h3>
+            <p>Choose a supported website or public API. Select the numbers your contract needs.</p>
+          </div>
+        </li>
+        <li>
+          <div className="print" aria-hidden="true" />
+          <Trail />
+          <div>
+            <h3>Check the reading</h3>
+            <p>Review the value, unit and source evidence. Set how often to check for changes.</p>
+          </div>
+        </li>
+        <li>
+          <div className="print" aria-hidden="true" />
+          <div>
+            <h3>Publish on Stellar</h3>
+            <p>
+              Publish your oracle to Testnet so a smart contract can read it and act on the result.
+            </p>
+          </div>
+        </li>
+      </ol>
+      <div className="waybill">
+        <div className="postage">
+          <Globe />
+        </div>
+        <div className="order">
+          <h3>Freight order #{payment.orderId}</h3>
+          <p>
+            A <strong>{rate}</strong> container surcharge triggered a{' '}
+            <strong>{testAmount(payment.amount)}</strong> payment on Stellar Testnet.
+          </p>
+          <button
+            className="trace"
+            aria-expanded={detail}
+            aria-controls="receipt-detail"
+            onClick={() => setDetail(!detail)}
+          >
+            {detail ? 'Hide calculation' : 'See the calculation'} <ChevronDown />
+          </button>
+        </div>
+        <div className="stub">
+          <button className="portal" onClick={proof}>
+            View Testnet proof <ArrowUpRight />
+          </button>
+          <button className="trace" onClick={() => create(ODFL)}>
+            Build this oracle <ArrowRight />
+          </button>
+        </div>
+        <div hidden={!detail} id="receipt-detail">
+          <p>
+            Old Dominion listed two rates for the same week. The container order used{' '}
+            <strong>ODFL 705 ({rate})</strong>. The less-than-truckload rate of{' '}
+            {valueText('ltl', fields.ltl.value)}% applied to a different shipment type.
+          </p>
+          <p>
+            <strong>
+              {testAmount(payment.base)} × {rate} = {testAmount(payment.amount)}
+            </strong>
+          </p>
+          <p>
+            The contract checked the service date and rejected a second payment for order #
+            {payment.orderId}.
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 type Props = {
   launch: () => void
@@ -127,8 +191,6 @@ type Props = {
 
 export function Landing({ launch, demo, docs, proof, create }: Props) {
   const [menu, setMenu] = useState(false)
-  const [step, setStep] = useState(0)
-  const [Symbol, , , label, value, note] = stages[step]
   function explain() {
     document.getElementById('process')?.scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
@@ -227,47 +289,7 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
               })}
             </div>
           </section>
-          <section id="process">
-            <div className="route frame">
-              <div>
-                <h2>From source to Stellar.</h2>
-                {stages.map(([Icon, title, description], i) => (
-                  <div className="stage" key={title}>
-                    <button
-                      aria-expanded={step === i}
-                      aria-disabled={step === i}
-                      onClick={() => setStep(i)}
-                    >
-                      <Icon />
-                      {title}
-                      <ChevronRight />
-                    </button>
-                    {step === i && <p>{description}</p>}
-                  </div>
-                ))}
-              </div>
-              <div className="universe">
-                <Globe />
-                <div className="case">
-                  <div className="case-heading">
-                    <Truck /> Freight oracle <span>0{step + 1} / 04</span>
-                  </div>
-                  <div className="readout" aria-live="polite" aria-atomic="true">
-                    <Symbol />
-                    {label}
-                    <strong>{value}</strong>
-                    {note}
-                  </div>
-                  <button
-                    className="create"
-                    onClick={() => (step === 3 ? proof() : setStep(step + 1))}
-                  >
-                    {step === 3 ? 'View Testnet proof' : 'Next step'} <ArrowRight />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+          <Delivery proof={proof} create={create} />
           <footer className="endcap frame">
             <div className="wordmark">
               <Brand size={28} />
@@ -276,8 +298,8 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
             <button onClick={launch}>
               View workspace <ArrowUpRight />
             </button>
-            <button onClick={() => create(ODFL)}>
-              Build a freight oracle <ArrowUpRight />
+            <button onClick={docs}>
+              Docs <ArrowUpRight />
             </button>
           </footer>
         </main>

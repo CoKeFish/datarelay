@@ -39,7 +39,7 @@ button.logo:hover {
 .wordmark img,
 .logo img {
   height: 0.99em;
-  width: 1.25em;
+  width: 1.4em;
 }
 button.logo {
   font-size: 23px;
@@ -101,7 +101,7 @@ button.logo {
 }
 .dialog-head h2:before {
   content: '';
-  width: 1.35em;
+  width: 1.4em;
   height: 1em;
   flex: none;
   background: center / contain no-repeat url('./brand.svg?inline');
@@ -359,164 +359,337 @@ a:focus-visible {
   stroke-width: 2.1;
 }
 #process {
-  position: relative;
-  isolation: isolate;
-  background: var(--ink);
-  color: var(--bg);
-  overflow: hidden;
+  padding: clamp(64px, 6vw, 94px) 0;
 }
-.route {
-  display: grid;
-  grid-template-columns: 44% 49%;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 76vh;
-  padding: 110px 0;
-}
-.route h2 {
-  font-size: clamp(52px, 5vw, 78px);
-  line-height: 0.96;
-  margin-bottom: 42px;
+#process h2 {
+  display: block;
+  font-size: clamp(48px, 5vw, 74px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-align: center;
   text-wrap: balance;
 }
-.stage {
-  border-top: 1px solid #fff9ea44;
+#process em {
+  display: inline-block;
+  color: var(--accent);
+  font-style: normal;
+  transform: skew(-9deg);
 }
-.stage button {
-  width: 100%;
-  background: none;
-  border: 0;
-  color: #ddd5ea;
-  height: 69px;
-  padding: 0 4px;
-  justify-content: flex-start;
-  gap: 18px;
-  font-size: 20px;
-  font-weight: 510;
+.journey {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0;
+  list-style: none;
+  margin: clamp(30px, 3vw, 48px) -2% clamp(42px, 4vw, 64px);
 }
-.stage button:hover,
-.stage button[aria-expanded='true'] {
-  color: var(--mail);
-}
-.stage .lucide {
-  height: 23px;
-  width: 23px;
-}
-.stage .lucide:last-child {
-  margin-left: auto;
-  width: 19px;
-}
-.stage button[aria-expanded='true'] .lucide:last-child {
-  rotate: 90deg;
-}
-.stage p {
-  font-size: 17px;
-  margin: 0 5px 24px 45px;
-  color: #e8e3ed;
-}
-.universe {
+.journey li {
   position: relative;
-  isolation: isolate;
+  text-align: center;
+}
+.print {
+  width: clamp(155px, 15vw, 220px);
   aspect-ratio: 1;
+  margin: 0 auto 16px;
+  background: url('./route.png?inline') no-repeat 0 50% / 300% auto;
+}
+.journey li:nth-child(2) .print {
+  background-position-x: 50%;
+}
+.journey li:last-child .print {
+  background-position-x: 100%;
+}
+.trail {
+  position: absolute;
+  width: 42%;
+  top: 14%;
+  left: 79%;
+  color: var(--accent);
+  pointer-events: none;
+}
+.journey li:nth-child(2) .trail {
+  top: 21%;
+  rotate: -8deg;
+}
+.journey h3 {
+  justify-content: center;
+  font-size: clamp(24px, 2.1vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.026em;
+}
+.journey p {
+  max-width: 30ch;
+  width: 85%;
+  margin: 12px auto 0;
+  text-wrap: pretty;
+  line-height: 1.45;
+  font-size: clamp(16px, 1.28vw, 19px);
+  color: #352f3b;
+}
+.waybill {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  column-gap: clamp(24px, 3vw, 52px);
+  padding: 26px clamp(24px, 3.2vw, 50px);
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: #ede8ff;
+  position: relative;
+}
+.postage {
+  position: relative;
+  rotate: -7deg;
+  align-self: center;
+  width: 138px;
+  aspect-ratio: 1.2;
 }
 .planet {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  mask:
+    radial-gradient(circle at 5px 5px, transparent 2.2px, black 2.7px) -5px -5px / 10% 12.5% round,
+    linear-gradient(black, black) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  position: relative;
+}
+.planet:before {
+  content: '';
   position: absolute;
-  inset: -15% -18% auto;
-  z-index: -1;
+  inset: 9px;
+  border: 1.5px solid var(--ink);
+  background: var(--mail);
 }
 .planet canvas {
   display: block;
   width: 100%;
   height: auto;
   cursor: grab;
+  position: relative;
   touch-action: pan-y pinch-zoom;
 }
 .planet canvas:active {
   cursor: grabbing;
 }
-.planet:before {
-  content: '';
-  position: absolute;
-  inset: 14.3% 20%;
-  border-radius: 50%;
-  background: #5537e7;
-  z-index: -1;
-  box-shadow:
-    0 -4px 24px #b6a0ff80,
-    -16px -15px 83px #6749ff4f;
-}
 .motion,
 .motion:hover {
   position: absolute;
-  width: 41px;
-  height: 41px;
-  right: 0;
-  top: 4%;
-  border: 1px solid var(--bg);
-  background: var(--ink);
-  color: var(--bg);
+  right: -8px;
+  bottom: -6px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-}
-.motion:hover {
-  color: var(--mail);
-}
-.case {
-  width: min(81%, 370px);
-  position: absolute;
-  bottom: -6%;
-  left: 6%;
   background: var(--bg);
   color: var(--ink);
-  padding: 20px 26px 25px;
-  rotate: -4deg;
-  translate: 0 clamp(-18px, var(--drift, 0px), 18px);
-  border-radius: 4px;
-  box-shadow: 4px 6px 12px #09061e44;
+  border: 1.5px solid var(--ink);
+  padding: 0;
+  rotate: 7deg;
 }
-.case-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 0 0 14px;
-  border-bottom: 1px dashed;
-  font-weight: 700;
-  font-size: 18px;
+.motion:hover {
+  background: var(--mail);
 }
-.case-heading .lucide {
-  width: 22px;
-  height: 22px;
+.motion .lucide {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
 }
-.case-heading span {
-  margin-left: auto;
-  font: 14px Plex;
+.order h3 {
+  font-size: clamp(25px, 2.1vw, 34px);
+  letter-spacing: -0.028em;
 }
-.readout {
+.order p,
+#receipt-detail p {
+  font-size: clamp(16px, 1.25vw, 19px);
+  color: var(--ink);
+  line-height: 1.42;
+  margin: 6px 0;
+}
+.order strong {
+  white-space: nowrap;
+  font-weight: 750;
+}
+.trace,
+.trace:hover {
+  background: none;
+  border: 0;
+  padding: 0;
+  height: 36px;
+  font-size: 16px;
+  color: #4124be;
+  font-weight: 680;
+  gap: 6px;
+}
+.trace:hover {
+  text-decoration: underline;
+}
+.trace[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+.stub {
+  border-left: 2px dashed #807598;
   display: grid;
-  justify-items: start;
-  gap: 3px;
-  font-size: 15px;
-  padding: 17px 0;
-  position: relative;
+  gap: 8px;
+  justify-items: center;
+  padding-left: clamp(24px, 3.2vw, 50px);
+  align-content: center;
+  align-self: stretch;
 }
-.readout .lucide {
-  position: absolute;
-  right: 0;
-  top: 36%;
-  width: 44px;
-  height: 44px;
-  color: var(--accent);
-  stroke-width: 1.6;
+#receipt-detail {
+  grid-column: 1/-1;
+  border-top: 1.5px dashed #807598;
+  padding-top: 15px;
+  margin-top: 22px;
+  overflow-wrap: anywhere;
 }
-.readout strong {
-  font: 800 clamp(32px, 3vw, 45px)/1 var(--display);
-  letter-spacing: -0.025em;
+#receipt-detail p {
+  max-width: 74ch;
 }
-.case button {
-  height: 40px;
-  padding: 0 15px;
-  font-size: 15px;
-  border: none;
-  box-shadow: none;
+#receipt-detail p:nth-child(2) {
+  font: 800 clamp(22px, 2vw, 30px) var(--display);
+  color: #4124be;
+  margin: 14px 0;
+}
+#receipt-detail strong {
+  font-weight: inherit;
+}
+#receipt-detail p:first-child strong {
+  font-weight: 750;
+}
+@media (max-width: 960px) {
+  .journey p {
+    width: 90%;
+  }
+  .print {
+    width: 16.5vw;
+  }
+  .trail {
+    width: 38%;
+    left: 81%;
+  }
+  .waybill {
+    column-gap: 18px;
+    padding: 20px;
+  }
+  .postage {
+    width: 105px;
+  }
+  .stub {
+    padding-left: 18px;
+  }
+  .stub .portal {
+    font-size: 14px;
+    padding: 0 14px;
+  }
+}
+@media (max-width: 720px) {
+  #process {
+    padding: 54px 0 44px;
+  }
+  #process h2 {
+    max-width: 10em;
+    margin: auto;
+    font-size: clamp(38px, 8vw, 51px);
+  }
+  .journey {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    max-width: 510px;
+    margin: 32px auto 40px;
+  }
+  .journey li {
+    display: grid;
+    grid-template-columns: 31% 1fr;
+    align-items: center;
+    text-align: left;
+    gap: 4%;
+  }
+  .print {
+    width: 100%;
+    margin: 0;
+  }
+  .trail {
+    display: none;
+  }
+  .journey h3 {
+    justify-content: start;
+    font-size: clamp(21px, 5.4vw, 28px);
+  }
+  .journey p {
+    width: auto;
+    max-width: 36ch;
+    margin: 6px 0 0;
+    font-size: 16px;
+  }
+  .waybill {
+    grid-template-columns: 1fr auto;
+    padding: 22px;
+    column-gap: 10px;
+  }
+  .postage {
+    grid-column: 2;
+    grid-row: 1;
+    width: clamp(86px, 19vw, 122px);
+  }
+  .order {
+    grid-row: 1;
+    grid-column: 1;
+  }
+  .stub {
+    grid-column: 1/-1;
+    border: 0;
+    border-top: 1.5px dashed #807598;
+    padding: 18px 0 0;
+    margin: 14px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+  }
+  .trace {
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
+  .journey p {
+    font-size: 15px;
+  }
+  .journey li {
+    grid-template-columns: 28% 1fr;
+    gap: 4%;
+  }
+  .order h3 {
+    font-size: 24px;
+    line-height: 1.05;
+    max-width: 7em;
+  }
+  .order {
+    grid-column: 1/-1;
+  }
+  .order p {
+    margin-top: 28px;
+  }
+  .postage {
+    align-self: start;
+    margin-top: -8px;
+    width: 86px;
+  }
+  .waybill {
+    padding: 22px 17px 12px;
+  }
+  .stub {
+    flex-direction: column;
+  }
+  .stub .portal {
+    width: 100%;
+    font-size: 16px;
+  }
+}
+.endcap {
+  border-top: 1.5px solid var(--ink);
 }
 .endcap {
   padding: 36px 0;
@@ -610,24 +783,6 @@ a:focus-visible {
   .postmark:hover {
     right: -4%;
   }
-  .stage button {
-    height: 60px;
-  }
-  .route {
-    padding: 98px 0;
-  }
-  .stage p {
-    margin-left: 0;
-    font-size: 16px;
-  }
-  .case {
-    padding: 18px;
-    bottom: -12%;
-  }
-  .readout .lucide {
-    width: 33px;
-    height: 33px;
-  }
 }
 @media (max-width: 960px) {
   .masthead nav {
@@ -652,23 +807,6 @@ a:focus-visible {
   }
   .market button:before {
     margin-right: 12px;
-  }
-  .route {
-    padding: 80px 0 120px;
-    gap: 4%;
-    grid-template-columns: 46% 50%;
-  }
-  .route h2 {
-    font-size: 49px;
-    margin-bottom: 32px;
-  }
-  .universe {
-    align-self: start;
-    margin-top: 30px;
-  }
-  .case {
-    bottom: -23%;
-    width: 88%;
   }
   .hero-actions {
     gap: 18px;
@@ -745,18 +883,6 @@ a:focus-visible {
   }
   .market button {
     font-size: 15px;
-  }
-  .stage button {
-    font-size: 18px;
-  }
-  .route {
-    padding: 70px 0 105px;
-  }
-  .case {
-    bottom: -29%;
-  }
-  .planet {
-    inset: -15% -23% auto;
   }
 }
 @media (max-width: 780px) {
@@ -844,45 +970,6 @@ a:focus-visible {
   .market button svg {
     height: 18px;
     width: 18px;
-  }
-  .route {
-    display: block;
-    padding: 68px 0 100px;
-    min-height: auto;
-  }
-  .route h2 {
-    font-size: clamp(42px, 9vw, 52px);
-    max-width: 10em;
-  }
-  .stage p {
-    margin-left: 40px;
-  }
-  .stage button {
-    height: 56px;
-    gap: 14px;
-  }
-  .universe {
-    width: min(94%, 426px);
-    margin: 50px auto 0;
-  }
-  .planet {
-    inset: -12% -13% auto;
-  }
-  .case {
-    bottom: -13%;
-    left: 8%;
-    width: 84%;
-  }
-  .case-heading {
-    font-size: 17px;
-  }
-  .readout {
-    padding: 12px 0;
-    font-size: 14px;
-  }
-  .motion,
-  .motion:hover {
-    top: 0;
   }
   .endcap {
     justify-content: center;
@@ -985,14 +1072,6 @@ a:focus-visible {
     padding: 0 14px;
     gap: 7px;
   }
-  .case {
-    width: 91%;
-    bottom: -18%;
-    left: 3%;
-  }
-  .route {
-    padding-bottom: 120px;
-  }
   .dialog-head h2 {
     font-size: 21px;
   }
@@ -1023,12 +1102,6 @@ a:focus-visible {
   }
   .market button {
     padding-left: 0;
-  }
-  .case {
-    bottom: -29%;
-  }
-  .case-heading {
-    font-size: 15px;
   }
   .endcap {
     flex-direction: column;
