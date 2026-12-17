@@ -188,6 +188,10 @@ npm run testnet:verify
 
 `npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. With private Vercel Blob storage connected to the project, the publishing service [creates its own Testnet key](server/key.ts) on its first start and keeps it there. A server without that storage still works: the browser publishes by itself.
 
+### Host it on your own machine
+
+`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` on any machine with Node 22. It serves the site, creates its own publishing key on the first start and updates the oracles every 30 minutes without an external schedule. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Put a proxy with HTTPS in front, because browsers require it for signing.
+
 ### Deploy from a template
 
 The [deployment guide](contracts/DEPLOY.md) covers the [freight](contracts/templates/bridge.json) and [weather](contracts/templates/weather.json) templates. The first four commands below validate the default project, prepare two dedicated Testnet identities in the OS credential store, install the contracts and verify their state. Publishing again advances the observations. No settlement occurs during deployment.
@@ -216,7 +220,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 16 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 30 passed | `npm test` on December 17, 2026 |
+| TypeScript tests | 33 passed | `npm test` on December 17, 2026 |
 | Optimized WASM | 19,834 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not

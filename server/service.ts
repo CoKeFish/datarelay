@@ -20,7 +20,7 @@ import { keys, type Key, type Reading } from '../src/sources'
 import { extract } from './extract'
 
 const batchSize = 8
-/** Newest feeds looked at in each round. It bounds the work that strangers can cause. */
+/** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
 const scannedFeeds = 40
 /** A scheduled round skips feeds checked more recently than this, in seconds. */
 const dueAfter = 20 * 60
@@ -66,7 +66,7 @@ export function createService(secret: string, parserSha: string) {
   }
 
   /** One feed of its own per reviewed source. Identical rules keep their numbers. */
-  async function installOwnFeeds() {
+  async function installOwnFeeds(): Promise<bigint[]> {
     const specs = await Promise.all(
       keys.map(async (key) => ({
         name: key,
@@ -77,15 +77,19 @@ export function createService(secret: string, parserSha: string) {
     const call = await client.install_feeds({ owner: address, specs })
     const { result: count } = await client.feed_count()
     // Simulating is free. Pay for the transaction only when a number is new.
-    if (call.result.some((id) => id > count)) await send(Promise.resolve(call))
+    if (call.result.every((id) => id <= count)) return call.result
+    // Someone can register a feed in between, so trust only the confirmed numbers.
+    return (await send(Promise.resolve(call))).result
   }
-  async function dueFeeds() {
+  async function dueFeeds(own: bigint[]) {
     const { result: count } = await (await registry()).feed_count()
     const size = Math.min(scannedFeeds, Number(count))
+    const newest = Array.from({ length: size }, (_, i) => count - BigInt(i))
+    const ids = [...new Set([...own, ...newest])]
     const found = await Promise.all(
-      Array.from({ length: size }, async (_, i) => {
-        const entry = await load(count - BigInt(i))
-        return entry && (await secondsSinceCheck(entry.id)) >= dueAfter ? entry : null
+      ids.map(async (id) => {
+        const entry = await load(id)
+        return entry && (await secondsSinceCheck(id)) >= dueAfter ? entry : null
       }),
     )
     return found.filter((entry) => entry !== null)
@@ -112,8 +116,7 @@ export function createService(secret: string, parserSha: string) {
     /** Update every feed that is due. One broken source never stops the others. */
     async tick() {
       await fund(address)
-      await installOwnFeeds()
-      const due = await dueFeeds()
+      const due = await dueFeeds(await installOwnFeeds())
       const results = await Promise.allSettled(due.map(prepare))
       const ready = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
       const published: string[] = []

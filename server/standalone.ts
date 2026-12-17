@@ -1,0 +1,52 @@
+// The whole site in one process, for any machine with Node. scripts/standalone.mjs bundles it.
+import { mkdirSync, readFileSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { createHandler } from './handler'
+import { securityHeaders } from './headers'
+import { serviceKey, type KeyStore } from './key'
+declare const __PARSER_SHA__: string
+
+const port = Number(process.env.PORT ?? 8080)
+const dataDir = process.env.DATA_DIR ?? 'data'
+const updateEvery = 30 * 60 * 1000
+const keyFile = join(dataDir, 'service-key')
+mkdirSync(dataDir, { recursive: true, mode: 0o700 })
+
+const fileStore: KeyStore = {
+  read: () =>
+    readFile(keyFile, 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    }),
+  create: (secret) => writeFile(keyFile, secret, { flag: 'wx', mode: 0o600 }),
+}
+const page = readFileSync(join(__dirname, 'index.html'))
+const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore))
+
+const server = createServer((req, res) => {
+  for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)
+  const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+  if (pathname.startsWith('/api/')) return void api(req, res)
+  res.statusCode = pathname === '/' ? 200 : 404
+  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache')
+  res.end(pathname === '/' ? page : 'Not found')
+})
+
+async function update() {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/api/tick`, { method: 'POST' })
+    console.log(new Date().toISOString(), response.status, await response.text())
+  } catch (error) {
+    console.error(new Date().toISOString(), 'Update failed:', error)
+  }
+}
+server.listen(port, () => {
+  console.log('Listening on', port)
+  void update()
+  setInterval(update, updateEvery)
+})
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => server.close(() => process.exit(0)))

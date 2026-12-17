@@ -1,0 +1,6 @@
+/** Sent with every answer, wherever the site is hosted. */
+export const securityHeaders = {
+  'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+}

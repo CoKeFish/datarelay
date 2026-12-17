@@ -11,6 +11,7 @@
     "preview": "node --use-system-ca ./node_modules/vite/bin/vite.js preview --host 127.0.0.1",
     "site:build": "npm run build && node --import tsx scripts/vercel.mjs",
     "site:deploy": "npm run site:build && vercel deploy --prebuilt --prod",
+    "server:build": "npm run build && node --import tsx scripts/standalone.mjs",
     "test": "npm run core && tsx --test tests/*.test.ts",
     "lint": "eslint src server scripts tests vite.config.ts && prettier --check src server scripts tests contracts/templates package.json tsconfig.json vite.config.ts eslint.config.js",
     "format": "prettier --write src server scripts tests contracts/templates package.json tsconfig.json vite.config.ts eslint.config.js",

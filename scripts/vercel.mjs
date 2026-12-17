@@ -1,7 +1,7 @@
 // Packs the built page and its API for `vercel deploy --prebuilt`, so the host needs no Rust.
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { build } from 'esbuild'
-import { parserSha } from '../server/parser.ts'
+import { securityHeaders } from '../server/headers.ts'
+import { bundle } from './bundle.mjs'
 
 const out = '.vercel/output'
 const fn = out + '/functions/api.func'
@@ -11,14 +11,7 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(fn, { recursive: true })
 mkdirSync(out + '/static')
 cpSync('dist/index.html', out + '/static/index.html')
-await build({
-  entryPoints: ['server/vercel.ts'],
-  outfile: fn + '/index.js',
-  bundle: true,
-  platform: 'node',
-  target: 'node22',
-  format: 'cjs',
-  define: { __PARSER_SHA__: JSON.stringify(parserSha) },
+await bundle('server/vercel.ts', fn + '/index.js', {
   footer: { js: 'module.exports = module.exports.default' },
 })
 json(fn + '/package.json', { type: 'commonjs' })
@@ -31,15 +24,7 @@ json(fn + '/.vc-config.json', {
 json(out + '/config.json', {
   version: 3,
   routes: [
-    {
-      src: '/(.*)',
-      headers: {
-        'Content-Security-Policy': "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
-        'Referrer-Policy': 'no-referrer',
-        'X-Content-Type-Options': 'nosniff',
-      },
-      continue: true,
-    },
+    { src: '/(.*)', headers: securityHeaders, continue: true },
     { src: '/api/(.*)', dest: '/api?path=$1' },
     { handle: 'filesystem' },
   ],
