@@ -112,7 +112,7 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
           <Trail loop />
           <div>
             <h3>Pick a source</h3>
-            <p>Choose a supported website or public API. Select the numbers your contract needs.</p>
+            <p>Paste any public page or API address. Select the numbers your contract needs.</p>
           </div>
         </li>
         <li>

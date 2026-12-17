@@ -1,15 +1,15 @@
-import type { ApiField } from './api'
+import { encodeSource, type WebField } from './recipe'
 import { sources, type Key, type Reading } from './sources'
 import { defaultField, precision, units } from './template'
 
-// What an oracle reads: a reviewed preset or one field of a public JSON API.
-export type Origin = { key: Key; api?: never } | { key: 'api'; api: ApiField }
+// What an oracle reads: a reviewed preset, or one number of any public address.
+export type Origin = { key: Key; web?: never } | { key: 'web'; web: WebField }
 export type Limits = { min: bigint; max: bigint; maxDelta: bigint }
 
-export const apiDecimals = 6
-const apiBound = 9_000_000_000n * 10n ** BigInt(apiDecimals)
+export const webDecimals = 6
+const webBound = 9_000_000_000n * 10n ** BigInt(webDecimals)
 
-export const decimalsOf = (key: Origin['key']) => (key === 'api' ? apiDecimals : precision(key))
+export const decimalsOf = (key: Origin['key']) => (key === 'web' ? webDecimals : precision(key))
 
 /** Convert a decimal reading to the integer stored on-chain, refusing to lose digits. */
 export function scaled(value: number, decimals: number) {
@@ -28,15 +28,15 @@ export const minimumMaxAge = 3 * 3600
 /** Slower oracles stay valid for two intervals, so they also tolerate a missed check. */
 export const maxAgeSeconds = (minutes: number) => Math.max(minutes * 120, minimumMaxAge)
 
-/** An API field has no reviewed limits. Allow a quarter of its first approved value. */
+/** Only presets have reviewed limits. Any other field may move a quarter of its first value. */
 export function limitsFor(origin: Origin, first: number): Limits {
-  if (origin.key !== 'api') {
+  if (origin.key !== 'web') {
     const { min, max, maxDelta } = defaultField(origin.key)
     return { min: BigInt(min), max: BigInt(max), maxDelta: BigInt(maxDelta) }
   }
-  const value = scaled(first, apiDecimals)
+  const value = scaled(first, webDecimals)
   const size = value < 0n ? -value : value
-  return { min: -apiBound, max: apiBound, maxDelta: size ? size / 4n : 2n * apiBound }
+  return { min: -webBound, max: webBound, maxDelta: size ? size / 4n : 2n * webBound }
 }
 
 function unitSymbol(label: string) {
@@ -49,7 +49,7 @@ function unitSymbol(label: string) {
 
 /** The public fields of a rule. Their JSON form is what the rule hash commits to. */
 export function definition(origin: Origin) {
-  if (origin.key !== 'api')
+  if (origin.key !== 'web')
     return {
       source: sources[origin.key].url as string,
       category: origin.key as string,
@@ -57,21 +57,23 @@ export function definition(origin: Origin) {
       decimals: precision(origin.key),
     }
   return {
-    source: origin.api.url,
-    category: 'api',
-    unit: unitSymbol(origin.api.unit),
-    decimals: apiDecimals,
+    source: encodeSource(origin.web.url, origin.web.locator),
+    category: 'web',
+    unit: unitSymbol(origin.web.unit),
+    decimals: webDecimals,
   }
 }
 
+/** Bumped when recipes are read in a way that could change what an owner approved. */
+const recipeFormat = 1
 /**
- * `parserSha` identifies the reviewed extraction code of the presets. An API rule
- * needs no code, so it commits to the exact JSON path and type instead.
+ * What the rule hash commits to. `parserSha` identifies the reviewed extraction code of a
+ * preset. A recipe needs no code of its own: its source already says what to read.
  */
 export function rulePreimage(origin: Origin, parserSha: string) {
   return JSON.stringify(
-    origin.key === 'api'
-      ? { ...definition(origin), path: origin.api.path, type: origin.api.type }
+    origin.key === 'web'
+      ? { ...definition(origin), recipe: recipeFormat }
       : { ...definition(origin), parserSha },
   )
 }

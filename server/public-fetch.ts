@@ -1,0 +1,105 @@
+// Downloads a public address for the server. It can never reach a private network.
+import { lookup } from 'node:dns'
+import { BlockList, type LookupFunction } from 'node:net'
+import { Agent, fetch } from 'undici'
+import { publicUrl, Refusal } from '../src/recipe'
+
+const maxBytes = 2_000_000
+const maxRedirects = 3
+const timeout = 8500
+/** Requests for one address within this time share a download, in milliseconds. */
+const reuseFor = 15_000
+const maxCached = 100
+/** Answers that mean the site does not want this reader, not that it is down. */
+const refusals = new Set([401, 403, 407, 429, 451])
+
+// Loopback, private, link-local, shared, reserved and multicast ranges.
+const blocked = new BlockList()
+const ranges = [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['224.0.0.0', 3],
+] as const
+for (const [network, prefix] of ranges) blocked.addSubnet(network, prefix, 'ipv4')
+export const isPublicAddress = (address: string) => !blocked.check(address, 'ipv4')
+
+type Resolved = (error: Error | null, address?: unknown, family?: number) => void
+/**
+ * Runs when the connection opens, on the addresses it will use. A name that passes one
+ * check and later answers with a private address gains nothing.
+ */
+function publicLookup(hostname: string, options: { all?: boolean }, done: Resolved) {
+  lookup(hostname, { all: true, family: 4 }, (error, addresses) => {
+    if (error) return done(error)
+    if (!addresses.length || !addresses.every((a) => isPublicAddress(a.address)))
+      return done(Error('Not a public address: ' + hostname))
+    if (options.all) done(null, addresses)
+    else done(null, addresses[0].address, 4)
+  })
+}
+const agent = new Agent({ connect: { lookup: publicLookup as unknown as LookupFunction } })
+
+export type Page = { body: string; contentType: string; time: number }
+
+function decode(bytes: Buffer, contentType: string) {
+  const charset = /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ?? 'utf-8'
+  try {
+    return new TextDecoder(charset).decode(bytes)
+  } catch {
+    return bytes.toString('utf8')
+  }
+}
+async function download(first: string): Promise<Page> {
+  let url = first
+  for (let hop = 0; hop <= maxRedirects; hop++) {
+    const response = await fetch(url, {
+      dispatcher: agent,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(timeout),
+      headers: { accept: 'text/html,application/json;q=0.9,*/*;q=0.5', 'user-agent': 'DataRelay' },
+    })
+    const location = response.headers.get('location')
+    if (response.status >= 300 && response.status < 400 && location) {
+      await response.body?.cancel()
+      // Each hop is held to the same rules as the first address.
+      url = publicUrl(new URL(location, url).href.split('#')[0])
+      continue
+    }
+    if (refusals.has(response.status))
+      throw new Refusal(`The site refused the request with status ${response.status}.`, 'blocked')
+    if (!response.ok || !response.body)
+      throw new Refusal(`The address answered with status ${response.status}.`, 'unreachable')
+    const chunks: Uint8Array[] = []
+    let size = 0
+    for await (const chunk of response.body) {
+      size += chunk.length
+      if (size > maxBytes) throw new Refusal('The page is larger than 2 MB.')
+      chunks.push(chunk)
+    }
+    const contentType = response.headers.get('content-type') ?? ''
+    return { body: decode(Buffer.concat(chunks), contentType), contentType, time: Date.now() }
+  }
+  throw new Refusal('The address redirects too many times.')
+}
+
+const recent = new Map<string, { time: number; page: Promise<Page> }>()
+/** Download a public page or JSON answer, at most 2 MB. */
+export function fetchPublic(input: string): Promise<Page> {
+  const url = publicUrl(input)
+  const hit = recent.get(url)
+  if (hit && Date.now() - hit.time < reuseFor) return hit.page
+  const entry = { time: Date.now(), page: download(url) }
+  recent.delete(url)
+  recent.set(url, entry)
+  if (recent.size > maxCached) recent.delete(recent.keys().next().value!)
+  // A failure is not worth remembering.
+  entry.page.catch(() => recent.get(url) === entry && recent.delete(url))
+  return entry.page
+}

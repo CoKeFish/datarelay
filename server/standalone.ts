@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { authorFrom } from './author'
 import { createHandler } from './handler'
 import { securityHeaders } from './headers'
 import { serviceKey, type KeyStore } from './key'
@@ -23,7 +24,9 @@ const fileStore: KeyStore = {
   create: (secret) => writeFile(keyFile, secret, { flag: 'wx', mode: 0o600 }),
 }
 const page = readFileSync(join(__dirname, 'index.html'))
-const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore))
+// Optional: a command that starts an agent, such as a Claude or Codex CLI.
+const author = authorFrom(process.env.DATARELAY_AUTHOR)
+const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author)
 
 const server = createServer((req, res) => {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)

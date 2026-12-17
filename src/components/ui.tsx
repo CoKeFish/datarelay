@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Braces, Copy, ExternalLink, Fuel, Sun, Truck, X } from 'lucide-react'
-import type { ApiField } from '../api'
+import { Copy, ExternalLink, Fuel, Globe2, Sun, Truck, X } from 'lucide-react'
 import type { Feed } from '../engine'
 import { shortDate } from '../format'
+import type { WebField } from '../recipe'
 import { isFreight, sources, valueText, type Reading } from '../sources'
 
 export function badge(f: Feed) {
@@ -20,8 +20,8 @@ export function Status({ feed }: { feed: Feed }) {
 export function Mark({ k }: { k: Feed['key'] }) {
   return (
     <span className={'source-mark ' + k} aria-hidden="true">
-      {k === 'api' ? (
-        <Braces />
+      {k === 'web' ? (
+        <Globe2 size={22} />
       ) : k === 'xlm' ? (
         <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" width="27">
           <path d="M5.5 16.5A10.5 10.5 0 0 1 22 7.4M26.5 15.5A10.5 10.5 0 0 1 10 24.6M1 19 31 4M1 28 31 13" />
@@ -48,7 +48,7 @@ export function Mark({ k }: { k: Feed['key'] }) {
   )
 }
 export function Val({ k, n, unit }: { k: Feed['key']; n: number; unit?: string }) {
-  if (k === 'api')
+  if (k === 'web')
     return (
       <span className="val json-value" title={String(n)}>
         {n}
@@ -108,14 +108,16 @@ export function ModalBox({
     </dialog>
   )
 }
-export function Evidence({ r, k, api }: { r: Reading; k: Feed['key']; api?: ApiField }) {
-  const info = k === 'api' ? { url: api!.url, org: new URL(api!.url).hostname } : sources[k]
+export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebField }) {
+  const info = web
+    ? { url: web.url, org: new URL(web.url).hostname }
+    : sources[k as Exclude<typeof k, 'web'>]
   return (
     <div className="evidence">
       <div className="between">
         <strong>Source evidence</strong>
         <span className={'tag ' + (r.sample ? '' : 'teal')}>
-          {r.sample ? 'Sample' : api ? 'API response' : 'Web reading'}
+          {r.sample ? 'Sample' : 'Web reading'}
         </span>
       </div>
       <a className="source-link" href={info.url} target="_blank" rel="noreferrer">

@@ -1,46 +1,59 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Braces, Globe2, Link2, RefreshCw } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowRight, ArrowUpRight, Globe2, Link2, RefreshCw, ScanSearch } from 'lucide-react'
+import { fromServer, offline, read, type Feed } from '../engine'
 import {
-  apiExample,
-  discover,
-  endpoint,
-  extractField,
-  snapshot,
-  type ApiField,
+  exampleUrl,
+  publicUrl,
   type Candidate,
-  type Snapshot,
-} from '../api'
-import { offline, read, validate, type Feed } from '../engine'
+  type Inspection,
+  type Locator,
+  type WebField,
+} from '../recipe'
+import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
-import { ApiFields, PresetFields } from './FieldPickers'
+import { FoundNumbers, PresetFields } from './FieldPickers'
 import { Review, type Draft } from './Review'
 
-type Inspection = { response: Snapshot; candidates: Candidate[] }
+type Found = Inspection & { url: string }
+/** An agent can take a minute and a half to answer. */
+const agentWait = 100_000
 
-async function inspect(url: string, sample: boolean): Promise<Inspection> {
-  const clean = endpoint(url.trim())
-  const response = await snapshot(clean, sample)
-  const candidates = discover(clean, response.body)
-  if (!candidates.length)
-    throw Error(
-      'No supported numbers found. Choose JSON with numeric fields up to six decimal places.',
-    )
-  return { response, candidates }
+async function inspect(input: string): Promise<Found> {
+  // A fragment only scrolls the browser. The address is the same without it.
+  const url = publicUrl(input.trim().split('#')[0])
+  const found = await fromServer<Inspection>('inspect?url=' + encodeURIComponent(url))
+  if (!found.candidates.length)
+    throw Error('No numbers found. The page may draw its content with scripts or ask for a login.')
+  return { ...found, url }
 }
-function suggested(candidates: Candidate[]) {
+async function askAgent(url: string, request: string) {
+  const query = new URLSearchParams({ url, request })
+  return (await fromServer<{ index: number | null }>('suggest?' + query, agentWait)).index
+}
+const exampleRate = (url: string, locator: Locator) =>
+  url === exampleUrl && locator.kind === 'json' && locator.path[0] === 'rates'
+    ? locator.path.at(-1)
+    : undefined
+function suggested({ url, candidates }: Found) {
   if (candidates.length === 1) return [0]
-  return candidates.flatMap(({ api }, i) =>
-    api.url === apiExample && api.path[0] === 'rates' ? [i] : [],
-  )
+  return candidates.flatMap(({ locator }, i) => (exampleRate(url, locator) ? [i] : []))
 }
-function nameFor({ url, path }: ApiField) {
-  if (url === apiExample && path[0] === 'rates') return 'USD / ' + path.at(-1)
-  return path.join('.').slice(-50) || new URL(url).hostname.slice(0, 50)
+function nameFor({ url, locator }: WebField) {
+  const rate = exampleRate(url, locator)
+  if (rate) return 'USD / ' + rate
+  const label =
+    locator.kind === 'json'
+      ? locator.path.join('.')
+      : locator.kind === 'table'
+        ? locator.row
+        : locator.before
+  return label.slice(-50) || new URL(url).hostname.slice(0, 50)
 }
-async function draftApi(api: ApiField, response: Snapshot): Promise<Draft> {
-  const reading = await extractField(api, response)
-  validate({ key: 'api', api }, reading.value)
-  return { origin: { key: 'api', api }, reading, name: nameFor(api) }
+/** Read the field again through its locator, as every later refresh will. */
+async function draftWeb(url: string, { locator, unit }: Candidate): Promise<Draft> {
+  const web = { url, locator, unit }
+  const origin: Origin = { key: 'web', web }
+  return { origin, reading: await read(origin, false), name: nameFor(web) }
 }
 async function draftPreset(key: Key, sample: boolean): Promise<Draft> {
   return { origin: { key }, reading: await read({ key }, sample), name: sources[key].name }
@@ -49,37 +62,40 @@ async function draftPreset(key: Key, sample: boolean): Promise<Draft> {
 export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]) => void }) {
   const [url, setUrl] = useState(initial)
   const matched = choices(url)
-  const [api, setApi] = useState(Boolean(initial.trim() && !matched.length))
+  const [custom, setCustom] = useState(Boolean(initial.trim() && !matched.length))
   const [fields, setFields] = useState<Key[]>(matched.slice(0, 1))
-  const [inspection, setInspection] = useState<Inspection>()
+  const [found, setFound] = useState<Found>()
   const [selected, setSelected] = useState<number[]>([])
   const [sampleMode, setSampleMode] = useState(offline)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const isExample = url === apiExample
+  const [agent, setAgent] = useState(false)
+  useEffect(() => {
+    const known = (service: { agent?: boolean }) => setAgent(Boolean(service.agent))
+    fromServer<{ agent?: boolean }>('service').then(known, () => {})
+  }, [])
 
-  function open(text: string, custom = api) {
+  function open(text: string, any = custom) {
     setUrl(text)
     setFields(choices(text).slice(0, 1))
-    setApi(custom)
+    setCustom(any)
     setError('')
-    setInspection(undefined)
+    setFound(undefined)
     setSelected([])
     setSampleMode(offline)
   }
   async function next() {
-    if (!api) {
+    if (!custom) {
       if (!fields.length)
-        throw Error('Choose a preset and at least one field, or switch to JSON API.')
+        throw Error('Choose a preset and at least one field, or switch to Any address.')
       setDrafts(await Promise.all(fields.map((key) => draftPreset(key, sampleMode))))
-    } else if (!inspection) {
-      const found = await inspect(url, sampleMode)
-      setInspection(found)
-      setSelected(suggested(found.candidates))
+    } else if (!found) {
+      const result = await inspect(url)
+      setFound(result)
+      setSelected(suggested(result))
     } else {
-      const { candidates, response } = inspection
-      setDrafts(await Promise.all(selected.map((i) => draftApi(candidates[i].api, response))))
+      setDrafts(await Promise.all(selected.map((i) => draftWeb(found.url, found.candidates[i]))))
     }
   }
   async function submit(e: FormEvent) {
@@ -96,9 +112,9 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   }
   const steps = (
     <div className="steps">
-      <span className="current">{'01\u3000Source'}</span>
+      <span className="current">{'01　Source'}</span>
       <b />
-      <span className={drafts.length ? 'current' : ''}>{'02\u3000Review & create'}</span>
+      <span className={drafts.length ? 'current' : ''}>{'02　Review & create'}</span>
     </div>
   )
   if (drafts.length)
@@ -107,79 +123,84 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
         {steps}
         <Review
           initial={drafts}
-          minutes={api ? 60 : sources[fields[0]].interval}
+          minutes={custom ? 60 : sources[fields[0]].interval}
           back={() => setDrafts([])}
           add={add}
         />
       </>
     )
-  const unavailable = api && offline && !isExample
+  const unavailable = custom && offline
   return (
     <>
       {steps}
       <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <div className="source-mode">
-            <button type="button" aria-pressed={!api} onClick={() => open(api ? '' : url, false)}>
+            <button
+              type="button"
+              aria-pressed={!custom}
+              onClick={() => open(custom ? '' : url, false)}
+            >
               <Globe2 />
               Presets
             </button>
             <button
               type="button"
-              aria-pressed={api}
-              onClick={() => open(!api && matched.length ? '' : url, true)}
+              aria-pressed={custom}
+              onClick={() => open(!custom && matched.length ? '' : url, true)}
             >
-              <Braces />
-              JSON API
+              <ScanSearch />
+              Any address
             </button>
           </div>
           <label>
-            {api ? 'Public GET endpoint' : 'Public URL'}
+            {custom ? 'Public page or JSON address' : 'Public URL'}
             <div className="input-wrap">
               <Link2 />
               <input
                 type="text"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={api ? 'https://api.example.com/rates' : 'https://...'}
+                placeholder={custom ? 'https://example.com/prices' : 'https://...'}
                 value={url}
                 onChange={(e) => open(e.target.value)}
               />
             </div>
           </label>
-          {api && (
+          {custom && (
             <div className="api-caption between">
-              <button type="button" className="flat" onClick={() => open(apiExample, true)}>
+              <button type="button" className="flat" onClick={() => open(exampleUrl, true)}>
                 Try exchange rates <ArrowUpRight />
               </button>
-              <small>GET · JSON</small>
+              <small>HTML · JSON</small>
             </div>
           )}
-          {api && !inspection && (
+          {custom && !found && (
             <p className="hint">
-              Public HTTPS only. The API must allow browser requests (CORS). Never paste
-              credentials. Approved URLs are saved in this browser and become public if you publish
-              the oracle.
+              Public HTTPS pages and JSON, without a login. DataRelay opens the address from its
+              server and lists the numbers it finds. Never paste credentials. The address becomes
+              public if you publish the oracle.
             </p>
           )}
-          {inspection && (
-            <ApiFields
-              candidates={inspection.candidates}
+          {found && (
+            <FoundNumbers
+              found={found}
               selected={selected}
               change={setSelected}
+              ask={agent ? (request) => askAgent(found.url, request) : undefined}
             />
           )}
-          {!api && (
+          {!custom && (
             <PresetFields
               url={url}
               matched={matched}
               fields={fields}
               change={setFields}
               open={(source) => open(source, false)}
-              useAsApi={() => open(url, true)}
+              readAnyway={() => open(url, true)}
             />
           )}
-          {(!api || isExample) && !inspection && (
+          {!custom && (
             <label className="check-label">
               <input
                 type="checkbox"
@@ -193,10 +214,8 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               Use a built-in sample{offline ? ' · Offline mode' : ''}
             </label>
           )}
-          {unavailable && (
-            <p className="hint">Offline mode supports the exchange rates example only.</p>
-          )}
-          {!api && (
+          {unavailable && <p className="hint">Offline mode only has the preset samples.</p>}
+          {!custom && (
             <p className="hint">
               Choose one or more fields from a supported page. Each field becomes a separate oracle.
             </p>
@@ -208,10 +227,10 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           )}
           <button
             className="primary wide"
-            disabled={busy || unavailable || Boolean(inspection && !selected.length)}
+            disabled={busy || unavailable || Boolean(found && !selected.length)}
           >
             {busy && <RefreshCw className="spin" />}
-            {busy ? 'Reading source…' : api && !inspection ? 'Inspect API' : 'Preview reading'}
+            {busy ? 'Reading source…' : custom && !found ? 'Find numbers' : 'Preview reading'}
             {!busy && <ArrowRight />}
           </button>
         </fieldset>

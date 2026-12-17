@@ -1,4 +1,4 @@
-// Publishes the reviewed sources with the key of the DataRelay service.
+// Publishes, with the key of the DataRelay service, the sources that a rule says how to read.
 import { Keypair } from '@stellar/stellar-sdk'
 import {
   buildRule,
@@ -15,9 +15,10 @@ import {
   type Observation,
   type Registry,
 } from '../src/chain'
-import { limitsFor, minimumMaxAge, rulePreimage } from '../src/rule'
-import { keys, type Key, type Reading } from '../src/sources'
-import { extract } from './extract'
+import { decodeSource } from '../src/recipe'
+import { limitsFor, minimumMaxAge, rulePreimage, type Origin } from '../src/rule'
+import { keys, type Reading } from '../src/sources'
+import { failureOf, readOrigin, type Failure } from './read'
 
 const batchSize = 8
 /** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
@@ -27,9 +28,17 @@ const dueAfter = 20 * 60
 /** A single feed cannot be published again before this many seconds. */
 const pauseBetween = 60
 
-type Entry = { id: bigint; key: Key; feed: ChainFeed }
+type Entry = { id: bigint; origin: Origin; feed: ChainFeed }
 type Prepared = { entry: Entry; reading: Reading; next: Observation }
 const now = () => Math.floor(Date.now() / 1000)
+
+/** What this deployment can read: a reviewed parser, or the recipe stored in the rule. */
+function originOf({ category, source, unit }: ChainFeed['rule']): Origin | null {
+  const key = keys.find((k) => k === category)
+  if (key) return { key }
+  const recipe = category === 'web' ? decodeSource(source) : null
+  return recipe && { key: 'web', web: { ...recipe, unit } }
+}
 
 export function createService(secret: string, parserSha: string) {
   const signer = signerFor(Keypair.fromSecret(secret))
@@ -42,22 +51,22 @@ export function createService(secret: string, parserSha: string) {
     return connection
   }
 
-  /** Only rules made from the parser in this deployment. Others need their own publisher. */
+  /** Only rules whose hash matches what will be read. Others need their own publisher. */
   async function load(id: bigint): Promise<Entry | null> {
     const { result: feed } = await (await registry()).get_feed({ id })
-    const key = keys.find((k) => k === feed.rule.category)
-    if (!key || feed.rule.publisher !== address || feed.paused) return null
-    const expected = toHex(await digest(rulePreimage({ key }, parserSha)))
-    return expected === toHex(feed.rule.rule_hash) ? { id, key, feed } : null
+    const origin = originOf(feed.rule)
+    if (!origin || feed.rule.publisher !== address || feed.paused) return null
+    const expected = toHex(await digest(rulePreimage(origin, parserSha)))
+    return expected === toHex(feed.rule.rule_hash) ? { id, origin, feed } : null
   }
   async function secondsSinceCheck(id: bigint) {
     const { result } = await (await registry()).get_latest({ id })
     return result ? now() - Number(result.observed_at) : Infinity
   }
   async function prepare(entry: Entry): Promise<Prepared> {
-    const { id, key, feed } = entry
-    const reading = await extract(key)
-    return { entry, reading, next: nextReading(id, feed, { key }, reading) }
+    const { id, origin, feed } = entry
+    const reading = await readOrigin(origin)
+    return { entry, reading, next: nextReading(id, feed, origin, reading) }
   }
   async function publish(items: Prepared[]) {
     const readings = items.map((item) => item.next)
@@ -88,7 +97,8 @@ export function createService(secret: string, parserSha: string) {
     const ids = [...new Set([...own, ...newest])]
     const found = await Promise.all(
       ids.map(async (id) => {
-        const entry = await load(id)
+        // A rule that cannot be loaded must not stop the round.
+        const entry = await load(id).catch(() => null)
         return entry && (await secondsSinceCheck(id)) >= dueAfter ? entry : null
       }),
     )
@@ -118,7 +128,12 @@ export function createService(secret: string, parserSha: string) {
       await fund(address)
       const due = await dueFeeds(await installOwnFeeds())
       const results = await Promise.allSettled(due.map(prepare))
-      const ready = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+      const ready: Prepared[] = []
+      const failed: Record<Failure, string[]> = { changed: [], blocked: [], unreachable: [] }
+      results.forEach((result, i) => {
+        if (result.status === 'fulfilled') ready.push(result.value)
+        else failed[failureOf(result.reason)].push(String(due[i].id))
+      })
       const published: string[] = []
       const refused: string[] = []
       const numbers = (items: Prepared[]) => items.map((item) => String(item.entry.id))
@@ -136,7 +151,7 @@ export function createService(secret: string, parserSha: string) {
             )
         }
       }
-      return { published, refused, unreadable: due.length - ready.length }
+      return { published, refused, ...failed }
     },
   }
 }

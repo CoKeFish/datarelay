@@ -53,7 +53,13 @@ export type ChainFeed = {
   seq: bigint
   version: number
   paused: boolean
-  rule: { publisher: string; category: string; rule_hash: Uint8Array }
+  rule: {
+    source: string
+    publisher: string
+    category: string
+    unit: string
+    rule_hash: Uint8Array
+  }
 }
 export type Observation = ReturnType<typeof toObservation> & {
   feed_id: bigint

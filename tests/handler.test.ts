@@ -19,9 +19,19 @@ test('callers can only name a reviewed source', async () => {
   assert.equal(await status('read/container', 'POST'), 404)
 })
 test('without a key the server says so and publishes nothing', async () => {
-  assert.deepEqual(await (await fetch(base + 'service')).json(), { address: null })
+  assert.equal((await (await fetch(base + 'service')).json()).address, null)
   assert.equal(await status('publish?id=1', 'POST'), 503)
   assert.equal(await status('tick', 'POST'), 503)
+})
+test('an address is checked before anything is downloaded', async () => {
+  for (const address of ['', 'http://example.org/', 'https://localhost/', 'https://127.0.0.1/'])
+    assert.equal(await status('inspect?url=' + encodeURIComponent(address)), 422, address)
+  assert.equal(await status('read?source=' + encodeURIComponent('https://example.org/')), 400)
+  assert.equal(await status('inspect?url=x', 'POST'), 404)
+})
+test('without an agent the server says so', async () => {
+  assert.equal((await (await fetch(base + 'service')).json()).agent, false)
+  assert.equal(await status('suggest?url=https%3A%2F%2Fexample.org%2F&request=price'), 503)
 })
 test('publishing needs a POST and a feed number', async () => {
   assert.equal(await status('publish?id=1'), 404)

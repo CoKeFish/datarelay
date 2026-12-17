@@ -19,7 +19,7 @@ function Row({ feed, busy, now, open }: RowProps) {
           <strong>{feed.name}</strong>
           <small>
             {host(feed)}
-            {!reading.sample && <em>{feed.chain ? 'Testnet' : feed.api ? 'API' : 'Web'}</em>}
+            {!reading.sample && <em>{feed.chain ? 'Testnet' : 'Web'}</em>}
           </small>
         </span>
       </span>

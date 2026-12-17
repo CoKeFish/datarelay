@@ -529,6 +529,21 @@ footer .proof-btn svg {
   font-size: 13px;
   margin: 15px 0 10px;
 }
+.find-row {
+  display: flex;
+  gap: 8px;
+}
+.find-row input {
+  flex: 1;
+  min-width: 0;
+}
+.field-pick code {
+  overflow-wrap: anywhere;
+}
+.field-pick strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
 .field-pick {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -583,7 +598,7 @@ footer .proof-btn svg {
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.source-mark.api {
+.source-mark.web {
   background: #d5edfb;
   color: #005b7c;
 }

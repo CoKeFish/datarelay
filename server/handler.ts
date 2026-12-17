@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { decodeSource, Refusal } from '../src/recipe'
+import type { Author } from './author'
 import { keys, type Key } from '../src/sources'
-import { extract } from './extract'
+import { inspect, readOrigin } from './read'
 import { createService, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
@@ -12,26 +14,40 @@ class HttpError extends Error {
   }
 }
 
-/** Extraction errors explain a format change. Anything else stays generic. */
-async function readSource(key: string): Promise<Answer> {
-  if (!keys.includes(key as Key)) throw new HttpError(404, 'Unknown source.')
+// The edge answers repeated requests, so visitors cannot overload a publisher.
+const brief = 'public, max-age=0, s-maxage=30'
+
+/** Explain a failure only when the reason is ours. Network errors can name private hosts. */
+async function reading(work: () => Promise<unknown>, cache = brief): Promise<Answer> {
   try {
-    // The edge answers repeated requests, so visitors cannot overload a publisher.
-    return { body: await extract(key as Key), cache: 'public, max-age=0, s-maxage=30' }
+    return { body: await work(), cache }
   } catch (error) {
-    const known = error instanceof Error && error.message.includes('withheld')
-    throw new HttpError(
-      502,
-      known ? error.message : 'Could not reach the publisher. Try again or use a sample.',
-    )
+    if (error instanceof HttpError) throw error
+    if (error instanceof Refusal) throw new HttpError(422, error.message)
+    const withheld = error instanceof Error && error.message.includes('withheld')
+    throw new HttpError(502, withheld ? error.message : 'Could not read the source. Try again.')
   }
 }
 
 /**
  * The API of the site, for the Vite server and for the hosted function. A caller can
- * name a reviewed source or a feed number, never a URL or a value.
+ * name a reviewed source, a public address or a feed number, never a value.
  */
-export function createHandler(parserSha: string, loadKey?: () => Promise<string>) {
+export function createHandler(parserSha: string, loadKey?: () => Promise<string>, author?: Author) {
+  let asking = false
+  /** One request at a time: every answer of the agent costs its operator. */
+  async function suggest(url: string, request: string) {
+    if (!author) throw new HttpError(503, 'This server has no agent.')
+    if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
+    if (asking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
+    asking = true
+    try {
+      const { candidates } = await inspect(url)
+      return { index: (await author(request, candidates)) ?? null }
+    } finally {
+      asking = false
+    }
+  }
   let started: Promise<Service> | undefined
   async function start(load: () => Promise<string>) {
     return createService(await load(), parserSha)
@@ -45,13 +61,27 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
   }
   async function route(method: string, url: URL): Promise<Answer> {
     const path = url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
-    if (method === 'GET' && path.startsWith('read/')) return readSource(path.slice(5))
-    if (method === 'GET' && path === 'service')
-      return { body: { address: loadKey ? (await requireService()).address : null } }
+    const param = (name: string) => url.searchParams.get(name) ?? ''
+    if (method === 'GET' && path.startsWith('read/')) {
+      const key = path.slice(5) as Key
+      if (!keys.includes(key)) throw new HttpError(404, 'Unknown source.')
+      return reading(() => readOrigin({ key }))
+    }
+    if (method === 'GET' && path === 'read') {
+      const recipe = decodeSource(param('source'))
+      if (!recipe) throw new HttpError(400, 'Invalid source.')
+      return reading(() => readOrigin({ key: 'web', web: { ...recipe, unit: '' } }))
+    }
+    if (method === 'GET' && path === 'inspect') return reading(() => inspect(param('url')))
+    if (method === 'GET' && path === 'suggest')
+      return reading(() => suggest(param('url'), param('request')), 'no-store')
+    if (method === 'GET' && path === 'service') {
+      const address = loadKey ? (await requireService()).address : null
+      return { body: { address, agent: Boolean(author) } }
+    }
     if (method === 'POST' && path === 'publish') {
-      const id = url.searchParams.get('id') ?? ''
-      if (!/^[1-9]\d{0,9}$/.test(id)) throw new HttpError(400, 'Invalid oracle number.')
-      return { body: await (await requireService()).publishNow(BigInt(id)) }
+      if (!/^[1-9]\d{0,9}$/.test(param('id'))) throw new HttpError(400, 'Invalid oracle number.')
+      return { body: await (await requireService()).publishNow(BigInt(param('id'))) }
     }
     if (method === 'POST' && path === 'tick') return { body: await (await requireService()).tick() }
     throw new HttpError(404, 'Not found.')

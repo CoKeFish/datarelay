@@ -1,0 +1,138 @@
+// Which number to take from a public address. The browser, the server and the scripts share it.
+
+/** What stopped a reading: the request itself, the site, or a page that no longer matches. */
+export type RefusalReason = 'request' | 'blocked' | 'changed' | 'unreachable'
+/** A refusal that is safe to show to whoever asked. */
+export class Refusal extends Error {
+  reason: RefusalReason
+  constructor(message: string, reason: RefusalReason = 'request') {
+    super(message)
+    this.reason = reason
+  }
+}
+
+/**
+ * Where the number is. Nothing here depends on the number itself, so the same locator
+ * finds the next value after the page changes.
+ */
+export type Locator =
+  | { kind: 'json'; path: string[] }
+  // A cell: the table by its caption, the row by its first cell and the column by position.
+  | { kind: 'table'; table: string; tableNth: number; row: string; rowNth: number; column: number }
+  // A number in running text, by the words right before and after it.
+  | { kind: 'text'; before: string; after: string }
+
+export type WebField = { url: string; locator: Locator; unit: string }
+export type Candidate = {
+  locator: Locator
+  label: string
+  value: number
+  /** The text that was read, kept as evidence. */
+  evidence: string
+  /** A guess from the symbol next to the number. The owner can change it. */
+  unit: string
+}
+export type Inspection = { title: string; total: number; candidates: Candidate[] }
+
+export const exampleUrl = 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP'
+const maxUrl = 600
+/** The registry rejects longer sources. */
+const maxSource = 1024
+const privateName = /^[\d.]+$|\.(localhost|test|invalid|local|lan|internal|home|arpa|onion)$/i
+const secretName = /key|token|password|secret|auth|signature|^sig$/i
+
+/** Accept only addresses that anyone can open: HTTPS, a public domain and no credentials. */
+export function publicUrl(input: string) {
+  let url: URL
+  try {
+    url = new URL(input)
+  } catch {
+    throw new Refusal('Enter a full HTTPS address.')
+  }
+  const host = url.hostname.replace(/\.$/, '')
+  if (
+    url.protocol !== 'https:' ||
+    url.port ||
+    input.includes('#') ||
+    url.href.length > maxUrl ||
+    !host.includes('.') ||
+    host.includes(':') ||
+    privateName.test(host)
+  )
+    throw new Refusal('Use a public HTTPS address with no port or fragment.')
+  if (url.username || url.password || [...url.searchParams.keys()].some((k) => secretName.test(k)))
+    throw new Refusal('Use a public address without API keys or credentials.')
+  return url.href
+}
+
+export const pathText = (path: string[]) =>
+  path.reduce(
+    (out, k) => out + (/^[a-zA-Z_$][\w$]*$/.test(k) ? '.' + k : '[' + JSON.stringify(k) + ']'),
+    '$',
+  )
+/** A short name for a locator, for people. */
+export function locatorText(locator: Locator) {
+  if (locator.kind === 'json') return pathText(locator.path)
+  if (locator.kind === 'text') return `${locator.before} … ${locator.after}`.trim()
+  const row = locator.row || 'Row ' + (locator.rowNth + 1)
+  return [row, 'column ' + (locator.column + 1), locator.table].filter(Boolean).join(' · ')
+}
+
+// The order is part of the format: equal locators must give equal text.
+const members = {
+  json: ['path'],
+  table: ['table', 'tableNth', 'row', 'rowNth', 'column'],
+  text: ['before', 'after'],
+} as const
+/** The locator as a URL fragment. */
+export function locatorKey(locator: Locator) {
+  const params = new URLSearchParams({ kind: locator.kind })
+  const values = locator as unknown as Record<string, string | number | string[]>
+  for (const name of members[locator.kind])
+    for (const item of [values[name]].flat()) params.append(name, String(item))
+  return params.toString()
+}
+function parseLocator(params: URLSearchParams): Locator | null {
+  const text = (name: string) => params.get(name) ?? ''
+  const count = (name: string) => Number(params.get(name))
+  switch (params.get('kind')) {
+    case 'json':
+      return { kind: 'json', path: params.getAll('path') }
+    case 'table':
+      return {
+        kind: 'table',
+        table: text('table'),
+        tableNth: count('tableNth'),
+        row: text('row'),
+        rowNth: count('rowNth'),
+        column: count('column'),
+      }
+    case 'text':
+      return { kind: 'text', before: text('before'), after: text('after') }
+    default:
+      return null
+  }
+}
+
+/**
+ * The source of a rule: the address, with the locator in its fragment. It is stored
+ * on-chain, so anyone can see what is read and repeat the reading.
+ */
+export function encodeSource(url: string, locator: Locator) {
+  const source = publicUrl(url) + '#' + locatorKey(locator)
+  if (source.length > maxSource)
+    throw new Refusal('This address and field are too long to store. Try a shorter address.')
+  return source
+}
+/** Undo `encodeSource`. Anything that does not round-trip exactly is refused. */
+export function decodeSource(source: string): { url: string; locator: Locator } | null {
+  const mark = source.indexOf('#')
+  const locator = mark < 0 ? null : parseLocator(new URLSearchParams(source.slice(mark + 1)))
+  if (!locator) return null
+  try {
+    const url = source.slice(0, mark)
+    return encodeSource(url, locator) === source ? { url, locator } : null
+  } catch {
+    return null
+  }
+}

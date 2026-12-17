@@ -11,7 +11,7 @@ export function Docs() {
         [
           Globe2,
           'Choose a source',
-          'Choose preset fields or inspect a public HTTPS JSON API that permits browser requests. Each selected number becomes a local oracle. API units are labels you supply.',
+          'Paste any public HTTPS page or JSON address, or choose a preset. DataRelay lists the numbers it finds in tables, text and JSON. Each one you select becomes an oracle. Units are labels you supply.',
         ],
         [
           ShieldCheck,

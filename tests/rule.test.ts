@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { apiExample } from '../src/api'
+import { exampleUrl } from '../src/recipe'
 import {
   dayNumber,
   definition,
@@ -13,9 +13,9 @@ import {
 } from '../src/rule'
 import { defaultField } from '../src/template'
 
-const api = (unit = 'EUR', path = ['rates', 'EUR']): Origin => ({
-  key: 'api',
-  api: { url: apiExample, path, type: 'number', unit },
+const web = (unit = 'EUR', path = ['rates', 'EUR']): Origin => ({
+  key: 'web',
+  web: { url: exampleUrl, locator: { kind: 'json', path }, unit },
 })
 test('decimal readings become exact integers or are refused', () => {
   assert.equal(scaled(62.3, 2), 6230n)
@@ -42,12 +42,12 @@ test('a preset published from the browser has the limits of its template', () =>
     maxDelta: BigInt(maxDelta),
   })
 })
-test('an API field may move a quarter of its first approved value', () => {
-  assert.equal(limitsFor(api(), -2).maxDelta, 500_000n)
-  assert.ok(limitsFor(api(), 0).maxDelta > 0n)
+test('a field without a preset may move a quarter of its first approved value', () => {
+  assert.equal(limitsFor(web(), -2).maxDelta, 500_000n)
+  assert.ok(limitsFor(web(), 0).maxDelta > 0n)
 })
 test('unit labels become valid contract symbols', () => {
-  const unit = (label: string) => definition(api(label)).unit
+  const unit = (label: string) => definition(web(label)).unit
   assert.deepEqual(['%', 'USD/gal', '°C', '', '€'].map(unit), [
     'percent',
     'USD_gal',
@@ -64,6 +64,6 @@ test('the rule hash of a preset matches the one already on Testnet', async () =>
   const preimage = rulePreimage({ key: 'container' }, await digest(parser))
   assert.equal(await digest(preimage), deployed.fields.container.ruleHash)
 })
-test('two fields of one API commit to different rules', () => {
-  assert.notEqual(rulePreimage(api(), ''), rulePreimage(api('EUR', ['rates', 'GBP']), ''))
+test('two fields of one address commit to different rules', () => {
+  assert.notEqual(rulePreimage(web(), ''), rulePreimage(web('EUR', ['rates', 'GBP']), ''))
 })

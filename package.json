@@ -53,6 +53,7 @@
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "8.76.0",
+    "undici": "8.14.1",
     "vite": "^7.3.8",
     "vite-plugin-singlefile": "^2.3.4"
   }

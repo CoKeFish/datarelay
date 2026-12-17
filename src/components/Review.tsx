@@ -22,14 +22,8 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
           Checks passed
         </span>
       </div>
-      {origin.key === 'api' ? (
-        <small>
-          {info.org} · {reading.sample ? 'Sample' : 'API response'}
-        </small>
-      ) : (
-        <Evidence k={origin.key} r={reading} />
-      )}
-      <div className={origin.key === 'api' ? 'two-field' : ''}>
+      <Evidence k={origin.key} r={reading} web={origin.web} />
+      <div className={origin.key === 'web' ? 'two-field' : ''}>
         <label>
           Oracle name
           <input
@@ -39,15 +33,15 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
             onChange={(e) => edit({ name: e.target.value })}
           />
         </label>
-        {origin.key === 'api' && (
+        {origin.key === 'web' && (
           <label>
             Unit (optional)
             <input
               maxLength={10}
               placeholder="USD, %, °C"
-              value={origin.api.unit}
+              value={origin.web.unit}
               onChange={(e) =>
-                edit({ origin: { key: 'api', api: { ...origin.api, unit: e.target.value } } })
+                edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
               }
             />
           </label>

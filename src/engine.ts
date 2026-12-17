@@ -1,7 +1,15 @@
 import { keys, sample, sources, type Key, type Reading } from './sources'
-import { extractField, pathText, snapshot } from './api'
+import { locatorText } from './recipe'
 import { reason } from './reasons'
-import { dayNumber, decimalsOf, limitsFor, maxAgeSeconds, scaled, type Origin } from './rule'
+import {
+  dayNumber,
+  decimalsOf,
+  definition,
+  limitsFor,
+  maxAgeSeconds,
+  scaled,
+  type Origin,
+} from './rule'
 declare const __CORE_WASM__: string
 
 // The same Rust rules that the Soroban contracts run. See crates/core.
@@ -29,13 +37,13 @@ const core = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports as 
 }
 export const offline = location.protocol === 'file:'
 export function meta(f: Origin) {
-  if (f.key !== 'api') return sources[f.key]
+  if (f.key !== 'web') return sources[f.key]
   return {
-    org: new URL(f.api.url).hostname,
-    url: f.api.url,
-    field: pathText(f.api.path),
+    org: new URL(f.web.url).hostname,
+    url: f.web.url,
+    field: locatorText(f.web.locator),
     color: '#1474a3',
-    unit: f.api.unit,
+    unit: f.web.unit,
   }
 }
 /** Everything about a feed that can change after it is created. */
@@ -47,7 +55,7 @@ export type FeedState = {
   error?: string
   readings: Reading[]
   points: number[]
-  /** First approved value. It fixes the limits of an API field for good. */
+  /** First approved value. It fixes the limits of a field without a preset for good. */
   baseline: number
   chain?: ChainState
   chainError?: string
@@ -74,7 +82,7 @@ export type Log = {
   id: string
 }
 export type Data = { feeds: Feed[]; logs: Log[]; paid: string[] }
-export const storageKey = 'datarelay-studio-v3'
+export const storageKey = 'datarelay-studio-v4'
 export function validate(origin: Origin, value: number, previous?: number, baseline = value) {
   const decimals = decimalsOf(origin.key)
   const { min, max, maxDelta } = limitsFor(origin, baseline)
@@ -88,15 +96,19 @@ export function validate(origin: Origin, value: number, previous?: number, basel
   )
   if (code < 0n) throw Error(reason[Number(-code)])
 }
-async function readPreset(key: Key, useSample: boolean): Promise<Reading> {
-  if (useSample) return sample(key)
+/** Ask the DataRelay server. Its refusals are written for people. */
+export async function fromServer<T>(path: string, wait = 15000): Promise<T> {
   if (offline) throw Error('Live refresh requires the local server.')
-  const res = await fetch('/api/read/' + key, { signal: AbortSignal.timeout(11000) })
+  const res = await fetch('/api/' + path, { signal: AbortSignal.timeout(wait) })
   if (!res.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Live source service unavailable. Try the sample.')
   const result = await res.json()
   if (!res.ok) throw Error(result.error || 'Source unavailable.')
   return result
+}
+function readLive(origin: Origin) {
+  if (origin.key !== 'web') return fromServer<Reading>('read/' + origin.key)
+  return fromServer<Reading>('read?source=' + encodeURIComponent(definition(origin).source))
 }
 /** Read a source and refuse values outside its limits or too far from `previous`. */
 export async function read(
@@ -105,10 +117,7 @@ export async function read(
   previous?: number,
   baseline?: number,
 ): Promise<Reading> {
-  const r =
-    origin.key === 'api'
-      ? await extractField(origin.api, await snapshot(origin.api.url, useSample))
-      : await readPreset(origin.key, useSample)
+  const r = useSample && origin.key !== 'web' ? sample(origin.key) : await readLive(origin)
   validate(origin, r.value, previous, baseline)
   return r
 }

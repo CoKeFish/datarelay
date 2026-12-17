@@ -12,7 +12,6 @@ import {
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
-import { apiExample } from './api'
 import { ActivityLog } from './components/ActivityLog'
 import { Builder } from './components/Builder'
 import { Confirm } from './components/Confirm'
@@ -26,6 +25,7 @@ import { offline, type Feed } from './engine'
 import courier from './courier.png'
 import { Landing } from './Landing'
 import { Brand } from './Relay'
+import { exampleUrl } from './recipe'
 import { EIA, ODFL } from './sources'
 import { useWorkspace } from './useWorkspace'
 import './style.css'
@@ -197,8 +197,8 @@ function App() {
                         Fuel prices
                         <ArrowUpRight />
                       </button>
-                      <button onClick={() => start(apiExample)}>
-                        JSON API
+                      <button onClick={() => start(exampleUrl)}>
+                        Exchange rates
                         <ArrowUpRight />
                       </button>
                     </div>

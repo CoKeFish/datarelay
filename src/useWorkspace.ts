@@ -20,7 +20,7 @@ import { hostname, valueText } from './sources'
 const logLimit = 150
 const trendLimit = 30
 const messageOf = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
-export const host = (f: Feed) => (f.api ? meta(f).org : hostname(f.key))
+export const host = (f: Feed) => (f.web ? meta(f).org : hostname(f.key))
 
 /** Oracles, history and simulated payments of this browser, plus their publication. */
 export function useWorkspace() {
@@ -100,7 +100,7 @@ export function useWorkspace() {
             points: [...(replace ? [] : f.points), r.value].slice(-trendLimit),
           }
           patch(f.id, change)
-          const shown = f.api ? String(r.value) : valueText(f.key, r.value)
+          const shown = f.web ? String(r.value) : valueText(f.key, r.value)
           const title = r.sample ? 'Sample replayed' : 'Web reading accepted'
           log(event(f, title, shown + ' ' + meta(f).unit, 'ok'))
           const next: Feed = { ...f, ...change }
@@ -137,8 +137,7 @@ export function useWorkspace() {
 
   function add(feeds: Feed[]) {
     setData((d) => ({ ...d, feeds: [...feeds, ...d.feeds] }))
-    const origin = (f: Feed) =>
-      f.readings[0].sample ? 'Sample' : f.api ? 'API reading' : 'Web reading'
+    const origin = (f: Feed) => (f.readings[0].sample ? 'Sample' : 'Web reading')
     log(...feeds.map((f) => event(f, 'Oracle created', origin(f), 'ok')))
   }
   function togglePause(f: Feed) {

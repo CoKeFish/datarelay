@@ -1,10 +1,11 @@
 import { defineConfig, type Connect } from 'vite'
 import { readFileSync } from 'node:fs'
 import { viteSingleFile } from 'vite-plugin-singlefile'
+import { authorFrom } from './server/author'
 import { createHandler } from './server/handler'
 import { parserSha } from './server/parser'
 
-const api = createHandler(parserSha)
+const api = createHandler(parserSha, undefined, authorFrom(process.env.DATARELAY_AUTHOR))
 const handle: Connect.NextHandleFunction = (req, res, next) => {
   if (req.url?.startsWith('/api/')) void api(req, res)
   else next()

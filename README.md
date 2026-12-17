@@ -25,10 +25,10 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## How it works
 
-1. Choose one or more preset fields or paste a public JSON API URL. [The source catalog](src/sources.ts) includes Old Dominion, EIA, Coinbase, the European Central Bank and Open-Meteo.
+1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. Select **Publish to Testnet**. The browser registers the rule. For a reviewed source, the DataRelay service then reads the page itself and keeps publishing after the page closes. For a JSON API, the browser publishes while the page is open.
+4. Select **Publish to Testnet**. The browser registers the rule. Its source is the address plus the position of the number, so anyone can repeat the reading. The DataRelay service then reads the page itself and keeps publishing after the page closes.
 5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
 
 ## Try it in 2 minutes
@@ -52,13 +52,14 @@ The test account's secret key is stored in this browser's local storage. It cont
 
 **Docs → Reset sandbox** restores the five sample oracles and clears local history and payment records.
 
-### Try a JSON API
+### Try any address
 
-Select **Launch app → JSON API → Inspect API**. The [exchange rate example](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP) preselects `$.rates.EUR` and `$.rates.GBP`. Review the values, edit their names or units and select **Create 2 oracles**. Each has its own history and status. Concurrent refreshes of the same endpoint share a request.
+Select **Launch app**, paste an address and select **Create oracle → Find numbers**. For example, the [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) gave 57 numbers on December 17, 2026. Select up to eight, review each value with its evidence, set a name and a unit, and create the oracles. **Exchange rates** runs the same steps on a [JSON API](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
 
-- Custom APIs require a public HTTPS GET endpoint serving JSON with browser access (CORS). Requests go directly from the browser. Credentials and redirects are disabled. Never paste secret URLs. Approved URLs are stored locally.
-- The picker lists up to 100 numeric fields, including decimal strings, within 12 levels of nesting and a 1 MB response. Select up to eight at once. Values must be within ±9 billion and have at most six decimal places.
-- Each oracle tracks a fixed path. Array positions follow their index even if the API reorders items. Units are user labels, converted to a contract symbol when published. A missing path, changed type or a change above 25% of the first approved value blocks that field. The local checks cannot detect changes in the meaning of a field.
+- The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
+- A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](server/page.ts).
+- A page that draws its numbers with scripts shows none. Numbers need at most six decimal places. A change above 25% of the first approved value blocks the field.
+- On a server with an agent, **Ask the agent** selects the number that a sentence describes. The owner still reviews it. In our check, the Codex CLI chose the yen rate from "how many Japanese yen is one euro" in 8 seconds.
 
 ## Proof on testnet
 
@@ -104,7 +105,10 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 flowchart LR
     A[Public web source] --> B[Node extraction rules]
     B --> C[React workspace]
-    G[Public JSON API] -->|Browser GET| C
+    G[Any public page or JSON] --> PR[Guarded reader, numbers by position]
+    PR --> C
+    PR --> S
+    AG[Optional agent] -.->|Chooses a number| C
     C <--> D[Shared Rust rules via WebAssembly]
     C -->|Test account registers and pays| R[Oracle Registry]
     GH[GitHub Actions, every 30 minutes] -->|Wakes| S[Publishing service]
@@ -126,7 +130,10 @@ flowchart LR
 | [src/testnet.ts](src/testnet.ts) | Everything the browser sends to Stellar. |
 | [src/useWorkspace.ts](src/useWorkspace.ts) and [src/components](src/components/) | State and screens. |
 | [server/extract.ts](server/extract.ts) | Reviewed parsers for the fixed publishers. |
-| [server/service.ts](server/service.ts) and [server/handler.ts](server/handler.ts) | The publishing service and its HTTP API. |
+| [src/recipe.ts](src/recipe.ts) | The position of a number in a page, and how it is stored in the rule source. |
+| [server/page.ts](server/page.ts) and [server/public-fetch.ts](server/public-fetch.ts) | Find the numbers of any page, and download it without reaching private networks. |
+| [server/author.ts](server/author.ts) | Optional agent that chooses a number from a description. |
+| [server/service.ts](server/service.ts) and [server/handler.ts](server/handler.ts) | The publishing service, its guard and its HTTP API. |
 | [scripts](scripts/) | Install, publish, verify and test a project from a template. |
 
 ## Design decisions
@@ -135,6 +142,9 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Read any public page from the server and store the position of the number in the [rule source](src/recipe.ts). | The product is for arbitrary pages. A rule that says what it reads can be repeated by anyone and kept updated by the service. This reverses the browser-only reading of JSON APIs below. | Five hand-written parsers only. Keeping recipes in a private database. |
+| 2026-12-17 | Let an [agent](server/author.ts) choose among the numbers already found. It never writes code or values. | A page can try to instruct an agent. Its answer is only accepted as a position in the list, and the owner reviews it. | Running scraper code written by a model next to the signing key. |
+| 2026-12-17 | Sort every failed reading into changed, blocked or unreachable. | The owner needs to know whether to approve a new rule, change the source or wait. Nothing is published in any of the three cases. | One generic error. |
 | 2026-12-17 | Find the rate by the service day, in an [index of the last 12 periods](contracts/registry/src/lib.rs). | The LTL page announces the following week. With only the latest reading, a rate could not be used during its own week. | Asking the payer to settle before the service. Keeping one feed per week. |
 | 2026-12-17 | Let the service create its own key and let anyone wake it. | No person or build handles the key. A caller chooses a feed number, never a value or a URL, so the schedule needs no secret. | Storing a signing key in the CI provider or in an environment variable. |
 | 2026-12-17 | Renew contract data on every write, for 30 days. | Stellar archives what nobody renews. The first version would have expired during the judging period. | A separate renewal job. |
@@ -146,7 +156,7 @@ flowchart LR
 | 2026-12-17 | Reuse compiled WASM, deterministic per-project addresses and owner-scoped feed names. | A retry recovers the same contracts and history without storing private keys in the application. | Redeploying for every reading or adding a factory contract. |
 | 2026-12-17 | Share one registry across feeds and keep the consumer independent. | A payer pins a specific version, sequence, rule hash and spending cap. | One deployment per feed and a price-only schema. |
 | 2026-12-17 | Pin Soroban SDK 28.0.0 for the two contracts. | The published OpenZeppelin 0.8.0 crates depend on SDK 28. Both binaries ran on protocol 30. | Mixing SDK 30 host types with SDK 28 dependencies. |
-| 2026-12-17 | Inspect [public JSON APIs](src/api.ts) directly in the browser. | A single response can feed independently monitored fields while the server stays restricted to known publishers. | A server proxy for arbitrary URLs. |
+| 2026-12-17 | Inspect public JSON APIs directly in the browser. | A single response can feed independently monitored fields while the server stays restricted to known publishers. | A server proxy for arbitrary URLs. |
 | 2026-12-16 | Run Rust checks as [WebAssembly in the browser](crates/browser/src/lib.rs). | The offline demo exercises the arithmetic and rejection paths. | A separate mock payment formula. |
 | 2026-12-16 | Limit [extraction](server/extract.ts) to fixed publisher URLs and field rules. | Review each parser and avoid sending arbitrary URLs to the server. | Running generated scraper code. |
 
@@ -190,7 +200,7 @@ npm run testnet:verify
 
 ### Host it on your own machine
 
-`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` on any machine with Node 22. It serves the site, creates its own publishing key on the first start and updates the oracles every 30 minutes without an external schedule. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Put a proxy with HTTPS in front, because browsers require it for signing.
+`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` on any machine with Node 22. It serves the site, creates its own publishing key on the first start and updates the oracles every 30 minutes without an external schedule. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing.
 
 ### Deploy from a template
 
@@ -204,7 +214,7 @@ npm run oracle:verify
 npm run oracle:publish
 ```
 
-To create a separate market data project, run `npm run oracle:init -- markets xlm eur`, review the new JSON, then use `npm run oracle:deploy -- contracts/templates/markets.json`. CLI deployment supports the seven reviewed fields. Arbitrary JSON API URLs are read and published only from the browser.
+To create a separate market data project, run `npm run oracle:init -- markets xlm eur`, review the new JSON, then use `npm run oracle:deploy -- contracts/templates/markets.json`. CLI deployment supports the seven reviewed fields. Oracles of any other address are created in the browser.
 
 `npm run oracle:smoke` tests the installed default freight project with a fresh Friendbot-funded payer. It sends a test XLM payment and an intentionally rejected duplicate. It requires a fresh published rate. Verify its receipt with `npm run testnet:verify -- .stellar/deployments/settlement.json`.
 
@@ -220,18 +230,19 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 16 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 33 passed | `npm test` on December 17, 2026 |
+| TypeScript tests | 46 passed | `npm test` on December 17, 2026 |
 | Optimized WASM | 19,834 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
-| Preset HTML, XML and JSON extraction, custom public JSON APIs, evidence checks and a local refresh schedule | Initial chart history is illustrative. AI rule generation and Firecrawl are pending. Oracles of a JSON API stop updating when the page closes. |
+| Numbers of any public page or JSON address, found by position, with evidence checks | Pages that draw their numbers with scripts, ask for a login or block the reader cannot be read. Firecrawl is pending. Initial chart history is illustrative. |
+| An optional agent, tested with the Codex CLI, selects the number that a sentence describes | The hosted demo has no agent. The agent only chooses among numbers already found and does not write parsers. |
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | A hosted service with its own Testnet key reads the reviewed sources and publishes them | GitHub Actions wakes it and can run late. A reading expires after three hours without a check, and then the contract stops paying. |
 
-**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. Readings expire for consumption after three hours without a new check, or two days for daily oracles created in the browser. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration.
+**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. Readings expire for consumption after three hours without a new check, or two days for daily oracles created in the browser. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.
 
 ## Prior work and credits
 

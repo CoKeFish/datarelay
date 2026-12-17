@@ -61,10 +61,10 @@ export function OracleDetail({
           {feed.error}
         </div>
       )}
-      <Evidence api={feed.api} k={feed.key} r={reading} />
+      <Evidence web={feed.web} k={feed.key} r={reading} />
       <TestnetPanel feed={feed} busy={busy} publish={publish} />
       <LocalId key={feed.id} id={feed.id} />
-      {feed.key !== 'api' && (
+      {feed.key !== 'web' && (
         <details className="template-details">
           <summary>Deploy a separate registry</summary>
           <p className="hint">

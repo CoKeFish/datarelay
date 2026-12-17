@@ -62,9 +62,8 @@ async function register(
   registry: Registry,
   owner: string,
 ): Promise<Pick<ChainState, 'id' | 'ruleHash' | 'publisher'>> {
-  // The service only reads reviewed sources. API fields are published from this page.
-  const service = feed.key === 'api' ? undefined : await serviceAddress()
-  const publisher = service ?? owner
+  // Without a service, this page publishes what it reads while it stays open.
+  const publisher = (await serviceAddress()) ?? owner
   const limits = limitsFor(feed, feed.baseline)
   const maxAge = maxAgeSeconds(feed.interval)
   const rule = await buildRule(feed, publisher, __PARSER_SHA__, limits, maxAge)
@@ -73,8 +72,8 @@ async function register(
 }
 
 /**
- * Register the feed once, then publish a reading. Presets are handed to the DataRelay
- * service, which keeps them updated after the page closes. `saved` runs as soon as the
+ * Register the feed once, then publish a reading. The DataRelay service reads the source
+ * itself and keeps the oracle updated after the page closes. `saved` runs as soon as the
  * rule is on-chain, so a failed publication never registers the feed twice.
  */
 export async function publishFeed(
