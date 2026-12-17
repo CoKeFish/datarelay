@@ -2,15 +2,17 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import type { Author } from './author'
 import { keys, type Key } from '../src/sources'
-import { examine, inspect, readOrigin } from './read'
+import { examine, failureOf, inspect, readOrigin } from './read'
 import { createService, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
 class HttpError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  reason?: string
+  constructor(status: number, message: string, reason?: string) {
     super(message)
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -23,9 +25,10 @@ async function reading(work: () => Promise<unknown>, cache = brief): Promise<Ans
     return { body: await work(), cache }
   } catch (error) {
     if (error instanceof HttpError) throw error
-    if (error instanceof Refusal) throw new HttpError(422, error.message)
-    const withheld = error instanceof Error && error.message.includes('withheld')
-    throw new HttpError(502, withheld ? error.message : 'Could not read the source. Try again.')
+    if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
+    const reason = failureOf(error)
+    const text = reason === 'changed' ? (error as Error).message : 'Could not read the source.'
+    throw new HttpError(502, text, reason)
   }
 }
 
@@ -98,7 +101,8 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 502
       const message = error instanceof Error ? error.message : 'Unexpected error.'
-      answer = { status, body: { error: message } }
+      const reason = error instanceof HttpError ? error.reason : undefined
+      answer = { status, body: { error: message, reason } }
     }
     res.statusCode = answer.status ?? 200
     res.setHeader('Content-Type', 'application/json')

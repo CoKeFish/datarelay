@@ -15,6 +15,7 @@ import {
   type FeedState,
   type Log,
 } from './engine'
+import { Refusal } from './recipe'
 import { hostname, valueText } from './sources'
 
 const logLimit = 150
@@ -118,6 +119,7 @@ export function useWorkspace() {
           })
           const change: Partial<FeedState> = {
             error: undefined,
+            problem: undefined,
             baseline: replace ? r.value : f.baseline,
             readings: withReading(r, replace ? [] : f.readings),
             points: [...(replace ? [] : f.points), r.value].slice(-trendLimit),
@@ -130,7 +132,7 @@ export function useWorkspace() {
           if (next.chain && canPublish(next) && !isPublished(next)) await sendToTestnet(next)
         } catch (e) {
           const error = messageOf(e, 'Reading failed.')
-          patch(f.id, { error })
+          patch(f.id, { error, problem: e instanceof Refusal ? e.reason : undefined })
           log(event(f, 'Reading blocked', error, 'warn'))
         }
       }),

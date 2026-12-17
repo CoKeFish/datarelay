@@ -11,7 +11,8 @@ declare const __PARSER_SHA__: string
 
 const port = Number(process.env.PORT ?? 8080)
 const dataDir = process.env.DATA_DIR ?? 'data'
-const updateEvery = 30 * 60 * 1000
+/** Often enough for the shortest interval an owner can choose. */
+const updateEvery = 5 * 60 * 1000
 const keyFile = join(dataDir, 'service-key')
 mkdirSync(dataDir, { recursive: true, mode: 0o700 })
 

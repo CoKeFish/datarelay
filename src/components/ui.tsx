@@ -2,18 +2,20 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, ExternalLink, Fuel, Globe2, Sun, Truck, X } from 'lucide-react'
 import type { Feed } from '../engine'
 import { shortDate } from '../format'
-import type { WebField } from '../recipe'
+import { spotUrl, type WebField } from '../recipe'
 import { isFreight, sources, valueText, type Reading } from '../sources'
 
 export function badge(f: Feed) {
   return f.error ? 'Blocked' : f.paused ? 'Paused' : 'Active'
 }
+const problems = { changed: 'Page changed', blocked: 'Site blocked', unreachable: 'No answer' }
 export function Status({ feed }: { feed: Feed }) {
-  const label = badge(feed)
+  const state = badge(feed)
+  const known = feed.problem && feed.problem !== 'request' ? problems[feed.problem] : undefined
   return (
-    <span className={'status ' + label}>
+    <span className={'status ' + state}>
       <i />
-      {label}
+      {(state === 'Blocked' && known) || state}
     </span>
   )
 }
@@ -124,6 +126,11 @@ export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebF
         {info.org} <ExternalLink size={13} />
       </a>
       <code>{r.evidence}</code>
+      {web && r.spot && (
+        <a className="source-link" href={spotUrl(web.url, r.spot)} target="_blank" rel="noreferrer">
+          See it highlighted on the page <ExternalLink size={13} />
+        </a>
+      )}
       {r.start && r.end && (
         <p>
           Applies {shortDate(r.start)} – {shortDate(r.end)}

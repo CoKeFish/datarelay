@@ -136,6 +136,7 @@ function fromTables($: CheerioAPI, decimal: Decimal) {
           value,
           evidence: label + ' = ' + text,
           unit: unitOf(text, decimal),
+          spot: { before: column ? texts[column - 1].slice(-60) : '', text },
         })
       })
     })
@@ -174,6 +175,7 @@ function fromText($: CheerioAPI, decimal: Decimal) {
       value,
       evidence: clean(`${locator.before} ${match[0]}${tail}`),
       unit: unitOf(match[0] + locator.after.slice(0, 2), decimal),
+      spot: { before: locator.before.split(' ').slice(-4).join(' '), text: match[0] },
     })
   }
   // Two numbers with the same words around them cannot be told apart later.
@@ -223,5 +225,5 @@ export function pick(raw: string, contentType: string, recipe: Omit<Recipe, 'url
   const value = divided(found[0].value, recipe.divide)
   if (value === undefined)
     throw new Refusal('The value needs more than six decimal places after dividing.')
-  return { value, evidence: found[0].evidence }
+  return { value, evidence: found[0].evidence, spot: found[0].spot }
 }

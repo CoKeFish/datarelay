@@ -61,6 +61,9 @@ Select **Launch app**, paste an address and select **Create oracle → Find numb
 - A page that draws its numbers with scripts shows none. Numbers need at most six decimal places.
 - Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Scale** turns cents into units.
 - **Largest change accepted** is 25% of the first value unless the owner chooses otherwise. A price in a sale needs **Any change**.
+- **Refresh every** is honored by the service: it checks each oracle at the interval its owner chose, from 5 minutes to 24 hours. A reading stays valid for three intervals.
+- **See it highlighted on the page** opens the page itself and marks the number that was read, in browsers that support text fragments.
+- A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
 - On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
 
 ### A composite oracle
@@ -148,6 +151,7 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Derive the refresh interval from how long a reading stays valid: one check in each third of it. | The owner's choice is already on-chain as the maximum age, so the service needs no database to honor it. | One fixed schedule for every oracle. A new field in the rule. |
 | 2026-12-17 | Add [composite oracles](contracts/registry/src/lib.rs): a group of feeds created in one transaction and read with one number. | A price list or a basket is one thing for its consumer. Members keep their own rule, limits and history, and a silent one leaves a gap instead of a stale value. | One reading holding a list of values, which would share one limit and one freshness. |
 | 2026-12-17 | Make the recipe say how to read the number: its decimal mark and its scale. | `89.900` and cents are properties of each page. Whoever writes the recipe, a person or an agent, decides them once, and the reader only follows. | Guessing the format again at every reading. Fixing a 25% limit for every field. |
 | 2026-12-17 | Read any public page from the server and store the position of the number in the [rule source](src/recipe.ts). | The product is for arbitrary pages. A rule that says what it reads can be repeated by anyone and kept updated by the service. This reverses the browser-only reading of JSON APIs below. | Five hand-written parsers only. Keeping recipes in a private database. |
@@ -238,7 +242,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 49 passed | `npm test` on December 17, 2026 |
+| TypeScript tests | 51 passed | `npm test` on December 17, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
@@ -250,7 +254,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | A hosted service with its own Testnet key reads the reviewed sources and publishes them | GitHub Actions wakes it and can run late. A reading expires after three hours without a check, and then the contract stops paying. |
 
-**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. Readings expire for consumption after three hours without a new check, or two days for daily oracles created in the browser. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.
+**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. A reading expires for consumption after three refresh intervals without a new check. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.
 
 ## Prior work and credits
 

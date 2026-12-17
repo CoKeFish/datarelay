@@ -7,6 +7,7 @@ import {
   exampleUrl,
   locatorKey,
   publicUrl,
+  spotUrl,
   type Locator,
 } from '../src/recipe'
 
@@ -72,4 +73,9 @@ test('a value is divided exactly or not at all', () => {
   assert.equal(divided(62.3, 100), 0.623)
   assert.equal(divided(1.0711, 1), 1.0711)
   assert.equal(divided(1.0711, 1_000_000), undefined)
+})
+test('a link to the page highlights the number after the words before it', () => {
+  const link = spotUrl(page, { before: 'as follows:', text: '62.3' })
+  assert.equal(link, page + '#:~:text=as%20follows%3A-,62.3')
+  assert.equal(spotUrl(page, { before: '', text: '-2,4' }), page + '#:~:text=%2D2%2C4')
 })

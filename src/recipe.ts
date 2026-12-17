@@ -32,6 +32,8 @@ export type Reader = {
 }
 export type Recipe = { url: string; locator: Locator } & Reader
 export type WebField = Recipe & { unit: string }
+/** Where a number sits in the page: its own text and the words just before it. */
+export type Spot = { before: string; text: string }
 export type Candidate = {
   locator: Locator
   label: string
@@ -40,6 +42,7 @@ export type Candidate = {
   evidence: string
   /** A guess from the symbol next to the number. The owner can change it. */
   unit: string
+  spot?: Spot
 }
 export type Inspection = {
   title: string
@@ -167,3 +170,11 @@ export function decodeSource(source: string): Recipe | null {
     return null
   }
 }
+
+const term = (text: string) => encodeURIComponent(text).replace(/-/g, '%2D')
+/**
+ * A link that opens the page itself and highlights the number, in the browsers that
+ * understand text fragments. Nothing of the page passes through DataRelay.
+ */
+export const spotUrl = (url: string, { before, text }: Spot) =>
+  `${url}#:~:text=${before ? term(before) + '-,' : ''}${term(text)}`

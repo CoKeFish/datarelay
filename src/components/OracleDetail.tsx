@@ -1,4 +1,4 @@
-import { ArrowRight, FlaskConical, Pause, Play, RefreshCw, Trash2 } from 'lucide-react'
+import { ArrowRight, FlaskConical, Pause, Play, RefreshCw, ScanSearch, Trash2 } from 'lucide-react'
 import { meta, offline, type Feed } from '../engine'
 import { stamp } from '../format'
 import { Chart } from '../Relay'
@@ -16,6 +16,8 @@ type Props = {
   togglePause: () => void
   refresh: () => void
   publish: () => void
+  /** Write a new recipe for a page that no longer matches the old one. */
+  repair: () => void
   test: () => void
 }
 function refreshLabel(feed: Feed, busy: boolean) {
@@ -32,6 +34,7 @@ export function OracleDetail({
   togglePause,
   refresh,
   publish,
+  repair,
   test,
 }: Props) {
   const reading = feed.readings[0]
@@ -60,6 +63,18 @@ export function OracleDetail({
         <div className="notice error" role="alert">
           {feed.error}
         </div>
+      )}
+      {feed.problem === 'changed' && feed.web && (
+        <>
+          <p className="hint">
+            The page no longer has the number where the recipe looks, so nothing is published.
+            Finding it again creates a new oracle. This one keeps its history.
+          </p>
+          <button className="wide" onClick={repair}>
+            <ScanSearch />
+            Find the number again
+          </button>
+        </>
       )}
       <Evidence web={feed.web} k={feed.key} r={reading} />
       <TestnetPanel feed={feed} busy={busy} publish={publish} />

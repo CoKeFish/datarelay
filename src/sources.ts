@@ -93,6 +93,8 @@ export type Reading = {
   time: number
   sample: boolean
   hash?: string
+  /** Where the value sits in the page, to show it there. */
+  spot?: { before: string; text: string }
 }
 export const choices = (val: string) => {
   try {

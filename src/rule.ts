@@ -23,10 +23,14 @@ export function scaled(value: number, decimals: number) {
 export const dayNumber = (iso?: string) =>
   iso ? Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) : 0
 
-/** The service checks every half hour. Three hours tolerate several missed checks. */
+/** A reading stays valid for this many refresh intervals, so two missed checks are tolerated. */
+const tolerated = 3
+/** How long a reading stays valid when its owner asks for a check every so many minutes. */
+export const maxAgeSeconds = (minutes: number) => minutes * 60 * tolerated
+/** How often to check a feed, given how long its readings stay valid. */
+export const refreshSeconds = (maxAge: number) => Math.floor(maxAge / tolerated)
+/** The feeds of the service itself are checked every hour. */
 export const minimumMaxAge = 3 * 3600
-/** Slower oracles stay valid for two intervals, so they also tolerate a missed check. */
-export const maxAgeSeconds = (minutes: number) => Math.max(minutes * 120, minimumMaxAge)
 
 /** How far a field may move between readings, as a share of its first value. */
 export const defaultChange = 0.25

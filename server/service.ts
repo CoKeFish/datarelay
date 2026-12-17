@@ -16,15 +16,13 @@ import {
   type Registry,
 } from '../src/chain'
 import { decodeSource } from '../src/recipe'
-import { limitsFor, minimumMaxAge, rulePreimage, type Origin } from '../src/rule'
+import { limitsFor, minimumMaxAge, refreshSeconds, rulePreimage, type Origin } from '../src/rule'
 import { keys, type Reading } from '../src/sources'
 import { failureOf, readOrigin, type Failure } from './read'
 
 const batchSize = 8
 /** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
 const scannedFeeds = 40
-/** A scheduled round skips feeds checked more recently than this, in seconds. */
-const dueAfter = 20 * 60
 /** A single feed cannot be published again before this many seconds. */
 const pauseBetween = 60
 
@@ -99,7 +97,9 @@ export function createService(secret: string, parserSha: string) {
       ids.map(async (id) => {
         // A rule that cannot be loaded must not stop the round.
         const entry = await load(id).catch(() => null)
-        return entry && (await secondsSinceCheck(id)) >= dueAfter ? entry : null
+        // Each owner chose how often to check, through how long a reading stays valid.
+        const every = entry && refreshSeconds(Number(entry.feed.rule.max_age))
+        return entry && (await secondsSinceCheck(id)) >= every! ? entry : null
       }),
     )
     return found.filter((entry) => entry !== null)

@@ -27,9 +27,9 @@ export const inspect = async (url: string) => (await examine(url)).shown
 export async function readOrigin(origin: Origin): Promise<Reading> {
   if (origin.key !== 'web') return extract(origin.key)
   const page = await fetchPublic(origin.web.url)
-  const { value, evidence } = pick(page.body, page.contentType, origin.web)
+  const { value, evidence, spot } = pick(page.body, page.contentType, origin.web)
   const hash = createHash('sha256').update(evidence).digest('hex')
-  return { value, evidence, time: page.time, sample: false, hash }
+  return { value, evidence, time: page.time, sample: false, hash, spot }
 }
 
 export type Failure = 'changed' | 'blocked' | 'unreachable'

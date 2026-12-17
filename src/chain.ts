@@ -59,6 +59,7 @@ export type ChainFeed = {
     category: string
     unit: string
     rule_hash: Uint8Array
+    max_age: bigint
   }
 }
 export type Observation = ReturnType<typeof toObservation> & {

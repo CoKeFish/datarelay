@@ -301,6 +301,7 @@ function App() {
           togglePause={() => workspace.togglePause(current)}
           refresh={() => workspace.refresh(current, !offline)}
           publish={() => workspace.publish(current)}
+          repair={() => start(current.web?.url ?? '')}
           test={() => {
             go('Playground')
             close()

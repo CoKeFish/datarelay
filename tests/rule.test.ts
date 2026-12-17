@@ -6,6 +6,8 @@ import {
   dayNumber,
   definition,
   limitsFor,
+  maxAgeSeconds,
+  refreshSeconds,
   rulePreimage,
   scaled,
   toObservation,
@@ -73,4 +75,10 @@ test('the rule hash of a preset matches the one already on Testnet', async () =>
 })
 test('two fields of one address commit to different rules', () => {
   assert.notEqual(rulePreimage(web(), ''), rulePreimage(web('EUR', ['rates', 'GBP']), ''))
+})
+test('a reading lasts three intervals and is checked once in each', () => {
+  for (const minutes of [5, 60, 1440]) {
+    assert.equal(maxAgeSeconds(minutes), minutes * 180)
+    assert.equal(refreshSeconds(maxAgeSeconds(minutes)), minutes * 60)
+  }
 })

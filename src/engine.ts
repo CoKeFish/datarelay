@@ -1,5 +1,5 @@
 import { keys, sample, sources, type Key, type Reading } from './sources'
-import { locatorText } from './recipe'
+import { locatorText, Refusal, type RefusalReason } from './recipe'
 import { reason } from './reasons'
 import {
   dayNumber,
@@ -53,6 +53,8 @@ export type FeedState = {
   interval: number
   paused: boolean
   error?: string
+  /** Why the last reading failed, when the server could tell. */
+  problem?: RefusalReason
   readings: Reading[]
   points: number[]
   /** First approved value. It fixes the limits of a field without a preset for good. */
@@ -112,7 +114,7 @@ export async function fromServer<T>(path: string, wait = 15000): Promise<T> {
   if (!res.headers.get('Content-Type')?.includes('application/json'))
     throw Error('Live source service unavailable. Try the sample.')
   const result = await res.json()
-  if (!res.ok) throw Error(result.error || 'Source unavailable.')
+  if (!res.ok) throw new Refusal(result.error || 'Source unavailable.', result.reason)
   return result
 }
 function readLive(origin: Origin) {
