@@ -107,7 +107,8 @@ export async function identity(role, create = false) {
 }
 
 export function instance(project, name, owner) {
-  const salt = sha('datarelay:v1:' + project + ':' + name)
+  // Bump the version when the contracts change, so a project gets new addresses.
+  const salt = sha('datarelay:v2:' + project + ':' + name)
   const id = cli(['contract', 'id', 'wasm', '--salt', salt, '--source-account', owner, ...network])
   const wasm = readFileSync('contracts/target/wasm32v1-none/release/datarelay_' + name + '.wasm')
   const spec = contract.Spec.fromWasm(wasm)
@@ -170,7 +171,8 @@ async function confirmed(signed, label) {
 export async function submit(signer, op, label, record) {
   const source = await server.getAccount(signer.address)
   const prepared = await server.prepareTransaction(build(source, op))
-  assert(BigInt(prepared.fee) <= 100000000n, 'Testnet fee exceeds 10 XLM')
+  // Creating a contract pays a month of storage for its code, about 30 test XLM.
+  assert(BigInt(prepared.fee) <= 1000000000n, 'Testnet fee exceeds 100 XLM')
   const { hash, result } = await confirmed(signer.sign(prepared), label)
   assert.equal(result.status, 'SUCCESS', label + ' failed: ' + hash)
   record({ label, hash, ledger: result.ledger })

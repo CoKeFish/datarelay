@@ -1,13 +1,15 @@
 import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react'
-import { canPublish, isPublished, offline, type Feed } from '../engine'
+import { canPublish, isManaged, isPublished, offline, type Feed } from '../engine'
 import { contractUrl, txUrl } from '../format'
 
 function explain(feed: Feed) {
   if (offline) return 'Publishing needs the local server and a connection.'
   if (feed.readings[0].sample) return 'Samples stay local. Fetch a live reading to publish it.'
   if (!canPublish(feed)) return 'Resolve the pause or the blocked reading before publishing.'
+  if (isManaged(feed))
+    return 'The DataRelay service keeps this oracle updated, even after you close this page.'
   if (feed.chain) return 'Each accepted refresh is published while this page is open.'
-  return 'Store the rule and this reading in the shared registry. A disposable test account kept in this browser signs, with no wallet or real funds.'
+  return 'Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.'
 }
 
 export function TestnetPanel({

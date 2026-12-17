@@ -1,7 +1,10 @@
 #![no_std]
 
 use datarelay_core::{surcharge, Rate, Rejection, Terms};
-use datarelay_interface::{Reading, RegistryClient};
+use datarelay_interface::{
+    ttl::{renew_contract, store},
+    Reading, RegistryClient,
+};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
     symbol_short, token::TokenClient, Address, BytesN, Env, Symbol,
@@ -33,6 +36,7 @@ pub struct Order {
     pub base: i128,
     pub cap: i128,
     pub expires_at: u64,
+    /// Longest time, in seconds, since the source was last checked.
     pub max_age: u64,
 }
 
@@ -137,9 +141,13 @@ fn calculate(e: &Env, settings: &Settings, order: &Order) -> Result<(i128, Readi
     if feed.rule.unit != symbol_short!("percent") || feed.rule.decimals != 2 {
         return Err(Error::WrongUnit);
     }
-    let reading = registry
+    let latest = registry
         .get_latest(&order.feed_id)
         .ok_or(Error::Unavailable)?;
+    // The source may already announce another week. Use the rate of the service day.
+    let reading = registry
+        .get_for_day(&order.feed_id, &order.service_day)
+        .ok_or(Error::OutsidePeriod)?;
     if reading.feed_id != order.feed_id
         || reading.version != order.version
         || reading.seq != order.seq
@@ -149,7 +157,7 @@ fn calculate(e: &Env, settings: &Settings, order: &Order) -> Result<(i128, Readi
     terms.max_age = order.max_age.min(feed.rule.max_age);
     let rate = Rate {
         value: reading.value,
-        observed_at: reading.observed_at,
+        checked_at: latest.observed_at,
         start_day: reading.start_day,
         end_day: reading.end_day,
     };
@@ -162,6 +170,7 @@ impl FreightConsumer {
         e.storage()
             .instance()
             .set(&Key::Config, &Settings { registry, token });
+        renew_contract(&e);
     }
 
     pub fn settings(e: Env) -> Settings {
@@ -180,7 +189,9 @@ impl FreightConsumer {
         let config = Self::settings(e.clone());
         let (amount, reading) =
             calculate(&e, &config, &order).unwrap_or_else(|reason| panic_with_error!(&e, reason));
-        e.storage().persistent().set(
+        renew_contract(&e);
+        store(
+            &e,
             &Key::Paid(order.payer.clone(), order.id),
             &Receipt {
                 order: order.clone(),

@@ -42,7 +42,7 @@ npm run oracle:verify -- contracts/templates/bridge.json
 - **Verify** reads chain state and simulates a quote when a current freight rate is available. It does not pay anyone.
 - **Smoke** is an optional payment test for the local default bridge. Run `npm run oracle:publish` if needed, then `npm run oracle:smoke`. A disposable account pays test XLM to the project owner. Each run funds a different payer. The script deliberately submits a duplicate to verify error 101. Inspect `.stellar/deployments/settlement.json`.
 
-The network is fixed to `https://soroban-testnet.stellar.org` with passphrase `Test SDF Network ; September 2015`. Deployment transactions use a fresh sequence number, simulated resource costs and a 10 test XLM fee ceiling per transaction. Do not reuse these project identities for Mainnet. Endpoints, evidence and public keys in the signed transactions are public.
+The network is fixed to `https://soroban-testnet.stellar.org` with passphrase `Test SDF Network ; September 2015`. Deployment transactions use a fresh sequence number, simulated resource costs and a 100 test XLM fee ceiling per transaction. Do not reuse these project identities for Mainnet. Endpoints, evidence and public keys in the signed transactions are public.
 
 ### Create a new configuration
 
@@ -70,7 +70,7 @@ The rule hash binds the publisher's extraction definition, including a SHA-256 d
 
 | Reused building block | Reason |
 |---|---|
-| [Stellar CLI upload and deploy](https://developers.stellar.org/docs/tools/cli/cookbook/deploy-contract) and [Soroban constructors](https://developers.stellar.org/docs/build/smart-contracts/example-contracts/deployer) | A single WASM hash can back independent projects. The CLI derives each address from Testnet, the owner and the SHA-256 salt of `datarelay:v1:<project>:<registry or freight>`. Each instance is initialized at creation. An extra on-chain factory would add another administrator and contract to maintain. |
+| [Stellar CLI upload and deploy](https://developers.stellar.org/docs/tools/cli/cookbook/deploy-contract) and [Soroban constructors](https://developers.stellar.org/docs/build/smart-contracts/example-contracts/deployer) | A single WASM hash can back independent projects. The CLI derives each address from Testnet, the owner and the SHA-256 salt of `datarelay:v2:<project>:<registry or freight>`. Each instance is initialized at creation. An extra on-chain factory would add another administrator and contract to maintain. |
 | [OpenZeppelin Access Control](https://docs.openzeppelin.com/stellar-contracts/access/access-control) and [Pausable](https://docs.openzeppelin.com/stellar-contracts/utils/pausable) | Admin authorization, two-step administrator handoff and a global emergency stop. Feed ownership and publisher permissions remain scoped to each feed. |
 | [Stellar JS SDK and RPC](https://stellar.github.io/js-stellar-sdk/reference/network-rpc/) | Typed arguments from the WASM specification, simulation, resource fees, submission, polling and binary verification. Signing stays with the local CLI for managed deployments. |
 

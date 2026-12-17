@@ -49,7 +49,7 @@ export function defaultField(source: Key): DeploymentField {
     min: min === null ? 1 : min * scale,
     max: max * scale,
     maxDelta: Math.round(maxDelta * scale),
-    maxAgeSeconds: 3600,
+    maxAgeSeconds: 10800,
   }
 }
 export function makeTemplate(project: string, fields: Key[]): Template {

@@ -1,5 +1,7 @@
 #![no_std]
 
+pub mod ttl;
+
 use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, String, Symbol};
 
 /// Values and limits use the same integer scale. Age is measured in seconds.
@@ -49,4 +51,5 @@ pub struct Reading {
 pub trait RegistryApi {
     fn get_feed(e: Env, id: u64) -> Feed;
     fn get_latest(e: Env, id: u64) -> Option<Reading>;
+    fn get_for_day(e: Env, id: u64, day: u32) -> Option<Reading>;
 }

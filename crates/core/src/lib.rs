@@ -52,10 +52,12 @@ pub fn check_reading(
 }
 
 /// A published percentage. Days count from 1970-01-01 and both ends are included.
+/// `checked_at` is the last time the source was read, which can be later than the
+/// reading itself: a rate stays valid for its period after the source moves on.
 #[derive(Clone, Copy, Debug)]
 pub struct Rate {
     pub value: i128,
-    pub observed_at: u64,
+    pub checked_at: u64,
     pub start_day: u32,
     pub end_day: u32,
 }
@@ -81,7 +83,7 @@ impl Terms {
 /// Surcharge owed for an order, rounded down to the smallest unit of the token.
 pub fn surcharge(rate: &Rate, terms: &Terms, now: u64) -> Result<i128, Rejection> {
     terms.check()?;
-    match now.checked_sub(rate.observed_at) {
+    match now.checked_sub(rate.checked_at) {
         Some(age) if age <= terms.max_age => {}
         _ => return Err(Rejection::Stale),
     }
@@ -111,7 +113,7 @@ mod tests {
 
     const RATE: Rate = Rate {
         value: 6230,
-        observed_at: 1_000,
+        checked_at: 1_000,
         start_day: 16,
         end_day: 22,
     };

@@ -6,25 +6,25 @@
   "publisher": "GABSYE7YF7R3CL75VIJLIO2J7HVOEDNCIGOKO4HUQDL7OMBRFDJANOMM",
   "contracts": {
     "registry": {
-      "id": "CBRQPDDAWFKJCUJOMXB3NPW4ZX3VKISYPLAGTNOJY5XK36D2TVLDTSQ4",
-      "wasm": "a16bb1a4bf6ece8b0959ee484563ca847d019e12cc622fa952a073376861bd98"
+      "id": "CCZ7GXXO55Z3TJY47M3VQAW6O3P4UFVWIDAGB4ZKJSBHQ3ZIZI6E3GX3",
+      "wasm": "109473a40106dfffb6acdc60342b878617a4a80be18dbc15adb9aca701026250"
     }
   },
   "transactions": [
     {
       "label": "registryDeploy",
-      "hash": "b04a187af541f8be9fbd6f70f5eccfa4e2f55cff959439293fe43eb6d41dfd79",
-      "ledger": 6299965
+      "hash": "dbce1dcec8a4a66c3b36b09ab9b353e28b986ed43a4860ecc481f29fde5da083",
+      "ledger": 6300572
     },
     {
       "label": "installFeeds",
-      "hash": "10637d6e1b3d894a1b2ad935d095252695b07459093a292cc119b78c77194532",
-      "ledger": 6299966
+      "hash": "116c76e0f1ce401c12b4baf5ef356aaeedf807054fc8a34bba081afafcccd787",
+      "ledger": 6300573
     },
     {
       "label": "publish",
-      "hash": "3a69a1795e7afbb47e421ac97085cda55f6dd22d0fa6e0335bd5ad6aa99e0222",
-      "ledger": 6299968
+      "hash": "505a799fc443f124bcbd717da4968b501946f1157827a67c884cc71622eb1fee",
+      "ledger": 6300575
     }
   ],
   "fields": {
@@ -34,14 +34,14 @@
       "ruleHash": "bc9e946a4e29b0ea3578f30da39104b0238f9cd5b288f16dbe861569929c7e18",
       "version": 1,
       "seq": "1",
-      "value": "41",
+      "value": "45",
       "decimals": 1,
       "unit": "celsius",
-      "observedAt": "1797523486",
+      "observedAt": "1797526520",
       "startDay": 0,
       "endDay": 0,
-      "evidence": "d2cb7955ee19dcbabbba2faa03b1390eee76bf4d81ec0608a8aa36e5299b43ea",
-      "excerpt": "{\"time\":\"2026-12-17T16:00\",\"interval\":900,\"temperature_2m\":4.1}"
+      "evidence": "0cb2337ac8c68bb26ba94292c5f86dc80f0eb6e9370700c8baf6bbe08732d346",
+      "excerpt": "{\"time\":\"2026-12-17T16:45\",\"interval\":900,\"temperature_2m\":4.5}"
     }
   }
 }

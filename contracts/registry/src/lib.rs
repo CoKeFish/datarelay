@@ -1,7 +1,10 @@
 #![no_std]
 
 use datarelay_core::{check_reading, Limits, Rejection};
-use datarelay_interface::{Feed, Reading, Rule};
+use datarelay_interface::{
+    ttl::{renew_contract, store},
+    Feed, Reading, Rule,
+};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
     BytesN, Env, Symbol, Vec,
@@ -12,13 +15,27 @@ use stellar_contract_utils::pausable;
 #[contract]
 pub struct OracleRegistry;
 
+/// Storage layout. Public so that tests and explorers can locate an entry.
 #[contracttype]
-enum Key {
+pub enum Key {
     Count,
     Feed(u64),
     Rule(u64, u32),
     Record(u64, u64),
     Name(Address, Symbol),
+    Periods(u64),
+}
+
+/// A rate stays payable while its period is among this many most recent ones.
+const KEPT_PERIODS: u32 = 12;
+
+/// Where to find the newest reading of one service period.
+#[contracttype]
+#[derive(Clone)]
+struct Period {
+    start_day: u32,
+    end_day: u32,
+    seq: u64,
 }
 
 /// A name belongs to the signing owner, independently of the public feed counter.
@@ -90,12 +107,7 @@ fn check_rule(e: &Env, rule: &Rule) {
 
 fn create_feed(e: &Env, owner: Address, rule: Rule) -> u64 {
     check_rule(e, &rule);
-    let id = e
-        .storage()
-        .instance()
-        .get::<_, u64>(&Key::Count)
-        .unwrap_or(0)
-        + 1;
+    let id = OracleRegistry::feed_count(e.clone()) + 1;
     e.storage().instance().set(&Key::Count, &id);
     save_config(
         e,
@@ -113,10 +125,8 @@ fn create_feed(e: &Env, owner: Address, rule: Rule) -> u64 {
 }
 
 fn save_config(e: &Env, id: u64, feed: &Feed) {
-    e.storage().persistent().set(&Key::Feed(id), feed);
-    e.storage()
-        .persistent()
-        .set(&Key::Rule(id, feed.version), &feed.rule);
+    store(e, &Key::Feed(id), feed);
+    store(e, &Key::Rule(id, feed.version), &feed.rule);
     Configured {
         feed_id: id,
         version: feed.version,
@@ -173,10 +183,9 @@ fn accept(e: &Env, publisher: &Address, r: &Reading) {
     }
     feed.seq = r.seq;
     feed.ready = true;
-    e.storage()
-        .persistent()
-        .set(&Key::Record(r.feed_id, r.seq), r);
-    e.storage().persistent().set(&Key::Feed(r.feed_id), &feed);
+    store(e, &Key::Record(r.feed_id, r.seq), r);
+    store(e, &Key::Feed(r.feed_id), &feed);
+    remember_period(e, r);
     Published {
         feed_id: r.feed_id,
         seq: r.seq,
@@ -187,10 +196,38 @@ fn accept(e: &Env, publisher: &Address, r: &Reading) {
     .publish(e);
 }
 
+fn periods(e: &Env, id: u64) -> Vec<Period> {
+    let saved = e.storage().persistent().get(&Key::Periods(id));
+    saved.unwrap_or_else(|| Vec::new(e))
+}
+
+/// Sources announce the next period before the current one ends. Keeping an index
+/// lets a consumer find the rate of the day it needs instead of the last one seen.
+fn remember_period(e: &Env, r: &Reading) {
+    if r.start_day == 0 {
+        return;
+    }
+    let mut known = periods(e, r.feed_id);
+    // A later reading of the same period corrects it.
+    let same = |p: Period| p.start_day == r.start_day && p.end_day == r.end_day;
+    if let Some(i) = known.iter().position(same) {
+        known.remove(i as u32);
+    } else if known.len() == KEPT_PERIODS {
+        known.pop_front();
+    }
+    known.push_back(Period {
+        start_day: r.start_day,
+        end_day: r.end_day,
+        seq: r.seq,
+    });
+    store(e, &Key::Periods(r.feed_id), &known);
+}
+
 #[contractimpl]
 impl OracleRegistry {
     pub fn __constructor(e: Env, admin: Address) {
         access_control::set_admin(&e, &admin);
+        renew_contract(&e);
     }
 
     pub fn admin(e: Env) -> Address {
@@ -223,7 +260,13 @@ impl OracleRegistry {
     pub fn register_feed(e: Env, owner: Address, rule: Rule) -> u64 {
         owner.require_auth();
         pausable::when_not_paused(&e);
+        renew_contract(&e);
         create_feed(&e, owner, rule)
+    }
+
+    /// Feeds are numbered from one, so the count is also the newest ID.
+    pub fn feed_count(e: Env) -> u64 {
+        e.storage().instance().get(&Key::Count).unwrap_or(0)
     }
 
     pub fn feed_id(e: Env, owner: Address, name: Symbol) -> Option<u64> {
@@ -238,6 +281,7 @@ impl OracleRegistry {
         if specs.is_empty() || specs.len() > 8 {
             panic_with_error!(&e, Error::InvalidBatch)
         }
+        renew_contract(&e);
         let mut result = Vec::new(&e);
         for spec in specs {
             if spec.name == Symbol::new(&e, "") {
@@ -254,7 +298,7 @@ impl OracleRegistry {
                 }
                 None => {
                     let id = create_feed(&e, owner.clone(), spec.rule);
-                    e.storage().persistent().set(&key, &id);
+                    store(&e, &key, &id);
                     id
                 }
             };
@@ -275,6 +319,8 @@ impl OracleRegistry {
         f.version += 1;
         f.ready = false;
         save_config(&e, id, &f);
+        // Rates read with the previous rule must not settle new orders.
+        e.storage().persistent().remove(&Key::Periods(id));
         f.version
     }
 
@@ -292,6 +338,7 @@ impl OracleRegistry {
     pub fn publish(e: Env, publisher: Address, reading: Reading) {
         publisher.require_auth();
         pausable::when_not_paused(&e);
+        renew_contract(&e);
         accept(&e, &publisher, &reading);
     }
 
@@ -302,6 +349,7 @@ impl OracleRegistry {
         if readings.is_empty() || readings.len() > 8 {
             panic_with_error!(&e, Error::InvalidBatch)
         }
+        renew_contract(&e);
         for r in readings {
             accept(&e, &publisher, &r);
         }
@@ -321,6 +369,18 @@ impl OracleRegistry {
         }
     }
 
+    /// The newest reading whose service period includes `day`, even if the source has
+    /// moved on to another period. Empty while `get_latest` is empty, because a
+    /// silent or paused feed cannot confirm that its earlier rates still stand.
+    pub fn get_for_day(e: Env, id: u64, day: u32) -> Option<Reading> {
+        Self::get_latest(e.clone(), id)?;
+        let period = periods(&e, id)
+            .iter()
+            .rev()
+            .find(|p| (p.start_day..=p.end_day).contains(&day))?;
+        Self::get_history(e, id, period.seq)
+    }
+
     pub fn get_history(e: Env, id: u64, seq: u64) -> Option<Reading> {
         e.storage().persistent().get(&Key::Record(id, seq))
     }
@@ -336,7 +396,7 @@ impl OracleRegistry {
         }
         f.paused = true;
         f.ready = false;
-        e.storage().persistent().set(&Key::Feed(id), &f);
+        store(&e, &Key::Feed(id), &f);
         Availability {
             feed_id: id,
             paused: true,
@@ -351,7 +411,7 @@ impl OracleRegistry {
             panic_with_error!(&e, Error::InvalidState)
         }
         f.paused = false;
-        e.storage().persistent().set(&Key::Feed(id), &f);
+        store(&e, &Key::Feed(id), &f);
         Availability {
             feed_id: id,
             paused: false,

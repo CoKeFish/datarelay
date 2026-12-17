@@ -1,5 +1,6 @@
 import { keys, sample, sources, type Key, type Reading } from './sources'
 import { extractField, pathText, snapshot } from './api'
+import { reason } from './reasons'
 import { dayNumber, decimalsOf, limitsFor, maxAgeSeconds, scaled, type Origin } from './rule'
 declare const __CORE_WASM__: string
 
@@ -48,14 +49,16 @@ export type FeedState = {
   points: number[]
   /** First approved value. It fixes the limits of an API field for good. */
   baseline: number
-  chain?: ChainFeed
+  chain?: ChainState
   chainError?: string
 }
 export type Feed = Origin & FeedState
 /** Where a feed lives on Testnet. Sequences and times are the last ones published. */
-export type ChainFeed = {
+export type ChainState = {
   registry: string
   owner: string
+  /** The DataRelay service, or the owner when this page publishes by itself. */
+  publisher: string
   id: string
   version: number
   seq: string
@@ -71,28 +74,7 @@ export type Log = {
   id: string
 }
 export type Data = { feeds: Feed[]; logs: Log[]; paid: string[] }
-export const storageKey = 'datarelay-studio-v2'
-/** Keyed by contract error code: below 100 the registry, from 101 the freight consumer. */
-export const reason: Record<number, string> = {
-  4: 'The oracle is paused on Testnet.',
-  6: 'Another reading was published first. Try again.',
-  7: 'Testnet already has this reading or it is too old. Refresh it first.',
-  9: 'Value outside the allowed range.',
-  10: 'The change exceeded the safety limit. Review the source.',
-  101: 'This order was already paid. Duplicate payment blocked.',
-  102: 'Enter a base amount between 0.01 and 1,000,000.',
-  103: 'The order expired before it was settled.',
-  104: 'The oracle rule changed after this order was prepared.',
-  105: 'Shipment type does not match the selected oracle.',
-  106: 'The oracle does not publish a percentage.',
-  107: 'The oracle is paused or unavailable.',
-  108: 'A newer reading replaced the one in this order. Try again.',
-  109: 'The reading is stale. Refresh the oracle and try again.',
-  110: 'The service date falls outside the published rate period.',
-  111: 'The surcharge is zero or the rate is not a valid percentage.',
-  112: 'The surcharge exceeds the spending cap of the order.',
-  113: 'The base amount is too large.',
-}
+export const storageKey = 'datarelay-studio-v3'
 export function validate(origin: Origin, value: number, previous?: number, baseline = value) {
   const decimals = decimalsOf(origin.key)
   const { min, max, maxDelta } = limitsFor(origin, baseline)
@@ -144,6 +126,22 @@ export const formatUnits = (units: bigint) =>
     maximumFractionDigits: 7,
   })
 
+/** The newest reading whose period includes the date. Sources announce periods early. */
+export const readingFor = (feed: Feed, date: string) =>
+  feed.readings.find((r) => r.start && r.end && r.start <= date && date <= r.end)
+
+const recentReadings = 30
+const keptPeriods = 12
+/** Add a reading without losing the last one of each recent service period. */
+export function withReading(r: Reading, readings: Reading[]) {
+  const periods = new Set<string>()
+  return [r, ...readings].filter((item, i) => {
+    const isNewPeriod = item.start !== undefined && !periods.has(item.start)
+    if (item.start) periods.add(item.start)
+    return i < recentReadings || (isNewPeriod && periods.size <= keptPeriods)
+  })
+}
+
 const flag = { paid: 1, wrongCategory: 2, unavailable: 4 }
 export type Quote = { amount: bigint; code: 0 } | { amount: 0n; code: number }
 export function quote(
@@ -154,14 +152,16 @@ export function quote(
   paid: boolean,
   now: number,
 ): Quote {
-  const r = feed.readings[0]
+  // Like the contract: the freshness of the feed, with the rate of the service day.
+  const latest = feed.readings[0]
+  const r = readingFor(feed, date) ?? latest
   const result = core.quote(
     tokenUnits(amount),
     scaled(r.value, decimalsOf(feed.key)),
     dayNumber(date),
     dayNumber(r.start),
     dayNumber(r.end),
-    BigInt(Math.floor(r.time / 1000)),
+    BigInt(Math.floor(latest.time / 1000)),
     BigInt(Math.floor(now / 1000)),
     BigInt(maxAgeSeconds(feed.interval)),
     (paid ? flag.paid : 0) |
@@ -173,7 +173,13 @@ export function quote(
 /** Only live readings with evidence may leave this browser. */
 export const canPublish = (feed: Feed) =>
   !feed.error && !feed.paused && !feed.readings[0].sample && Boolean(feed.readings[0].hash)
-export const isPublished = (feed: Feed) => feed.chain?.observedAt === feed.readings[0].time
+export const onChain = (feed: Feed) => Boolean(feed.chain && feed.chain.seq !== '0')
+/** The DataRelay service updates this feed, whether or not a page is open. */
+export const isManaged = (feed: Feed) =>
+  onChain(feed) && feed.chain!.publisher !== feed.chain!.owner
+/** The service follows its own schedule. Any other feed depends on this page. */
+export const isPublished = (feed: Feed) =>
+  isManaged(feed) || feed.chain?.observedAt === feed.readings[0].time
 
 export function makeFeed(
   origin: Origin,

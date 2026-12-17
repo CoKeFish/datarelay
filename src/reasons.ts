@@ -1,0 +1,22 @@
+/** Keyed by contract error code: below 100 the registry, from 101 the freight consumer. */
+export const reason: Record<number, string> = {
+  3: 'This oracle is published by another account.',
+  4: 'The oracle is paused on Testnet.',
+  6: 'Another reading was published first. Try again.',
+  7: 'Testnet already has this reading or it is too old. Refresh it first.',
+  9: 'Value outside the allowed range.',
+  10: 'The change exceeded the safety limit. Review the source.',
+  101: 'This order was already paid. Duplicate payment blocked.',
+  102: 'Enter a base amount between 0.01 and 1,000,000.',
+  103: 'The order expired before it was settled.',
+  104: 'The oracle rule changed after this order was prepared.',
+  105: 'Shipment type does not match the selected oracle.',
+  106: 'The oracle does not publish a percentage.',
+  107: 'The oracle is paused or unavailable.',
+  108: 'A newer reading replaced the one in this order. Try again.',
+  109: 'The reading is stale. Refresh the oracle and try again.',
+  110: 'No published rate covers the service date.',
+  111: 'The surcharge is zero or the rate is not a valid percentage.',
+  112: 'The surcharge exceeds the spending cap of the order.',
+  113: 'The base amount is too large.',
+}

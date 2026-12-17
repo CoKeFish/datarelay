@@ -23,8 +23,10 @@ export function scaled(value: number, decimals: number) {
 export const dayNumber = (iso?: string) =>
   iso ? Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) : 0
 
-/** A reading stays valid for two refresh intervals, so one missed check is tolerated. */
-export const maxAgeSeconds = (minutes: number) => minutes * 120
+/** The service checks every half hour. Three hours tolerate several missed checks. */
+export const minimumMaxAge = 3 * 3600
+/** Slower oracles stay valid for two intervals, so they also tolerate a missed check. */
+export const maxAgeSeconds = (minutes: number) => Math.max(minutes * 120, minimumMaxAge)
 
 /** An API field has no reviewed limits. Allow a quarter of its first approved value. */
 export function limitsFor(origin: Origin, first: number): Limits {

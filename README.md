@@ -13,9 +13,9 @@ Delete the sections that do not apply.
 
 | | |
 |---|---|
-| Live demo | TODO |
+| Live demo | [datarelay-stellar.vercel.app](https://datarelay-stellar.vercel.app) |
 | Demo video | TODO |
-| Testnet deployment | [Registry](https://stellar.expert/explorer/testnet/contract/CDOHFJITMCMQIERZEMH6DV2G5LR7LV4QBV4TEIFKQU7OHR5DX5ECFKQ2) · [Consumer](https://stellar.expert/explorer/testnet/contract/CAKFTKKBBQTGRZOUZACTBHYQXSNI75I5PDOKPAYUXENDEYY5EJLQ6NH2) |
+| Testnet deployment | [Registry](https://stellar.expert/explorer/testnet/contract/CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2) · [Consumer](https://stellar.expert/explorer/testnet/contract/CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN) |
 
 Built for the [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon) hackathon on Stellar.
 
@@ -28,14 +28,14 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 1. Choose one or more preset fields or paste a public JSON API URL. [The source catalog](src/sources.ts) includes Old Dominion, EIA, Coinbase, the European Central Bank and Open-Meteo.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. Select **Publish to Testnet**. The browser registers the rule and publishes the reading. Later refreshes publish a new sequence while the page is open.
+4. Select **Publish to Testnet**. The browser registers the rule. For a reviewed source, the DataRelay service then reads the page itself and keeps publishing after the page closes. For a JSON API, the browser publishes while the page is open.
 5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
 
 ## Try it in 2 minutes
 
 Select a sample feed on the home page to open its source. The Stellar postmark opens the recorded Testnet proof. **How it works** walks through the freight example. Drag the globe to rotate it or pause it with the motion control. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
 
-1. [Start the app locally](#run-it-locally) and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
+1. Open the [live demo](https://datarelay-stellar.vercel.app), or [start the app locally](#run-it-locally), and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
 2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
 3. Select **Preview reading**, **Approve & create**, then **Test in Playground**.
 4. Try **Wrong category** and **Expired rate**. Press **Simulate payment** for each to log the rejection in **Activity**.
@@ -44,7 +44,7 @@ Select a sample feed on the home page to open its source. The Stellar postmark o
 ### Publish and pay on Testnet
 
 1. Select **Launch app → Freight rates** again and leave the sample option off. Preview, approve and create the oracle.
-2. Select **Publish to Testnet**. The first time, Friendbot funds a test account and the browser sends two transactions. It took 16 seconds in our check on December 17, 2026.
+2. Select **Publish to Testnet**. The first time, Friendbot funds a test account and the oracle is registered and published in two transactions. It took between 16 and 25 seconds in our checks on December 17, 2026.
 3. Select **Test in Playground**, choose **Wrong category** and then **Pay on Testnet with test XLM**. The contract refuses it.
 4. Choose **Valid order** and pay. The result links to the transaction. Paying again shows the duplicate rejection of the contract.
 
@@ -66,19 +66,19 @@ The [recorded run](contracts/deployments/settlement.json) used fresh Friendbot-f
 
 | Claim | Evidence |
 |---|---|
-| Deploy Oracle Registry | [CDOHFJITMCMQIERZEMH6DV2G5LR7LV4QBV4TEIFKQU7OHR5DX5ECFKQ2](https://stellar.expert/explorer/testnet/tx/51871dac27c6073d22c7ee0e8f5e6ac1a63de333a5e6d2edf8f2903c0e8450af) |
-| Deploy Freight Consumer with the registry and native XLM token | [CAKFTKKBBQTGRZOUZACTBHYQXSNI75I5PDOKPAYUXENDEYY5EJLQ6NH2](https://stellar.expert/explorer/testnet/tx/6c91190b0fe5747dc4dc5b27c65de179e0df476fb5c400a0ad45ca449314883d) |
-| Install three named rules in one transaction | [Installation](https://stellar.expert/explorer/testnet/tx/059cf78df8243ed13155cf0577614a96000577fe5ff6b252cd2e951e11b65a79) · [Initial publication](https://stellar.expert/explorer/testnet/tx/d3f1c418b024219ee24601816163038fe490a38b9e5eb1735a27832f369941ac) |
-| Deploy the same registry for temperature alone | [CBRQPDDAWFKJCUJOMXB3NPW4ZX3VKISYPLAGTNOJY5XK36D2TVLDTSQ4](https://stellar.expert/explorer/testnet/contract/CBRQPDDAWFKJCUJOMXB3NPW4ZX3VKISYPLAGTNOJY5XK36D2TVLDTSQ4) · [Publication](https://stellar.expert/explorer/testnet/tx/3a69a1795e7afbb47e421ac97085cda55f6dd22d0fa6e0335bd5ad6aa99e0222) |
-| Publish container 62.30%, LTL 40.82% and US diesel 5.015 USD/gal | [Batch in ledger 6299962](https://stellar.expert/explorer/testnet/tx/9e9d8ba49716bcee36a1668ad93394d6c15cc871a7688ab01692b3075cb4c5d0) |
-| Transfer the 623 XLM surcharge on a 1,000 XLM base | [Settlement in ledger 6299996](https://stellar.expert/explorer/testnet/tx/68d4cd10c289c43b76e33b61ec1e966f7a3c63605247389186b795ad65316b07) |
-| Reject the same order under a new transaction sequence, error 101 | [Failed retry in ledger 6299997](https://stellar.expert/explorer/testnet/tx/787d2ecdcc8bbb4bd0bcc758cc1fe757e94bb7805be0cfcb12bc2086f5450e9b) |
+| Deploy Oracle Registry | [CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2](https://stellar.expert/explorer/testnet/tx/2b25f111bee723d1d244b79adc362a6bbe8f49f662b7dd2d175b2dfb8627ce1e) |
+| Deploy Freight Consumer with the registry and native XLM token | [CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN](https://stellar.expert/explorer/testnet/tx/80a2e74e31dec95f5bc1a57a27882e4d4b258c7af2ea130b9526c4579473c774) |
+| Install three named rules in one transaction | [Installation](https://stellar.expert/explorer/testnet/tx/cd26e52d65798e0691ed8d59df7bc58e3ebfa31f15f9b57eef161a4abe1fa4cc) |
+| Deploy the same registry for temperature alone | [CCZ7GXXO55Z3TJY47M3VQAW6O3P4UFVWIDAGB4ZKJSBHQ3ZIZI6E3GX3](https://stellar.expert/explorer/testnet/contract/CCZ7GXXO55Z3TJY47M3VQAW6O3P4UFVWIDAGB4ZKJSBHQ3ZIZI6E3GX3) · [Publication](https://stellar.expert/explorer/testnet/tx/505a799fc443f124bcbd717da4968b501946f1157827a67c884cc71622eb1fee) |
+| Publish container 62.30%, LTL 40.82% and US diesel 5.015 USD/gal | [Batch in ledger 6300570](https://stellar.expert/explorer/testnet/tx/e8e38adbdbab252fd284ad333fb5f0f4a23ee863a0b8afdccb1cb5e3464ba888) |
+| Transfer the 623 XLM surcharge on a 1,000 XLM base | [Settlement in ledger 6300579](https://stellar.expert/explorer/testnet/tx/746b7e832236ba9bf7801e06cca03db6cd75c8839558544ad9bca03c25dfc6b9) |
+| Reject the same order under a new transaction sequence, error 101 | [Failed retry in ledger 6300580](https://stellar.expert/explorer/testnet/tx/157ef7c96c78ad9f04087a5bd6459b85c2bb1d50015ec4a3b3d15c84e956bf0e) |
 
-Wrong category (105) and out-of-period (110) were rejected during RPC simulation. The duplicate was also submitted to the ledger. The recipient balance stayed at 10,615.7340544 test XLM after the retry. Failed transactions can still cost the payer network fees.
+Wrong category (105) and out-of-period (110) were rejected during RPC simulation. The duplicate was also submitted to the ledger. The recipient balance stayed at 13,042.9079139 test XLM after the retry. Failed transactions can still cost the payer network fees.
 
 ## Why Stellar
 
-Soroban lets multiple consumers read one versioned observation and enforce their own acceptance rules. The freight contract rechecks the observation, transfers the surcharge and stores a receipt in one transaction. A failed transfer rolls back the receipt.
+Soroban lets multiple consumers read one versioned observation and enforce their own acceptance rules. The freight contract looks up the rate of the service day, rechecks it, transfers the surcharge and stores a receipt in one transaction. A failed transfer rolls back the receipt.
 
 ### Stellar tools used
 
@@ -106,7 +106,10 @@ flowchart LR
     B --> C[React workspace]
     G[Public JSON API] -->|Browser GET| C
     C <--> D[Shared Rust rules via WebAssembly]
-    C -->|Test account registers, publishes and pays| R[Oracle Registry]
+    C -->|Test account registers and pays| R[Oracle Registry]
+    GH[GitHub Actions, every 30 minutes] -->|Wakes| S[Publishing service]
+    B --> S
+    S -->|Publishes with its own key| R
     M[JSON template] --> CLI[Stellar CLI and JS SDK]
     B --> CLI
     CLI -->|Installs a project and publishes| R
@@ -123,6 +126,7 @@ flowchart LR
 | [src/testnet.ts](src/testnet.ts) | Everything the browser sends to Stellar. |
 | [src/useWorkspace.ts](src/useWorkspace.ts) and [src/components](src/components/) | State and screens. |
 | [server/extract.ts](server/extract.ts) | Reviewed parsers for the fixed publishers. |
+| [server/service.ts](server/service.ts) and [server/handler.ts](server/handler.ts) | The publishing service and its HTTP API. |
 | [scripts](scripts/) | Install, publish, verify and test a project from a template. |
 
 ## Design decisions
@@ -131,6 +135,9 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Find the rate by the service day, in an [index of the last 12 periods](contracts/registry/src/lib.rs). | The LTL page announces the following week. With only the latest reading, a rate could not be used during its own week. | Asking the payer to settle before the service. Keeping one feed per week. |
+| 2026-12-17 | Give the service its own key and let anyone wake it. | A caller chooses a feed number, never a value or a URL. The schedule needs no secret. | Storing a signing key in the CI provider. |
+| 2026-12-17 | Renew contract data on every write, for 30 days. | Stellar archives what nobody renews. The first version would have expired during the judging period. | A separate renewal job. |
 | 2026-12-17 | Keep one [payment rule](crates/core/src/lib.rs) for the contract and the simulator, with the same error codes. | The two former copies disagreed on the maximum age of a reading. | Testing two implementations against each other. |
 | 2026-12-17 | Publish from the browser with a disposable Testnet account. | Anyone can create an oracle and see a contract use it without installing a wallet. | Keeping a publisher key on the server. Requiring a wallet extension for a Testnet demo. |
 | 2026-12-17 | Give the courier a letter and put the Testnet receipt behind a postmark. | Tie the identity to the journey of a reading. Keep simulations clearly labeled. | A decorative globe as the main identity. |
@@ -176,6 +183,10 @@ npm run contracts:build
 npm run testnet:verify
 ```
 
+### Publish the site
+
+`npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. `npm run service:key` creates the key of the publishing service there once, without printing it. A server without that key still works: the browser publishes by itself.
+
 ### Deploy from a template
 
 The [deployment guide](contracts/DEPLOY.md) covers the [freight](contracts/templates/bridge.json) and [weather](contracts/templates/weather.json) templates. The first four commands below validate the default project, prepare two dedicated Testnet identities in the OS credential store, install the contracts and verify their state. Publishing again advances the observations. No settlement occurs during deployment.
@@ -202,19 +213,20 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 
 | What | Result | How it was measured |
 |---|---|---|
-| Rust tests | 11 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 23 passed | `npm test` on December 17, 2026 |
-| Optimized WASM | 17,941 bytes registry and 10,313 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
+| Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
+| Rust tests | 16 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
+| TypeScript tests | 30 passed | `npm test` on December 17, 2026 |
+| Optimized WASM | 19,834 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
-| Preset HTML, XML and JSON extraction, custom public JSON APIs, evidence checks and a local refresh schedule | Initial chart history is illustrative. AI rule generation, Firecrawl and a hosted scheduler are pending. Publication stops when the page closes. |
+| Preset HTML, XML and JSON extraction, custom public JSON APIs, evidence checks and a local refresh schedule | Initial chart history is illustrative. AI rule generation and Firecrawl are pending. Oracles of a JSON API stop updating when the page closes. |
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
-| Two deployed contracts and scripts that read live pages and transfer test XLM | The recorded contracts were built before the payment rule moved to the shared crate. The current build passed the same test with throwaway accounts, but the recorded addresses still run the previous binary. `oracle:verify` reports that difference after a local build. |
+| A hosted service with its own Testnet key reads the reviewed sources and publishes them | GitHub Actions wakes it and can run late. A reading expires after three hours without a check, and then the contract stops paying. |
 
-**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. The freight readings expire for consumption after one hour, and weather readings after 30 minutes. Their history is still available subject to Testnet resets and storage restoration.
+**Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. Readings expire for consumption after three hours without a new check, or two days for daily oracles created in the browser. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration.
 
 ## Prior work and credits
 

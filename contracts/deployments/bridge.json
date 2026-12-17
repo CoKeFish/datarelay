@@ -6,44 +6,44 @@
   "publisher": "GABSYE7YF7R3CL75VIJLIO2J7HVOEDNCIGOKO4HUQDL7OMBRFDJANOMM",
   "contracts": {
     "registry": {
-      "id": "CDOHFJITMCMQIERZEMH6DV2G5LR7LV4QBV4TEIFKQU7OHR5DX5ECFKQ2",
-      "wasm": "a16bb1a4bf6ece8b0959ee484563ca847d019e12cc622fa952a073376861bd98"
+      "id": "CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2",
+      "wasm": "109473a40106dfffb6acdc60342b878617a4a80be18dbc15adb9aca701026250"
     },
     "freight": {
-      "id": "CAKFTKKBBQTGRZOUZACTBHYQXSNI75I5PDOKPAYUXENDEYY5EJLQ6NH2",
-      "wasm": "e3fbfee7f3cb7325ead67b1310a141e723e80b0dd634266ac1bf1186536f321f"
+      "id": "CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN",
+      "wasm": "8b91c0a0b5a04183268e759a3dd0d0fd778f7632dc210a273ae6a6f07bd83dbf"
     }
   },
   "transactions": [
     {
       "label": "registryUpload",
-      "hash": "809b47333349570aa9d95c4940133b36e36a2272700cc6f7fe067f554772a7ba",
-      "ledger": 6299949
+      "hash": "b9a70a59f6ae67dff900f4dcae85ab7645d7d1540e88758e783e03260eeac470",
+      "ledger": 6300560
     },
     {
       "label": "registryDeploy",
-      "hash": "51871dac27c6073d22c7ee0e8f5e6ac1a63de333a5e6d2edf8f2903c0e8450af",
-      "ledger": 6299950
+      "hash": "2b25f111bee723d1d244b79adc362a6bbe8f49f662b7dd2d175b2dfb8627ce1e",
+      "ledger": 6300565
+    },
+    {
+      "label": "freightUpload",
+      "hash": "92b73a15d973ced079d338f0280c5a811617b915c39b735c2206d77b9018ff22",
+      "ledger": 6300566
     },
     {
       "label": "freightDeploy",
-      "hash": "6c91190b0fe5747dc4dc5b27c65de179e0df476fb5c400a0ad45ca449314883d",
-      "ledger": 6299951
+      "hash": "80a2e74e31dec95f5bc1a57a27882e4d4b258c7af2ea130b9526c4579473c774",
+      "ledger": 6300567
     },
     {
       "label": "installFeeds",
-      "hash": "059cf78df8243ed13155cf0577614a96000577fe5ff6b252cd2e951e11b65a79",
-      "ledger": 6299952
+      "hash": "cd26e52d65798e0691ed8d59df7bc58e3ebfa31f15f9b57eef161a4abe1fa4cc",
+      "ledger": 6300568
     },
     {
       "label": "publish",
-      "hash": "d3f1c418b024219ee24601816163038fe490a38b9e5eb1735a27832f369941ac",
-      "ledger": 6299954
-    },
-    {
-      "label": "publish",
-      "hash": "9e9d8ba49716bcee36a1668ad93394d6c15cc871a7688ab01692b3075cb4c5d0",
-      "ledger": 6299962
+      "hash": "e8e38adbdbab252fd284ad333fb5f0f4a23ee863a0b8afdccb1cb5e3464ba888",
+      "ledger": 6300570
     }
   ],
   "fields": {
@@ -52,11 +52,11 @@
       "source": "container",
       "ruleHash": "7667be629a75b50aa2b480b1e7bce695c408606fe19fb773df43a58c2f9cea9f",
       "version": 1,
-      "seq": "2",
+      "seq": "1",
       "value": "6230",
       "decimals": 2,
       "unit": "percent",
-      "observedAt": "1797523456",
+      "observedAt": "1797526496",
       "startDay": 20803,
       "endDay": 20809,
       "evidence": "e56e06e735d459003035efc6149578f90a9fef9c4a82c9fbc1dacc43b65a3bb8",
@@ -67,11 +67,11 @@
       "source": "ltl",
       "ruleHash": "b19e53c1139a757f4238a574fcf14c6c8ae6b7bfc9e9a866e9679b1687ac89e0",
       "version": 1,
-      "seq": "2",
+      "seq": "1",
       "value": "4082",
       "decimals": 2,
       "unit": "percent",
-      "observedAt": "1797523456",
+      "observedAt": "1797526496",
       "startDay": 20810,
       "endDay": 20816,
       "evidence": "a6c1d1f971f3f6ab95f8794d5d6ca7914ccd05b8a15e38f29aea568bf3ba3b49",
@@ -82,11 +82,11 @@
       "source": "diesel",
       "ruleHash": "7f66db5f1a52ea6c7d4712ca3883686a492f5651e6f92ec382e0f55aa489eb63",
       "version": 1,
-      "seq": "2",
+      "seq": "1",
       "value": "5015",
       "decimals": 3,
       "unit": "usd_gal",
-      "observedAt": "1797523457",
+      "observedAt": "1797526496",
       "startDay": 0,
       "endDay": 0,
       "evidence": "b580d48643d38fbc2a5f5775c3583f889667296940e0176e891ed2acaa8c0881",
