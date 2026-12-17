@@ -4,10 +4,20 @@ import { readFileSync } from 'node:fs'
 import { parse } from '../server/extract'
 import { choices, ODFL } from '../src/sources'
 
-const wasm = readFileSync('crates/core/target/wasm32-unknown-unknown/release/datarelay_core.wasm')
+const wasm = readFileSync('crates/target/wasm32-unknown-unknown/release/datarelay_browser.wasm')
 const { validate, quote } = new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports as {
-  validate: (kind: number, count: number, amount: bigint, previous: bigint) => number
-  quote: (amount: bigint, ...args: number[]) => bigint
+  validate: (value: bigint, previous: bigint, first: number, ...limits: bigint[]) => bigint
+  quote: (
+    base: bigint,
+    value: bigint,
+    day: number,
+    start: number,
+    end: number,
+    observedAt: bigint,
+    now: bigint,
+    maxAge: bigint,
+    flags: number,
+  ) => bigint
 }
 const freight =
   '<p>CONTAINER SHIPMENTS: Effective Wed 12/16/2026 to Tue 12/22/2026 the container fuel will be as follows: 62.3% (39.9% average one year ago today) (ODFL 705 TARIFF ONLY)</p>'
@@ -58,38 +68,31 @@ test('JSON and XML readings check the expected currency or unit', () => {
   assert.equal(parse('temp', temp).value, -2)
   assert.throws(() => parse('temp', temp.replace('°C', '°F')))
 })
-test('Rust checks uniqueness, range and jumps without rejecting cold temperatures', () => {
-  const first = -(2n ** 63n)
-  assert.equal(validate(1, 1, 62300000n, first), 0)
-  assert.equal(validate(1, 2, 62300000n, first), -1)
-  assert.equal(validate(1, 1, 101000000n, first), -2)
-  assert.equal(validate(3, 1, 0n, first), -2)
-  assert.equal(validate(3, 1, 125n, 100n), 0)
-  assert.equal(validate(3, 1, 126n, 100n), -3)
-  assert.equal(validate(2, 1, -13000000n, first), 0)
-  assert.equal(validate(2, 1, -13000000n, 9000000n), -3)
+test('the shared rule limits the range and the change between readings', () => {
+  const check = (value: bigint, previous?: bigint) =>
+    validate(value, previous ?? 0n, previous === undefined ? 1 : 0, -1000n, 700n, 200n)
+  assert.equal(check(-130n), 0n)
+  assert.equal(check(701n), -9n)
+  assert.equal(check(-1001n), -9n)
+  assert.equal(check(100n, -100n), 0n)
+  assert.equal(check(101n, -100n), -10n)
 })
-const payment = (day = 16, shipment = 1, age = 0, state = 0, base = 100000n) =>
-  quote(base, 6230, 1, shipment, day, 16, 22, age, 600, state)
-test('Rust accepts both service boundaries and rounds down in cents', () => {
-  assert.equal(payment(), 62300n)
-  assert.equal(payment(22, 1, 600), 62300n)
-  assert.equal(payment(19, 1, 5, 0, 10n), 6n)
+const flags = { paid: 1, category: 2, unavailable: 4 }
+const payment = ({ base = 1000n, day = 16, age = 0n, value = 6230n, flag = 0 } = {}) =>
+  quote(base, value, day, 16, 22, 5000n, 5000n + age, 600n, flag)
+test('both period ends apply and amounts round down like the contract', () => {
+  assert.equal(payment(), 623n)
+  assert.equal(payment({ day: 22, age: 600n }), 623n)
+  assert.equal(payment({ base: 10n }), 6n)
 })
-test('Rust blocks repeats, paused feeds, wrong categories, dates, stale or future readings and invalid amounts', () => {
-  assert.equal(payment(16, 1, 2, 1), -4n)
-  assert.equal(payment(16, 1, 2, 2), -5n)
-  assert.equal(payment(16, 2), -6n)
-  for (const d of [15, 23]) assert.equal(payment(d), -7n)
-  for (const age of [-1, 601]) assert.equal(payment(16, 1, age), -8n)
-  for (const amount of [0n, 100000001n]) assert.equal(payment(16, 1, 0, 0, amount), -9n)
-})
-
-test('Rust checks signed API values and percentage changes', () => {
-  const first = -(2n ** 63n)
-  assert.equal(validate(4, 1, -2400000n, first), 0)
-  assert.equal(validate(4, 1, 0n, first), 0)
-  assert.equal(validate(4, 1, 200000n, 0n), 0)
-  assert.equal(validate(4, 1, -1300000n, -1000000n), -3)
-  assert.equal(validate(4, 1, 9000000000000001n, first), -2)
+test('the browser refuses orders with the error codes of the contract', () => {
+  assert.equal(payment({ flag: flags.paid }), -101n)
+  assert.equal(payment({ base: 0n }), -102n)
+  assert.equal(payment({ flag: flags.category }), -105n)
+  assert.equal(payment({ flag: flags.unavailable }), -107n)
+  for (const age of [-1n, 601n]) assert.equal(payment({ age }), -109n)
+  for (const day of [15, 23]) assert.equal(payment({ day }), -110n)
+  assert.equal(payment({ value: 10001n }), -111n)
+  // The contract reports the first problem, so a paid order never shows another one.
+  assert.equal(payment({ flag: flags.paid | flags.category, day: 1 }), -101n)
 })

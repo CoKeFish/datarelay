@@ -1,4 +1,4 @@
-import { keys, sources, type Key } from './sources'
+import { isFreight, keys, sources, type Key } from './sources'
 
 // Limits are integers in the source's scale. The CLI derives the URL, unit and
 // category from the reviewed source rather than accepting them from a file.
@@ -28,16 +28,27 @@ export type Template = {
   feeds: DeploymentField[]
 }
 
+// [minimum, maximum, largest change] in the unit of the source. A minimum of null
+// accepts any positive value.
+const ranges: Record<Key, [number | null, number, number]> = {
+  container: [0, 100, 10],
+  ltl: [0, 100, 10],
+  diesel: [null, 100, 1],
+  gas: [null, 100, 1],
+  temp: [-100, 70, 20],
+  xlm: [null, 100, 0.05],
+  eur: [null, 100, 0.05],
+}
+
 export function defaultField(source: Key): DeploymentField {
   const scale = 10 ** precision(source)
-  const freight = sources[source].kind === 1
-  const temp = source === 'temp'
+  const [min, max, maxDelta] = ranges[source]
   return {
     source,
     name: source,
-    min: temp ? -100 * scale : freight ? 0 : 1,
-    max: (temp ? 70 : 100) * scale,
-    maxDelta: (temp ? 20 : freight ? 10 : 1) * scale,
+    min: min === null ? 1 : min * scale,
+    max: max * scale,
+    maxDelta: Math.round(maxDelta * scale),
     maxAgeSeconds: 3600,
   }
 }
@@ -46,7 +57,7 @@ export function makeTemplate(project: string, fields: Key[]): Template {
     schema: 1,
     network: 'testnet',
     project,
-    freight: fields.some((key) => sources[key].kind === 1),
+    freight: fields.some(isFreight),
     feeds: fields.map(defaultField),
   }
 }
@@ -95,7 +106,7 @@ export function parseTemplate(input: unknown): Template {
         field.maxAgeSeconds <= 604800,
       'Check bounds, change limit and maximum age (60–604800 seconds).',
     )
-    if (sources[field.source].kind === 1)
+    if (isFreight(field.source))
       check(
         field.min >= 0 && field.max <= 10000,
         'Freight percentages must be within 0–10000 basis points.',
@@ -103,7 +114,7 @@ export function parseTemplate(input: unknown): Template {
     return field
   })
   check(
-    !input.freight || feeds.some((f) => sources[f.source].kind === 1),
+    !input.freight || feeds.some((f) => isFreight(f.source)),
     'Freight requires a container or LTL rate.',
   )
   return { schema: 1, network: 'testnet', project: input.project, freight: input.freight, feeds }

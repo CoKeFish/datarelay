@@ -1,4 +1,5 @@
 import { defineConfig, type Connect } from 'vite'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { extract } from './server/extract'
@@ -29,12 +30,17 @@ const handle: Connect.NextHandleFunction = async (req, res, next) => {
     )
   }
 }
+// Identifies the extraction code that a published rule commits to. scripts/project.mjs agrees.
+const parserSha = createHash('sha256')
+  .update(readFileSync('server/extract.ts', 'utf8').replaceAll('\r\n', '\n'))
+  .digest('hex')
 export default defineConfig({
   define: {
+    __PARSER_SHA__: JSON.stringify(parserSha),
     __CORE_WASM__: JSON.stringify(
-      readFileSync(
-        'crates/core/target/wasm32-unknown-unknown/release/datarelay_core.wasm',
-      ).toString('base64'),
+      readFileSync('crates/target/wasm32-unknown-unknown/release/datarelay_browser.wasm').toString(
+        'base64',
+      ),
     ),
   },
   esbuild: { jsx: 'automatic' },

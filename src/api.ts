@@ -22,7 +22,7 @@ export function endpoint(input: string) {
     url.protocol !== 'https:' ||
     url.port ||
     url.hash ||
-    url.href.length > 2048 ||
+    url.href.length > 1024 ||
     !host.includes('.') ||
     host.includes(':') ||
     /^[\d.]+$|\.(localhost|test|invalid|local|lan|internal|home|arpa|onion)$/i.test(host)

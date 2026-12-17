@@ -1,30 +1,20 @@
 import { strict as assert } from 'node:assert'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import {
-  Address,
-  Asset,
-  Networks,
-  TransactionBuilder,
-  rpc,
-  scValToNative,
-} from '@stellar/stellar-sdk'
+import { Address, TransactionBuilder, scValToNative } from '@stellar/stellar-sdk'
+import { contractError, hex, passphrase, server, sha, token } from './stellar.mjs'
 
 const proof = JSON.parse(
   readFileSync(process.argv[2] ?? 'contracts/deployments/settlement.json', 'utf8'),
 )
-const server = new rpc.Server('https://soroban-testnet.stellar.org')
-const hex = (x) => Buffer.from(x).toString('hex')
-const sha = (x) => createHash('sha256').update(x).digest('hex')
 const { contracts, fields, payment } = proof
-assert.equal(proof.token, Asset.native().contractId(Networks.TESTNET))
+assert.equal(proof.token, token)
 async function get(name) {
   const { hash, ledger, status } = proof.transactions[name]
   const result = await server.getTransaction(hash)
   assert.notEqual(result.status, 'NOT_FOUND', name + ' is outside RPC retention or missing')
   assert.equal(result.ledger, ledger)
   assert.equal(result.status, status)
-  const tx = TransactionBuilder.fromXDR(result.envelopeXdr, Networks.TESTNET)
+  const tx = TransactionBuilder.fromXDR(result.envelopeXdr, passphrase)
   assert.equal(hex(tx.hash()), hash)
   const fn = tx.operations[0].func.value
   return { result, fn, args: fn.args?.map((a) => scValToNative(a)) }
@@ -103,10 +93,7 @@ assert.equal(order.base, BigInt(payment.base))
 assert.equal(scValToNative(paid.result.returnValue), BigInt(payment.amount))
 assert.equal(BigInt(payment.after) - BigInt(payment.before), BigInt(payment.amount))
 assert.equal(payment.afterDuplicate, payment.after)
-const failed = repeated.result.diagnosticEventsXdr.find(
-  (d) => scValToNative(d.event.body.value.topics[0]) === 'host_fn_failed',
-)
-assert.deepEqual(scValToNative(failed.event.body.value.topics[1]), { type: 'contract', code: 101 })
+assert.equal(contractError(repeated.result), 101)
 console.log(
   'Verified both deployments, three feeds, settlement and duplicate rejection on Stellar Testnet.',
 )

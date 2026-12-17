@@ -1,0 +1,69 @@
+import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { apiExample } from '../src/api'
+import {
+  dayNumber,
+  definition,
+  limitsFor,
+  rulePreimage,
+  scaled,
+  toObservation,
+  type Origin,
+} from '../src/rule'
+import { defaultField } from '../src/template'
+
+const api = (unit = 'EUR', path = ['rates', 'EUR']): Origin => ({
+  key: 'api',
+  api: { url: apiExample, path, type: 'number', unit },
+})
+test('decimal readings become exact integers or are refused', () => {
+  assert.equal(scaled(62.3, 2), 6230n)
+  assert.equal(scaled(-2.4, 1), -24n)
+  assert.equal(scaled(0.93423, 6), 934230n)
+  assert.throws(() => scaled(0.1234567, 6), /decimal places/)
+  assert.throws(() => scaled(1e12, 6), /decimal places/)
+})
+test('observations carry service days and seconds', () => {
+  assert.equal(dayNumber('1970-01-02'), 1)
+  const reading = { value: 62.3, evidence: 'x', time: 5999, sample: false, start: '1970-01-02' }
+  assert.deepEqual(toObservation(reading, 2), {
+    value: 6230n,
+    observed_at: 5n,
+    start_day: 1,
+    end_day: 0,
+  })
+})
+test('a preset published from the browser has the limits of its template', () => {
+  const { min, max, maxDelta } = defaultField('container')
+  assert.deepEqual(limitsFor({ key: 'container' }, 62.3), {
+    min: BigInt(min),
+    max: BigInt(max),
+    maxDelta: BigInt(maxDelta),
+  })
+})
+test('an API field may move a quarter of its first approved value', () => {
+  assert.equal(limitsFor(api(), -2).maxDelta, 500_000n)
+  assert.ok(limitsFor(api(), 0).maxDelta > 0n)
+})
+test('unit labels become valid contract symbols', () => {
+  const unit = (label: string) => definition(api(label)).unit
+  assert.deepEqual(['%', 'USD/gal', '°C', '', '€'].map(unit), [
+    'percent',
+    'USD_gal',
+    'C',
+    'unitless',
+    'unitless',
+  ])
+})
+test('the rule hash of a preset matches the one already on Testnet', async () => {
+  const digest = async (text: string | Buffer) =>
+    Buffer.from(await crypto.subtle.digest('SHA-256', Buffer.from(text))).toString('hex')
+  const parser = readFileSync('server/extract.ts', 'utf8').replaceAll('\r\n', '\n')
+  const deployed = JSON.parse(readFileSync('contracts/deployments/bridge.json', 'utf8'))
+  const preimage = rulePreimage({ key: 'container' }, await digest(parser))
+  assert.equal(await digest(preimage), deployed.fields.container.ruleHash)
+})
+test('two fields of one API commit to different rules', () => {
+  assert.notEqual(rulePreimage(api(), ''), rulePreimage(api('EUR', ['rates', 'GBP']), ''))
+})

@@ -122,28 +122,34 @@ export function instance(project, name, owner) {
     call: (fn, args = {}) => client.call(fn, ...spec.funcArgsToScVals(fn, args)),
   }
 }
-export async function query(owner, op) {
-  const tx = new TransactionBuilder(new Account(owner, '0'), {
-    networkPassphrase: passphrase,
-    fee: '1000',
-  })
+/** A disposable account that only exists while this process runs. */
+export function memorySigner() {
+  const keypair = Keypair.random()
+  return {
+    address: keypair.publicKey(),
+    sign(tx) {
+      tx.sign(keypair)
+      return tx
+    },
+  }
+}
+const build = (source, op) =>
+  new TransactionBuilder(source, { fee: '1000', networkPassphrase: passphrase })
     .addOperation(op)
-    .setTimeout(120)
+    .setTimeout(180)
     .build()
-  const sim = await server.simulateTransaction(tx)
+
+export const simulate = (address, op) =>
+  server.simulateTransaction(build(new Account(address, '0'), op))
+
+export async function query(owner, op) {
+  const sim = await simulate(owner, op)
   if (rpc.Api.isSimulationError(sim)) throw Error(sim.error)
   if (sim.result.auth?.length) throw Error('Read unexpectedly requires authorization.')
   return scValToNative(sim.result.retval)
 }
-export async function submit(signer, op, label, record) {
-  const source = await server.getAccount(signer.address)
-  const tx = new TransactionBuilder(source, { fee: '1000', networkPassphrase: passphrase })
-    .addOperation(op)
-    .setTimeout(180)
-    .build()
-  const prepared = await server.prepareTransaction(tx)
-  assert(BigInt(prepared.fee) <= 100000000n, 'Testnet fee exceeds 10 XLM')
-  const signed = signer.sign(prepared)
+/** Wait for a transaction to be included in a ledger, whatever its outcome. */
+async function confirmed(signed, label) {
   const hash = hex(signed.hash())
   console.log('Submitting', label, hash)
   const sent = await server.sendTransaction(signed)
@@ -153,15 +159,54 @@ export async function submit(signer, op, label, record) {
   )
   for (let i = 0; i < 50; i++) {
     await wait(1200)
-    const result = await server.getTransaction(hash)
-    if (result.status === 'NOT_FOUND') continue
-    assert.equal(result.status, 'SUCCESS', label + ' failed: ' + hash)
-    record({ label, hash, ledger: result.ledger })
-    return scValToNative(result.returnValue)
+    // The transaction is already sent. A dropped connection must not lose its outcome.
+    const result = await server.getTransaction(hash).catch(() => null)
+    if (result && result.status !== 'NOT_FOUND') return { hash, result }
   }
   throw Error(
     'Unconfirmed ' + label + ' transaction ' + hash + '. Check the transaction before retrying.',
   )
+}
+export async function submit(signer, op, label, record) {
+  const source = await server.getAccount(signer.address)
+  const prepared = await server.prepareTransaction(build(source, op))
+  assert(BigInt(prepared.fee) <= 100000000n, 'Testnet fee exceeds 10 XLM')
+  const { hash, result } = await confirmed(signer.sign(prepared), label)
+  assert.equal(result.status, 'SUCCESS', label + ' failed: ' + hash)
+  record({ label, hash, ledger: result.ledger })
+  return scValToNative(result.returnValue)
+}
+/**
+ * Put a call that the contract rejects on the ledger, so the refusal is public.
+ * It reuses the budget of an accepted simulation because this one cannot simulate.
+ */
+export async function submitRejected(signer, op, accepted, label, record) {
+  const source = await server.getAccount(signer.address)
+  const tx = rpc.assembleTransaction(build(source, op), accepted).build()
+  const { hash, result } = await confirmed(signer.sign(tx), label)
+  assert.equal(result.status, 'FAILED', label + ' should fail: ' + hash)
+  record({ label, hash, ledger: result.ledger, contractError: contractError(result) })
+}
+/** Read the contract error code from the diagnostics of a failed transaction. */
+export function contractError(result) {
+  const failed = result.diagnosticEventsXdr?.find(
+    (d) => scValToNative(d.event.body.value.topics[0]) === 'host_fn_failed',
+  )
+  const error = failed && scValToNative(failed.event.body.value.topics[1])
+  assert.equal(error?.type, 'contract', 'Expected a contract error')
+  return error.code
+}
+export async function assertTestnet() {
+  const network = await server.getNetwork()
+  assert.equal(network.passphrase, passphrase)
+  return network
+}
+/** A capture can be a few seconds ahead of the last closed ledger. */
+export async function ledgerReaches(seconds) {
+  for (let i = 0; i < 20; i++) {
+    if (Number((await server.getLatestLedger()).closeTime) >= seconds) return
+    await wait(1000)
+  }
 }
 async function optional(load) {
   try {

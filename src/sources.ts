@@ -6,7 +6,6 @@ export const sources = {
     url: 'https://api.coinbase.com/v2/prices/XLM-USD/spot',
     org: 'Coinbase',
     field: 'XLM / USD',
-    kind: 3,
     unit: 'USD',
     digits: 5,
     value: 0.11478,
@@ -18,7 +17,6 @@ export const sources = {
     url: ODFL,
     org: 'Old Dominion',
     field: 'Container · ODFL 705',
-    kind: 1,
     unit: '%',
     digits: 2,
     value: 62.3,
@@ -30,7 +28,6 @@ export const sources = {
     url: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml',
     org: 'European Central Bank',
     field: 'EUR / USD',
-    kind: 3,
     unit: 'USD',
     digits: 4,
     value: 1.0704,
@@ -42,7 +39,6 @@ export const sources = {
     url: EIA,
     org: 'US Energy Information Administration',
     field: 'US on-highway diesel',
-    kind: 3,
     unit: 'USD/gal',
     digits: 3,
     value: 5.015,
@@ -54,7 +50,6 @@ export const sources = {
     url: 'https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&current=temperature_2m',
     org: 'Open-Meteo',
     field: 'Current temperature',
-    kind: 2,
     unit: '°C',
     digits: 1,
     value: 1.1,
@@ -66,7 +61,6 @@ export const sources = {
     url: ODFL,
     org: 'Old Dominion',
     field: 'Less than truckload · LTL',
-    kind: 1,
     unit: '%',
     digits: 2,
     value: 40.82,
@@ -78,7 +72,6 @@ export const sources = {
     url: EIA,
     org: 'US Energy Information Administration',
     field: 'US regular gasoline',
-    kind: 3,
     unit: 'USD/gal',
     digits: 3,
     value: 3.393,
@@ -89,6 +82,8 @@ export const sources = {
 
 export type Key = keyof typeof sources
 export const keys = Object.keys(sources) as Key[]
+export type FreightKey = 'container' | 'ltl'
+export const isFreight = (key: string): key is FreightKey => key === 'container' || key === 'ltl'
 export type Reading = {
   value: number
   evidence: string

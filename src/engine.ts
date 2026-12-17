@@ -1,25 +1,32 @@
 import { keys, sample, sources, type Key, type Reading } from './sources'
-import { extractField, pathText, snapshot, type ApiField } from './api'
+import { extractField, pathText, snapshot } from './api'
+import { dayNumber, decimalsOf, limitsFor, maxAgeSeconds, scaled, type Origin } from './rule'
 declare const __CORE_WASM__: string
 
+// The same Rust rules that the Soroban contracts run. See crates/core.
 const bytes = Uint8Array.from(atob(__CORE_WASM__), (c) => c.charCodeAt(0))
 const core = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports as {
-  validate: (kind: number, count: number, amount: bigint, previous: bigint) => number
-  quote: (
-    cents: bigint,
-    bps: number,
-    source: number,
-    order: number,
-    day: number,
+  validate: (
+    value: bigint,
+    previous: bigint,
     first: number,
-    last: number,
-    age: number,
-    limit: number,
-    state: number,
+    min: bigint,
+    max: bigint,
+    maxDelta: bigint,
+  ) => bigint
+  quote: (
+    base: bigint,
+    value: bigint,
+    serviceDay: number,
+    startDay: number,
+    endDay: number,
+    observedAt: bigint,
+    now: bigint,
+    maxAge: bigint,
+    flags: number,
   ) => bigint
 }
 export const offline = location.protocol === 'file:'
-export type Origin = { key: Key; api?: never } | { key: 'api'; api: ApiField }
 export function meta(f: Origin) {
   if (f.key !== 'api') return sources[f.key]
   return {
@@ -28,10 +35,10 @@ export function meta(f: Origin) {
     field: pathText(f.api.path),
     color: '#87d6ff',
     unit: f.api.unit,
-    kind: 4,
   }
 }
-export type Feed = Origin & {
+/** Everything about a feed that can change after it is created. */
+export type FeedState = {
   id: string
   name: string
   interval: number
@@ -39,6 +46,22 @@ export type Feed = Origin & {
   error?: string
   readings: Reading[]
   points: number[]
+  /** First approved value. It fixes the limits of an API field for good. */
+  baseline: number
+  chain?: ChainFeed
+  chainError?: string
+}
+export type Feed = Origin & FeedState
+/** Where a feed lives on Testnet. Sequences and times are the last ones published. */
+export type ChainFeed = {
+  registry: string
+  owner: string
+  id: string
+  version: number
+  seq: string
+  ruleHash: string
+  observedAt: number
+  tx: string
 }
 export type Log = {
   time: number
@@ -48,52 +71,81 @@ export type Log = {
   id: string
 }
 export type Data = { feeds: Feed[]; logs: Log[]; paid: string[] }
-export const storageKey = 'datarelay-studio-v1'
+export const storageKey = 'datarelay-studio-v2'
+/** Keyed by contract error code: below 100 the registry, from 101 the freight consumer. */
 export const reason: Record<number, string> = {
-  [-1]: 'The rule matched more than one value. Check the source.',
-  [-2]: 'Value outside the allowed range.',
-  [-3]: 'The change exceeded the safety limit. Review the source.',
-  [-4]: 'This order was already paid. Duplicate payment blocked.',
-  [-5]: 'The oracle is paused or unavailable.',
-  [-6]: 'Shipment type does not match the selected oracle.',
-  [-7]: 'The service date falls outside the published rate period.',
-  [-8]: 'The reading is stale. Refresh the oracle and try again.',
-  [-9]: 'Enter a base amount between 0.01 and 1,000,000 USDC.',
+  4: 'The oracle is paused on Testnet.',
+  6: 'Another reading was published first. Try again.',
+  7: 'Testnet already has this reading or it is too old. Refresh it first.',
+  9: 'Value outside the allowed range.',
+  10: 'The change exceeded the safety limit. Review the source.',
+  101: 'This order was already paid. Duplicate payment blocked.',
+  102: 'Enter a base amount between 0.01 and 1,000,000.',
+  103: 'The order expired before it was settled.',
+  104: 'The oracle rule changed after this order was prepared.',
+  105: 'Shipment type does not match the selected oracle.',
+  106: 'The oracle does not publish a percentage.',
+  107: 'The oracle is paused or unavailable.',
+  108: 'A newer reading replaced the one in this order. Try again.',
+  109: 'The reading is stale. Refresh the oracle and try again.',
+  110: 'The service date falls outside the published rate period.',
+  111: 'The surcharge is zero or the rate is not a valid percentage.',
+  112: 'The surcharge exceeds the spending cap of the order.',
+  113: 'The base amount is too large.',
 }
-export function validate(key: Key | 'api', reading: Reading, previous?: Reading) {
-  const fixed = (n: number) => {
-    const scaled = Math.round(n * 1000000)
-    if (!Number.isSafeInteger(scaled)) throw Error(reason[-2])
-    return BigInt(scaled)
-  }
-  const v = core.validate(
-    key === 'api' ? 4 : sources[key].kind,
-    1,
-    fixed(reading.value),
-    previous ? fixed(previous.value) : -(2n ** 63n),
+export function validate(origin: Origin, value: number, previous?: number, baseline = value) {
+  const decimals = decimalsOf(origin.key)
+  const { min, max, maxDelta } = limitsFor(origin, baseline)
+  const code = core.validate(
+    scaled(value, decimals),
+    previous === undefined ? 0n : scaled(previous, decimals),
+    previous === undefined ? 1 : 0,
+    min,
+    max,
+    maxDelta,
   )
-  if (v) throw Error(reason[v])
+  if (code < 0n) throw Error(reason[Number(-code)])
 }
-export async function read(key: Key, useSample = false, previous?: Reading) {
-  let r: Reading
-  if (useSample) r = sample(key)
-  else {
-    if (offline) throw Error('Live refresh requires the local server.')
-    const res = await fetch('/api/read/' + key, { signal: AbortSignal.timeout(11000) })
-    if (!res.headers.get('Content-Type')?.includes('application/json'))
-      throw Error('Live source service unavailable. Try the sample.')
-    const result = await res.json()
-    if (!res.ok) throw Error(result.error || 'Source unavailable.')
-    r = result
-  }
-  validate(key, r, previous)
+async function readPreset(key: Key, useSample: boolean): Promise<Reading> {
+  if (useSample) return sample(key)
+  if (offline) throw Error('Live refresh requires the local server.')
+  const res = await fetch('/api/read/' + key, { signal: AbortSignal.timeout(11000) })
+  if (!res.headers.get('Content-Type')?.includes('application/json'))
+    throw Error('Live source service unavailable. Try the sample.')
+  const result = await res.json()
+  if (!res.ok) throw Error(result.error || 'Source unavailable.')
+  return result
+}
+/** Read a source and refuse values outside its limits or too far from `previous`. */
+export async function read(
+  origin: Origin,
+  useSample: boolean,
+  previous?: number,
+  baseline?: number,
+): Promise<Reading> {
+  const r =
+    origin.key === 'api'
+      ? await extractField(origin.api, await snapshot(origin.api.url, useSample))
+      : await readPreset(origin.key, useSample)
+  validate(origin, r.value, previous, baseline)
   return r
 }
-export async function readApi(api: ApiField, useSample: boolean, previous?: Reading) {
-  const r = await extractField(api, await snapshot(api.url, useSample))
-  validate('api', r, previous)
-  return r
+
+const unitsPerToken = 10_000_000n
+/** Parse an amount with up to two decimals into the seven-decimal units of Stellar assets. */
+export function tokenUnits(amount: string) {
+  if (!/^\d{1,7}([.]\d{1,2})?$/.test(amount)) return 0n
+  const units = (BigInt(Math.round(Number(amount) * 100)) * unitsPerToken) / 100n
+  return units <= 1_000_000n * unitsPerToken ? units : 0n
 }
+export const formatUnits = (units: bigint) =>
+  (Number(units) / Number(unitsPerToken)).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 7,
+  })
+
+const flag = { paid: 1, wrongCategory: 2, unavailable: 4 }
+export type Quote = { amount: bigint; code: 0 } | { amount: 0n; code: number }
 export function quote(
   feed: Feed,
   shipment: Key,
@@ -101,38 +153,45 @@ export function quote(
   amount: string,
   paid: boolean,
   now: number,
-) {
+): Quote {
   const r = feed.readings[0]
-  const day = (val?: string) => (val ? Math.floor(Date.parse(val + 'T00:00:00Z') / 86400000) : 0)
-  const kind = (key: Feed['key']) => (key === 'container' ? 1 : key === 'ltl' ? 2 : 0)
-  const cents = /^\d{1,7}([.]\d{1,2})?$/.test(amount)
-    ? BigInt(Math.round(Number(amount) * 100))
-    : 0n
-  const age = Math.floor((now - r.time) / 1000)
-  return Number(
-    core.quote(
-      cents,
-      Math.round(r.value * 100),
-      kind(feed.key),
-      kind(shipment),
-      day(date),
-      day(r.start),
-      day(r.end),
-      age,
-      feed.interval * 120,
-      (paid ? 1 : 0) | (feed.paused || feed.error ? 2 : 0),
-    ),
+  const result = core.quote(
+    tokenUnits(amount),
+    scaled(r.value, decimalsOf(feed.key)),
+    dayNumber(date),
+    dayNumber(r.start),
+    dayNumber(r.end),
+    BigInt(Math.floor(r.time / 1000)),
+    BigInt(Math.floor(now / 1000)),
+    BigInt(maxAgeSeconds(feed.interval)),
+    (paid ? flag.paid : 0) |
+      (feed.key !== shipment ? flag.wrongCategory : 0) |
+      (feed.paused || feed.error ? flag.unavailable : 0),
   )
+  return result < 0n ? { amount: 0n, code: Number(-result) } : { amount: result, code: 0 }
 }
+/** Only live readings with evidence may leave this browser. */
+export const canPublish = (feed: Feed) =>
+  !feed.error && !feed.paused && !feed.readings[0].sample && Boolean(feed.readings[0].hash)
+export const isPublished = (feed: Feed) => feed.chain?.observedAt === feed.readings[0].time
+
 export function makeFeed(
-  source: Key | ApiField,
+  origin: Origin,
   name: string,
   interval: number,
   r: Reading,
   id = crypto.randomUUID().slice(0, 8),
 ): Feed {
-  const origin: Origin = typeof source === 'string' ? { key: source } : { key: 'api', api: source }
-  return { id, ...origin, name, interval, paused: false, readings: [r], points: [r.value] }
+  return {
+    ...origin,
+    id,
+    name,
+    interval,
+    paused: false,
+    readings: [r],
+    points: [r.value],
+    baseline: r.value,
+  }
 }
 export function event(feed: Feed, title: string, detail: string, kind: Log['kind'] = 'info'): Log {
   return { time: Date.now(), id: feed.id, title, detail: feed.name + ' · ' + detail, kind }
@@ -141,7 +200,7 @@ export function seed(): Data {
   const feeds = keys.slice(0, 5).map((key, i) => {
     const src = sources[key]
     const f = makeFeed(
-      key,
+      { key },
       src.name,
       src.interval,
       sample(key, Date.now() - [48, 135, 480, 3600, 719][i] * 1000),
