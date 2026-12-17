@@ -1,12 +1,23 @@
 // Finds the numbers of a page or a JSON answer, each with a locator that survives new values.
 import { load, type CheerioAPI } from 'cheerio'
-import { locatorKey, pathText, Refusal, type Candidate } from '../src/recipe'
+import {
+  divided,
+  locatorKey,
+  pathText,
+  Refusal,
+  type Candidate,
+  type Reader,
+  type Recipe,
+} from '../src/recipe'
 
+type Decimal = Reader['decimal']
 const maxValue = 9_000_000_000
 const maxLabel = 80
 const maxDepth = 12
 /** Enough for any real page. It bounds the work a hostile one can cause. */
 const maxFound = 20_000
+/** The start of the page, for an agent that must understand what the numbers mean. */
+const contextLength = 1500
 const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /** A plain decimal that the registry can store exactly: six places at most. */
@@ -19,18 +30,46 @@ function numeric(x: unknown) {
   return exact && Math.abs(value) <= maxValue ? value : undefined
 }
 
-const digits = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`
-const symbols: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY' }
+/** The decimal mark that people of this language write, taken from the page itself. */
+function decimalOf(language = ''): Decimal {
+  try {
+    const parts = new Intl.NumberFormat(language || 'en').formatToParts(1.5)
+    return parts.some((part) => part.type === 'decimal' && part.value === ',') ? ',' : '.'
+  } catch {
+    return '.'
+  }
+}
+const digits = String.raw`(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`
+const symbols: Record<string, string> = { '€': 'EUR', '£': 'GBP', '¥': 'JPY' }
 const written = new RegExp(String.raw`^[-−+]?[$€£¥]?\s?${digits}\s?%?$`)
-/** Read "62.3%", "$5.015" or "1,234.5". A comma only separates thousands. */
-function writtenNumber(text: string) {
+const threes = (parts: string[]) =>
+  parts.every((part, i) => (i ? part.length === 3 : part.length <= 3 && part.length > 0))
+
+/**
+ * Read "62.3%", "$1,234.50", "1.234,50" or "2.899.900". Only one case depends on the
+ * page: a single mark before three digits, as in "89.900", follows its decimal mark.
+ */
+function writtenNumber(text: string, decimal: Decimal) {
   const trimmed = text.trim()
   if (!written.test(trimmed)) return
-  return numeric(trimmed.replace(/[$€£¥%,+\s]/g, '').replace('−', '-'))
+  const body = trimmed.replace(/[^\d.,]/g, '')
+  const marks = body.replace(/\d/g, '')
+  const last = marks.at(-1) ?? ''
+  const [head, tail = ''] = body.split(last || ' ')
+  const couldGroup = tail.length === 3 && head.length <= 3 && head !== '0'
+  const isPoint =
+    new Set(marks).size === 2 || (marks.length === 1 && !(couldGroup && last !== decimal))
+  const cut = isPoint ? body.lastIndexOf(last) : body.length
+  const whole = body.slice(0, cut).split(/[.,]/)
+  if (whole.length > 1 && !threes(whole)) return
+  const sign = /^[-−]/.test(trimmed) ? '-' : ''
+  return numeric(sign + whole.join('') + (isPoint ? '.' + body.slice(cut + 1) : ''))
 }
-function unitOf(text: string) {
+function unitOf(text: string, decimal: Decimal) {
   if (text.includes('%')) return '%'
-  return symbols[/[$€£¥]/.exec(text)?.[0] ?? ''] ?? ''
+  // A dollar sign names many currencies. Only guess where it usually means one.
+  if (text.includes('$')) return decimal === '.' ? 'USD' : ''
+  return symbols[/[€£¥]/.exec(text)?.[0] ?? ''] ?? ''
 }
 /** How many times a key was seen before, so repeated labels stay distinct. */
 function nth(seen: Map<string, number>, key: string) {
@@ -57,7 +96,7 @@ function fromJson(body: unknown) {
   return found
 }
 
-function fromTables($: CheerioAPI) {
+function fromTables($: CheerioAPI, decimal: Decimal) {
   const found: Candidate[] = []
   const tables = new Map<string, number>()
   $('table').each((_, element) => {
@@ -79,10 +118,11 @@ function fromTables($: CheerioAPI) {
       const texts = cells.map((cell) => clean($(cell).text()))
       if (texts.length < 2) return
       // A row is known by its first cell, unless that cell is a number that will change.
-      const row = writtenNumber(texts[0]) === undefined ? texts[0].slice(0, maxLabel) : ''
+      const labelled = writtenNumber(texts[0], decimal) === undefined
+      const row = labelled ? texts[0].slice(0, maxLabel) : ''
       const rowNth = nth(rows, row)
       texts.forEach((text, column) => {
-        const value = writtenNumber(text)
+        const value = writtenNumber(text, decimal)
         if (value === undefined) return
         const parts = [
           row || 'Row ' + (rowNth + 1),
@@ -95,7 +135,7 @@ function fromTables($: CheerioAPI) {
           label,
           value,
           evidence: label + ' = ' + text,
-          unit: unitOf(text),
+          unit: unitOf(text, decimal),
         })
       })
     })
@@ -106,7 +146,7 @@ function fromTables($: CheerioAPI) {
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
-function fromText($: CheerioAPI) {
+function fromText($: CheerioAPI, decimal: Decimal) {
   $('script,style,noscript,template,svg,table,select,head').remove()
   // A space at every element edge keeps the order of the page and never joins two numbers.
   $('body *').prepend(' ').append(' ')
@@ -114,7 +154,7 @@ function fromText($: CheerioAPI) {
   const found: Candidate[] = []
   const seen = new Map<string, number>()
   for (const match of text.matchAll(token)) {
-    const value = writtenNumber(match[0])
+    const value = writtenNumber(match[0], decimal)
     if (value === undefined || found.length >= maxFound) continue
     const end = match.index + match[0].length
     // The words up to the nearest other number. Digits around it would change too.
@@ -133,11 +173,12 @@ function fromText($: CheerioAPI) {
       label: `${locator.before} … ${locator.after}`.trim(),
       value,
       evidence: clean(`${locator.before} ${match[0]}${tail}`),
-      unit: unitOf(match[0] + locator.after.slice(0, 2)),
+      unit: unitOf(match[0] + locator.after.slice(0, 2), decimal),
     })
   }
   // Two numbers with the same words around them cannot be told apart later.
-  return found.filter((candidate) => seen.get(locatorKey(candidate.locator)) === 1)
+  const single = found.filter((candidate) => seen.get(locatorKey(candidate.locator)) === 1)
+  return { found: single, text }
 }
 
 function parseJson(raw: string, contentType: string) {
@@ -148,25 +189,39 @@ function parseJson(raw: string, contentType: string) {
     return
   }
 }
-/** Every number that can be found again later, in the order of the page. */
-export function findNumbers(raw: string, contentType: string) {
+/**
+ * Every number that can be found again later, in the order of the page. Without a
+ * decimal mark, the language that the page declares decides it.
+ */
+export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
   const json = parseJson(raw, contentType)
-  if (json) return { title: '', candidates: fromJson(json.body) }
+  if (json) {
+    const decimal: Decimal = '.'
+    const context = raw.slice(0, contextLength)
+    return { title: '', decimal, candidates: fromJson(json.body), context }
+  }
   const $ = load(raw)
   const title = clean($('title').first().text()).slice(0, maxLabel)
+  const decimal = mark ?? decimalOf($('html').attr('lang'))
   // Tables first: reading the text removes them from the document.
-  return { title, candidates: [...fromTables($), ...fromText($)] }
+  const cells = fromTables($, decimal)
+  const { found, text } = fromText($, decimal)
+  const context = clean(title + '. ' + text).slice(0, contextLength)
+  return { title, decimal, candidates: [...cells, ...found], context }
 }
 /**
- * Read the number that a locator points at. Listing and reading share one path, so a
- * number offered to the owner is always found the same way afterwards.
+ * Follow a recipe. Listing and reading share one path, so a number offered to the owner
+ * is always found the same way afterwards.
  */
-export function pick(raw: string, contentType: string, locator: Candidate['locator']) {
-  const key = locatorKey(locator)
-  const found = findNumbers(raw, contentType).candidates.filter(
+export function pick(raw: string, contentType: string, recipe: Omit<Recipe, 'url'>) {
+  const key = locatorKey(recipe.locator)
+  const found = findNumbers(raw, contentType, recipe.decimal).candidates.filter(
     (candidate) => locatorKey(candidate.locator) === key,
   )
   if (found.length !== 1)
     throw new Refusal('Source format changed or ambiguous. Reading withheld.', 'changed')
-  return found[0]
+  const value = divided(found[0].value, recipe.divide)
+  if (value === undefined)
+    throw new Refusal('The value needs more than six decimal places after dividing.')
+  return { value, evidence: found[0].evidence }
 }

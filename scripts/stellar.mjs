@@ -108,7 +108,7 @@ export async function identity(role, create = false) {
 
 export function instance(project, name, owner) {
   // Bump the version when the contracts change, so a project gets new addresses.
-  const salt = sha('datarelay:v2:' + project + ':' + name)
+  const salt = sha('datarelay:v3:' + project + ':' + name)
   const id = cli(['contract', 'id', 'wasm', '--salt', salt, '--source-account', owner, ...network])
   const wasm = readFileSync('contracts/target/wasm32v1-none/release/datarelay_' + name + '.wasm')
   const spec = contract.Spec.fromWasm(wasm)

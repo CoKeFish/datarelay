@@ -105,23 +105,36 @@ export function createService(secret: string, parserSha: string) {
     return found.filter((entry) => entry !== null)
   }
 
+  /** All or nothing: a composite oracle shows its values as they were at one moment. */
+  async function publishNow(ids: bigint[]) {
+    await fund(address)
+    const entries = await Promise.all(ids.map(load))
+    const mine = entries.filter((entry) => entry !== null)
+    if (mine.length < ids.length)
+      throw Error('This oracle is not published by the DataRelay service.')
+    if ((await secondsSinceCheck(ids[0])) < pauseBetween)
+      throw Error('This oracle was updated less than a minute ago. Try again shortly.')
+    const items = await Promise.all(mine.map(prepare))
+    const { hash: tx } = await publish(items)
+    return items.map(({ reading, next }) => ({
+      reading,
+      version: next.version,
+      seq: String(next.seq),
+      tx,
+    }))
+  }
+
   return {
     address,
     /** Read the source of one feed now. Callers choose the feed, never the value. */
     async publishNow(id: bigint) {
-      await fund(address)
-      const entry = await load(id)
-      if (!entry) throw Error('This oracle is not published by the DataRelay service.')
-      if ((await secondsSinceCheck(id)) < pauseBetween)
-        throw Error('This oracle was updated less than a minute ago. Try again shortly.')
-      const item = await prepare(entry)
-      const { hash: tx } = await publish([item])
-      return {
-        reading: item.reading,
-        version: item.next.version,
-        seq: String(item.next.seq),
-        tx,
-      }
+      const [published] = await publishNow([id])
+      return published
+    },
+    /** Read every member of a composite oracle and publish them in one transaction. */
+    async publishGroupNow(id: bigint) {
+      const { result: group } = await (await registry()).get_group({ id })
+      return publishNow(group.feeds)
     },
     /** Update every feed that is due. One broken source never stops the others. */
     async tick() {

@@ -3,53 +3,48 @@
   "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
   "contracts": {
     "registry": {
-      "id": "CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2",
-      "wasm": "109473a40106dfffb6acdc60342b878617a4a80be18dbc15adb9aca701026250"
+      "id": "CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY",
+      "wasm": "57cf62491b063e115489e54ead926cd6f4c1ab3c0e4dc1f07a6067cbe57959c0"
     },
     "freight": {
-      "id": "CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN",
+      "id": "CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4",
       "wasm": "8b91c0a0b5a04183268e759a3dd0d0fd778f7632dc210a273ae6a6f07bd83dbf"
     }
   },
   "transactions": {
     "registryUpload": {
-      "hash": "b9a70a59f6ae67dff900f4dcae85ab7645d7d1540e88758e783e03260eeac470",
-      "ledger": 6300560,
+      "hash": "d3b948e1e9ae855933e58cb996b5e47ba602fcabe9c3a932e3837c40e0cd9122",
+      "ledger": 6303761,
       "status": "SUCCESS"
     },
     "registryDeploy": {
-      "hash": "2b25f111bee723d1d244b79adc362a6bbe8f49f662b7dd2d175b2dfb8627ce1e",
-      "ledger": 6300565,
-      "status": "SUCCESS"
-    },
-    "freightUpload": {
-      "hash": "92b73a15d973ced079d338f0280c5a811617b915c39b735c2206d77b9018ff22",
-      "ledger": 6300566,
+      "hash": "346d1eb1efd536d71b9c5c5001b3f06ac4b433504fc6122a5c68bbc6ccb173d1",
+      "ledger": 6303762,
       "status": "SUCCESS"
     },
     "freightDeploy": {
-      "hash": "80a2e74e31dec95f5bc1a57a27882e4d4b258c7af2ea130b9526c4579473c774",
-      "ledger": 6300567,
+      "hash": "06e3962c47fd0ffd32ff35779a699892c8573e48f14189758a4b1e81b3d9a34d",
+      "ledger": 6303763,
       "status": "SUCCESS"
     },
     "installFeeds": {
-      "hash": "cd26e52d65798e0691ed8d59df7bc58e3ebfa31f15f9b57eef161a4abe1fa4cc",
-      "ledger": 6300568,
+      "hash": "e86ad5eaf8245d4f8b4a408b9c2aa672125033ab60913a44b5f8bb4762719ebb",
+      "ledger": 6303764,
       "status": "SUCCESS"
     },
     "publish": {
-      "hash": "e8e38adbdbab252fd284ad333fb5f0f4a23ee863a0b8afdccb1cb5e3464ba888",
-      "ledger": 6300570,
+      "hash": "5b8dd61085db41d813d7b2a861db56e35fa14a643c5d273ea99cf970dbbd7900",
+      "ledger": 6303766,
       "status": "SUCCESS"
     },
     "settle": {
-      "hash": "746b7e832236ba9bf7801e06cca03db6cd75c8839558544ad9bca03c25dfc6b9",
-      "ledger": 6300579,
+      "hash": "cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02",
+      "ledger": 6303775,
       "status": "SUCCESS"
     },
     "duplicate": {
-      "hash": "157ef7c96c78ad9f04087a5bd6459b85c2bb1d50015ec4a3b3d15c84e956bf0e",
-      "ledger": 6300580,
+      "hash": "5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b",
+      "ledger": 6303776,
       "status": "FAILED",
       "contractError": 101
     }
@@ -64,7 +59,7 @@
       "value": 62.3,
       "decimals": 2,
       "unit": "percent",
-      "observedAt": "1797526496",
+      "observedAt": "1797542476",
       "startDay": 20803,
       "endDay": 20809,
       "evidence": "CONTAINER SHIPMENTS: Effective Wed 12/16/2026 to Tue 12/22/2026 the container fuel will be as follows: 62.3% (39.9% average one year ago today) (ODFL 705 TARIFF ONLY",
@@ -81,7 +76,7 @@
       "value": 40.82,
       "decimals": 2,
       "unit": "percent",
-      "observedAt": "1797526496",
+      "observedAt": "1797542476",
       "startDay": 20810,
       "endDay": 20816,
       "evidence": "QUOTE FROM WED 12/23/2026 TO TUE 12/29/2026 LTL SHIPMENTS: 40.82%",
@@ -98,7 +93,7 @@
       "value": 5.015,
       "decimals": 3,
       "unit": "usd_gal",
-      "observedAt": "1797526496",
+      "observedAt": "1797542476",
       "startDay": 0,
       "endDay": 0,
       "evidence": "U.S. On-Highway Diesel Fuel Prices* · U.S. · 2026-12-14 · 5.015 USD per gallon",
@@ -121,13 +116,13 @@
   "protocol": 30,
   "payment": {
     "orderId": "1001",
-    "payer": "GCEQWSXD5JEVED2IHCVCO67VM53JF44JYOETEQ234LQFN7QA5AGOQ5FP",
+    "payer": "GBINPNMRSRAWKVJSDUZ7TY2QU2ZDJNPIECRV643WU7GGBJKSUSDE34XX",
     "recipient": "GBDDRT5MAEFTAKT62ORAWBEK7WBMMZ42RLMX2MUOTRC7CIBG4N6OPOVP",
     "base": "10000000000",
     "amount": "6230000000",
-    "settledAt": "1797526549",
-    "before": "124199079139",
-    "after": "130429079139",
-    "afterDuplicate": "130429079139"
+    "settledAt": "1797542529",
+    "before": "167267008485",
+    "after": "173497008485",
+    "afterDuplicate": "173497008485"
   }
 }

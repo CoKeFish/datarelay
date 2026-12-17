@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Globe2, Link2, RefreshCw, ScanSearch } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Globe2, Link2, Plus, RefreshCw, ScanSearch } from 'lucide-react'
 import { fromServer, offline, read, type Feed } from '../engine'
 import {
   exampleUrl,
@@ -7,6 +7,7 @@ import {
   type Candidate,
   type Inspection,
   type Locator,
+  type Suggestion,
   type WebField,
 } from '../recipe'
 import type { Origin } from '../rule'
@@ -15,8 +16,12 @@ import { FoundNumbers, PresetFields } from './FieldPickers'
 import { Review, type Draft } from './Review'
 
 type Found = Inspection & { url: string }
+/** A number chosen on one address, kept while the owner adds others. */
+type Kept = { url: string; decimal: Found['decimal']; candidate: Candidate; hint?: Suggestion }
 /** An agent can take a minute and a half to answer. */
 const agentWait = 100_000
+/** A composite oracle holds this many numbers at most. */
+const maxFields = 8
 
 async function inspect(input: string): Promise<Found> {
   // A fragment only scrolls the browser. The address is the same without it.
@@ -28,7 +33,8 @@ async function inspect(input: string): Promise<Found> {
 }
 async function askAgent(url: string, request: string) {
   const query = new URLSearchParams({ url, request })
-  return (await fromServer<{ index: number | null }>('suggest?' + query, agentWait)).index
+  const answer = await fromServer<{ suggestion: Suggestion | null }>('suggest?' + query, agentWait)
+  return answer.suggestion
 }
 const exampleRate = (url: string, locator: Locator) =>
   url === exampleUrl && locator.kind === 'json' && locator.path[0] === 'rates'
@@ -49,11 +55,13 @@ function nameFor({ url, locator }: WebField) {
         : locator.before
   return label.slice(-50) || new URL(url).hostname.slice(0, 50)
 }
-/** Read the field again through its locator, as every later refresh will. */
-async function draftWeb(url: string, { locator, unit }: Candidate): Promise<Draft> {
-  const web = { url, locator, unit }
+/** Write the recipe and read through it, as every later refresh will. */
+async function draftWeb({ url, decimal, candidate, hint }: Kept): Promise<Draft> {
+  const { locator } = candidate
+  const unit = hint?.unit || candidate.unit
+  const web: WebField = { url, locator, decimal, divide: hint?.divide ?? 1, unit }
   const origin: Origin = { key: 'web', web }
-  return { origin, reading: await read(origin, false), name: nameFor(web) }
+  return { origin, reading: await read(origin, false), name: hint?.name || nameFor(web) }
 }
 async function draftPreset(key: Key, sample: boolean): Promise<Draft> {
   return { origin: { key }, reading: await read({ key }, sample), name: sources[key].name }
@@ -66,6 +74,8 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   const [fields, setFields] = useState<Key[]>(matched.slice(0, 1))
   const [found, setFound] = useState<Found>()
   const [selected, setSelected] = useState<number[]>([])
+  const [hints, setHints] = useState<Record<number, Suggestion>>({})
+  const [basket, setBasket] = useState<Kept[]>([])
   const [sampleMode, setSampleMode] = useState(offline)
   const [drafts, setDrafts] = useState<Draft[]>([])
   const [busy, setBusy] = useState(false)
@@ -76,6 +86,18 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     fromServer<{ agent?: boolean }>('service').then(known, () => {})
   }, [])
 
+  const chosen = (): Kept[] =>
+    found
+      ? selected.map((i) => ({
+          url: found.url,
+          decimal: found.decimal,
+          candidate: found.candidates[i],
+          hint: hints[i],
+        }))
+      : []
+  /** Ready to preview the numbers kept from other addresses, with nothing new to read. */
+  const onlyBasket = custom && !found && !url.trim() && basket.length > 0
+
   function open(text: string, any = custom) {
     setUrl(text)
     setFields(choices(text).slice(0, 1))
@@ -83,19 +105,32 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     setError('')
     setFound(undefined)
     setSelected([])
+    setHints({})
     setSampleMode(offline)
+  }
+  function addAnother() {
+    setBasket([...basket, ...chosen()])
+    open('', true)
+  }
+  async function ask(found: Found, request: string) {
+    const suggestion = await askAgent(found.url, request)
+    if (!suggestion) return null
+    setHints((known) => ({ ...known, [suggestion.index]: suggestion }))
+    return suggestion.index
   }
   async function next() {
     if (!custom) {
       if (!fields.length)
         throw Error('Choose a preset and at least one field, or switch to Any address.')
       setDrafts(await Promise.all(fields.map((key) => draftPreset(key, sampleMode))))
-    } else if (!found) {
+    } else if (found || onlyBasket) {
+      const all = [...basket, ...chosen()]
+      if (all.length > maxFields) throw Error(`Choose up to ${maxFields} numbers in total.`)
+      setDrafts(await Promise.all(all.map(draftWeb)))
+    } else {
       const result = await inspect(url)
       setFound(result)
       setSelected(suggested(result))
-    } else {
-      setDrafts(await Promise.all(selected.map((i) => draftWeb(found.url, found.candidates[i]))))
     }
   }
   async function submit(e: FormEvent) {
@@ -153,6 +188,22 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               Any address
             </button>
           </div>
+          {custom && basket.length > 0 && (
+            <div className="notice kept">
+              <div className="between">
+                <strong>
+                  {basket.length} kept from {new Set(basket.map((kept) => kept.url)).size} address
+                  {new Set(basket.map((kept) => kept.url)).size > 1 ? 'es' : ''}
+                </strong>
+                <button type="button" className="flat" onClick={() => setBasket([])}>
+                  Clear
+                </button>
+              </div>
+              <small>
+                {basket.map((kept) => `${kept.hint?.name || kept.candidate.label}`).join(' · ')}
+              </small>
+            </div>
+          )}
           <label>
             {custom ? 'Public page or JSON address' : 'Public URL'}
             <div className="input-wrap">
@@ -175,7 +226,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               <small>HTML · JSON</small>
             </div>
           )}
-          {custom && !found && (
+          {custom && !found && !basket.length && (
             <p className="hint">
               Public HTTPS pages and JSON, without a login. DataRelay opens the address from its
               server and lists the numbers it finds. Never paste credentials. The address becomes
@@ -183,12 +234,23 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             </p>
           )}
           {found && (
-            <FoundNumbers
-              found={found}
-              selected={selected}
-              change={setSelected}
-              ask={agent ? (request) => askAgent(found.url, request) : undefined}
-            />
+            <>
+              <FoundNumbers
+                found={found}
+                selected={selected}
+                change={setSelected}
+                ask={agent ? (request) => ask(found, request) : undefined}
+              />
+              <button
+                type="button"
+                className="flat add-address"
+                disabled={!selected.length}
+                onClick={addAnother}
+              >
+                <Plus />
+                Add numbers from another address
+              </button>
+            </>
           )}
           {!custom && (
             <PresetFields
@@ -230,7 +292,11 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             disabled={busy || unavailable || Boolean(found && !selected.length)}
           >
             {busy && <RefreshCw className="spin" />}
-            {busy ? 'Reading source…' : custom && !found ? 'Find numbers' : 'Preview reading'}
+            {busy
+              ? 'Reading source…'
+              : custom && !found && !onlyBasket
+                ? 'Find numbers'
+                : 'Preview reading'}
             {!busy && <ArrowRight />}
           </button>
         </fieldset>

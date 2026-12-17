@@ -8,6 +8,8 @@ import type { Candidate, Locator } from '../src/recipe'
 const html = 'text/html'
 const find = (raw: string, type = html) => findNumbers(raw, type).candidates
 const by = (list: Candidate[], value: number) => list.find((c) => c.value === value)!
+const follow = (raw: string, type: string, locator: Locator, divide = 1) =>
+  pick(raw, type, { locator, decimal: '.', divide })
 const fuel = (diesel: string, week = '12/14/26') => `<title> Fuel update </title>
   <table><caption>Diesel prices</caption>
     <thead><tr><th>Region</th><th>12/07/26</th><th>${week}</th></tr></thead>
@@ -32,7 +34,7 @@ test('a table cell is found by caption, row and column, and read again after it 
   assert.equal(label, 'U.S. · 12/14/26 · Diesel prices')
   assert.equal(evidence, label + ' = 5.015')
   assert.equal(by(found, 3.393).unit, 'USD')
-  assert.equal(pick(fuel('4.987', '12/21/26'), html, locator).value, 4.987)
+  assert.equal(follow(fuel('4.987', '12/21/26'), html, locator).value, 4.987)
 })
 test('a page that lost the row, the table or the number withholds the reading', () => {
   const { locator } = by(find(fuel('5.015')), 5.015)
@@ -43,7 +45,7 @@ test('a page that lost the row, the table or the number withholds the reading', 
     '<p>Service unavailable</p>',
   ]) {
     try {
-      pick(changed, html, locator)
+      follow(changed, html, locator)
       assert.fail('The reading should be withheld')
     } catch (error) {
       assert.equal(failureOf(error), 'changed')
@@ -55,7 +57,7 @@ test('rows without a label and repeated tables stay distinct', () => {
   const found = find(grid + grid)
   assert.equal(found.length, 8)
   assert.equal(new Set(found.map((c) => JSON.stringify(c.locator))).size, 8)
-  assert.equal(pick(grid + grid, html, by(found, 4).locator).value, 4)
+  assert.equal(follow(grid + grid, html, by(found, 4).locator).value, 4)
 })
 const notice = (rate: string, from = '12/16/2026') =>
   `<body><nav>Call 1-800-235-5569</nav><p>QUOTE FROM WED 12/23/2026 TO TUE 12/29/2026
@@ -74,8 +76,8 @@ test('a number in text is found by the words around it, whatever the dates near 
   assert.equal(unit, '%')
   assert.equal(evidence, 'the container fuel will be as follows: 62.3% (')
   assert.equal(by(found, 40.82).locator.kind, 'text')
-  assert.equal(pick(notice('58.1', '12/23/2026'), html, locator).value, 58.1)
-  assert.throws(() => pick(notice('62.3').replace('as follows', 'as shown'), html, locator))
+  assert.equal(follow(notice('58.1', '12/23/2026'), html, locator).value, 58.1)
+  assert.throws(() => follow(notice('62.3').replace('as follows', 'as shown'), html, locator))
 })
 test('text keeps the order of the page through nested and adjacent elements', () => {
   const page = `<p><b>LTL SHIPMENTS: </b></p><p><u>40.82%</u> (27.07% average)</p>
@@ -105,8 +107,37 @@ test('written numbers accept symbols and thousands, and nothing ambiguous', () =
   assert.equal(read('−2.4'), -2.4)
   assert.equal(read('62.3 %'), 62.3)
   assert.equal(cell('€ 7')[0].unit, 'EUR')
-  for (const text of ['1,23', '12/16/2026', '1.2.3', '5 kg', '0.1234567', '99999999999', ''])
+  assert.equal(read('1,234'), 1234)
+  assert.equal(read('1,234.5'), 1234.5)
+  assert.equal(read('1234.567'), 1234.567)
+  for (const text of ['12/16/2026', '1.2.3', '1,23,4', '5 kg', '0.1234567', '99999999999', ''])
     assert.equal(read(text), undefined, text)
+})
+test('a page in Spanish writes thousands with a point, and its numbers are read that way', () => {
+  const page = (text: string) =>
+    `<html lang="es-CO"><body><p>Precio del producto: $ ${text} con envío gratis</p></body></html>`
+  const read = (text: string) => findNumbers(page(text), html).candidates[0]?.value
+  assert.equal(findNumbers(page('1'), html).decimal, ',')
+  assert.equal(read('89.900'), 89900)
+  assert.equal(read('2.899.900'), 2899900)
+  assert.equal(read('1.234,56'), 1234.56)
+  assert.equal(read('5,015'), 5.015)
+  assert.equal(read('4.8'), 4.8)
+  assert.equal(read('0.900'), 0.9)
+  assert.equal(findNumbers(page('89.900'), html).candidates[0].unit, '')
+  // The recipe keeps the mark, so a later reading does not depend on the page saying it.
+  const { locator } = findNumbers(page('89.900'), html).candidates[0]
+  const english = page('91.500').replace('es-CO', 'en')
+  assert.equal(pick(english, html, { locator, decimal: ',', divide: 1 }).value, 91500)
+  assert.equal(pick(english, html, { locator, decimal: '.', divide: 1 }).value, 91.5)
+})
+test('a recipe can turn cents into units, and refuses what it cannot store', () => {
+  const body = '{"price":{"final":5970000,"rate":1.0711}}'
+  const final: Locator = { kind: 'json', path: ['price', 'final'] }
+  assert.equal(follow(body, 'application/json', final, 100).value, 59700)
+  const rate: Locator = { kind: 'json', path: ['price', 'rate'] }
+  assert.throws(() => follow(body, 'application/json', rate, 1_000_000), /six decimal/)
+  assert.ok(findNumbers(body, 'application/json').context.includes('5970000'))
 })
 test('JSON numbers are found by path, including decimal strings and awkward keys', () => {
   const body = { 'a.b': 0, a: { b: -2.01 }, rows: [{ n: '3.14' }], ok: true, tiny: 1e-7 }
@@ -120,8 +151,8 @@ test('JSON numbers are found by path, including decimal strings and awkward keys
     ],
   )
   const locator: Locator = { kind: 'json', path: ['rows', '0', 'n'] }
-  assert.equal(pick('{"rows":[{"n":2.5}]}', 'text/plain', locator).value, 2.5)
-  assert.throws(() => pick('{"rows":[]}', 'application/json', locator), /withheld/)
+  assert.equal(follow('{"rows":[{"n":2.5}]}', 'text/plain', locator).value, 2.5)
+  assert.throws(() => follow('{"rows":[]}', 'application/json', locator), /withheld/)
 })
 test('the server never connects to a private address', () => {
   for (const address of ['10.0.0.1', '127.0.0.1', '169.254.169.254', '172.16.0.1', '192.168.1.1'])

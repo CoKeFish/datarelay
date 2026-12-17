@@ -163,6 +163,11 @@ fn no_signature_no_mutation() {
     assert!(r.try_pause_feed(&1, &d.owner).is_err());
     assert!(r.try_set_emergency(&true).is_err());
     assert!(r.try_update_feed(&1, &1, &d.rule).is_err());
+    let pair = vec![&d.env, d.rule.clone(), d.rule.clone()];
+    assert!(r
+        .try_create_group(&d.owner, &symbol_short!("basket"), &pair)
+        .is_err());
+    assert_eq!(r.feed_count(), 1);
     assert!(d.consumer().try_settle(&d.order).is_err());
     assert_eq!(r.get_latest(&1), Some(d.reading.clone()));
     d.unpaid()
@@ -657,4 +662,63 @@ fn writes_keep_contracts_and_data_alive_for_weeks() {
             assert!(d.env.storage().persistent().get_ttl(&key) >= 15 * DAY);
         }
     });
+}
+
+#[test]
+fn a_composite_oracle_reads_its_members_together() {
+    let d = Demo::new();
+    let r = d.registry();
+    let other = Rule {
+        category: symbol_short!("ltl"),
+        rule_hash: BytesN::from_array(&d.env, &[5; 32]),
+        ..d.rule.clone()
+    };
+    let name = symbol_short!("basket");
+    let id = r.create_group(
+        &d.owner,
+        &name,
+        &vec![&d.env, d.rule.clone(), other.clone()],
+    );
+    let group = r.get_group(&id);
+    assert_eq!((id, r.group_count()), (1, 1));
+    assert_eq!((group.owner, group.name), (d.owner.clone(), name.clone()));
+    assert_eq!(group.feeds, vec![&d.env, 2, 3]);
+    assert_eq!(r.get_feed(&3).rule, other);
+    assert_eq!(r.get_group_latest(&id), vec![&d.env, None, None]);
+
+    let first = Reading {
+        feed_id: 2,
+        ..d.reading.clone()
+    };
+    let second = Reading {
+        feed_id: 3,
+        value: 4082,
+        ..d.reading.clone()
+    };
+    r.publish_batch(&d.publisher, &vec![&d.env, first.clone(), second.clone()]);
+    assert_eq!(
+        r.get_group_latest(&id),
+        vec![&d.env, Some(first.clone()), Some(second)]
+    );
+    // One member that stops leaves a gap. The others stay readable.
+    r.pause_feed(&3, &d.owner);
+    assert_eq!(r.get_group_latest(&id), vec![&d.env, Some(first), None]);
+
+    let one = vec![&d.env, d.rule.clone()];
+    assert_eq!(
+        r.try_create_group(&d.owner, &name, &one),
+        Err(Ok(OracleError::InvalidBatch.into()))
+    );
+    let bad = Rule {
+        max_age: 0,
+        ..d.rule.clone()
+    };
+    assert!(r
+        .try_create_group(&d.owner, &name, &vec![&d.env, d.rule.clone(), bad])
+        .is_err());
+    assert_eq!((r.feed_count(), r.group_count()), (3, 1));
+    assert_eq!(
+        r.try_get_group(&2),
+        Err(Ok(OracleError::UnknownGroup.into()))
+    );
 }

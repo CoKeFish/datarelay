@@ -15,7 +15,7 @@ import { defaultField } from '../src/template'
 
 const web = (unit = 'EUR', path = ['rates', 'EUR']): Origin => ({
   key: 'web',
-  web: { url: exampleUrl, locator: { kind: 'json', path }, unit },
+  web: { url: exampleUrl, locator: { kind: 'json', path }, decimal: '.', divide: 1, unit },
 })
 test('decimal readings become exact integers or are refused', () => {
   assert.equal(scaled(62.3, 2), 6230n)
@@ -45,6 +45,13 @@ test('a preset published from the browser has the limits of its template', () =>
 test('a field without a preset may move a quarter of its first approved value', () => {
   assert.equal(limitsFor(web(), -2).maxDelta, 500_000n)
   assert.ok(limitsFor(web(), 0).maxDelta > 0n)
+  assert.equal(limitsFor(web(), -2, 1).maxDelta, 2_000_000n)
+  // A sale can end at any price, so its owner can accept any change.
+  assert.equal(limitsFor(web(), 59700, null).maxDelta, limitsFor(web(), 0).maxDelta)
+  assert.notEqual(
+    rulePreimage(web(), ''),
+    rulePreimage({ key: 'web', web: { ...web().web!, divide: 100 } }, ''),
+  )
 })
 test('unit labels become valid contract symbols', () => {
   const unit = (label: string) => definition(web(label)).unit

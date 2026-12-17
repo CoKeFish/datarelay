@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import {
   decodeSource,
+  divided,
   encodeSource,
   exampleUrl,
   locatorKey,
@@ -36,9 +37,11 @@ test('only public HTTPS addresses without credentials are accepted', () => {
 })
 test('a source keeps the address and the locator, and gives both back', () => {
   for (const locator of locators) {
-    const source = encodeSource(page, locator)
+    const recipe = { url: page, locator, decimal: ',', divide: 100 } as const
+    const source = encodeSource(recipe)
     assert.ok(source.startsWith(page + '#kind=' + locator.kind))
-    assert.deepEqual(decodeSource(source), { url: page, locator })
+    assert.ok(source.endsWith('&decimal=%2C&divide=100'))
+    assert.deepEqual(decodeSource(source), recipe)
   }
 })
 test('equal locators give equal text whatever the order of their members', () => {
@@ -46,10 +49,14 @@ test('equal locators give equal text whatever the order of their members', () =>
   assert.equal(locatorKey(shuffled), locatorKey(locators[3]))
 })
 test('a source that was not written by encodeSource is refused', () => {
-  const source = encodeSource(page, locators[2])
+  const plain = { decimal: '.', divide: 1 } as const
+  const source = encodeSource({ url: page, locator: locators[2], ...plain })
   for (const altered of [
     page,
     source + '&extra=1',
+    source.replace('divide=1', 'divide=7'),
+    source.replace('decimal=.', 'decimal=%3B'),
+    source.replace('&decimal=.&divide=1', ''),
     source.replace('column=3', 'column=3.0'),
     source.replace('column=3', 'column=x'),
     source.replace('kind=table', 'kind=other'),
@@ -57,5 +64,12 @@ test('a source that was not written by encodeSource is refused', () => {
     source.replace('https:', 'http:'),
   ])
     assert.equal(decodeSource(altered), null, altered)
-  assert.throws(() => encodeSource(page, { kind: 'text', before: 'x'.repeat(1100), after: '' }))
+  const long: Locator = { kind: 'text', before: 'x'.repeat(1100), after: '' }
+  assert.throws(() => encodeSource({ url: page, locator: long, ...plain }))
+})
+test('a value is divided exactly or not at all', () => {
+  assert.equal(divided(5970000, 100), 59700)
+  assert.equal(divided(62.3, 100), 0.623)
+  assert.equal(divided(1.0711, 1), 1.0711)
+  assert.equal(divided(1.0711, 1_000_000), undefined)
 })

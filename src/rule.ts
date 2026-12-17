@@ -28,23 +28,34 @@ export const minimumMaxAge = 3 * 3600
 /** Slower oracles stay valid for two intervals, so they also tolerate a missed check. */
 export const maxAgeSeconds = (minutes: number) => Math.max(minutes * 120, minimumMaxAge)
 
-/** Only presets have reviewed limits. Any other field may move a quarter of its first value. */
-export function limitsFor(origin: Origin, first: number): Limits {
+/** How far a field may move between readings, as a share of its first value. */
+export const defaultChange = 0.25
+/**
+ * Only presets have reviewed limits. Any other field may move by the share of its first
+ * value that its owner chooses. `null` accepts any change, as a price in a sale needs.
+ */
+export function limitsFor(
+  origin: Origin,
+  first: number,
+  maxChange: number | null = defaultChange,
+): Limits {
   if (origin.key !== 'web') {
     const { min, max, maxDelta } = defaultField(origin.key)
     return { min: BigInt(min), max: BigInt(max), maxDelta: BigInt(maxDelta) }
   }
   const value = scaled(first, webDecimals)
   const size = value < 0n ? -value : value
-  return { min: -webBound, max: webBound, maxDelta: size ? size / 4n : 2n * webBound }
+  const share = (size * BigInt(Math.round((maxChange ?? 0) * 100))) / 100n
+  return { min: -webBound, max: webBound, maxDelta: share || 2n * webBound }
 }
 
-function unitSymbol(label: string) {
+/** A label as a contract symbol: letters, digits and underscores. */
+export function symbolOf(label: string, fallback = 'unitless') {
   const symbol = label
     .replaceAll('%', 'percent')
     .replace(/\W+/g, '_')
     .replace(/^_+|_+$/g, '')
-  return symbol.slice(0, 32) || 'unitless'
+  return symbol.slice(0, 32) || fallback
 }
 
 /** The public fields of a rule. Their JSON form is what the rule hash commits to. */
@@ -57,15 +68,15 @@ export function definition(origin: Origin) {
       decimals: precision(origin.key),
     }
   return {
-    source: encodeSource(origin.web.url, origin.web.locator),
+    source: encodeSource(origin.web),
     category: 'web',
-    unit: unitSymbol(origin.web.unit),
+    unit: symbolOf(origin.web.unit),
     decimals: webDecimals,
   }
 }
 
 /** Bumped when recipes are read in a way that could change what an owner approved. */
-const recipeFormat = 1
+const recipeFormat = 2
 /**
  * What the rule hash commits to. `parserSha` identifies the reviewed extraction code of a
  * preset. A recipe needs no code of its own: its source already says what to read.

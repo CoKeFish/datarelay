@@ -1,4 +1,5 @@
-// Which number to take from a public address. The browser, the server and the scripts share it.
+// The recipe that reads one number from a public address. A person or an agent writes it,
+// and the server only does what it says. The browser, the server and the scripts share it.
 
 /** What stopped a reading: the request itself, the site, or a page that no longer matches. */
 export type RefusalReason = 'request' | 'blocked' | 'changed' | 'unreachable'
@@ -22,7 +23,15 @@ export type Locator =
   // A number in running text, by the words right before and after it.
   | { kind: 'text'; before: string; after: string }
 
-export type WebField = { url: string; locator: Locator; unit: string }
+/** How to understand the text found. Each page writes numbers in its own way. */
+export type Reader = {
+  /** The decimal mark of the page. It decides whether "89.900" is 89900 or 89.9. */
+  decimal: '.' | ','
+  /** 100 when the page gives cents and people expect units. */
+  divide: number
+}
+export type Recipe = { url: string; locator: Locator } & Reader
+export type WebField = Recipe & { unit: string }
 export type Candidate = {
   locator: Locator
   label: string
@@ -32,9 +41,17 @@ export type Candidate = {
   /** A guess from the symbol next to the number. The owner can change it. */
   unit: string
 }
-export type Inspection = { title: string; total: number; candidates: Candidate[] }
+export type Inspection = {
+  title: string
+  decimal: Reader['decimal']
+  total: number
+  candidates: Candidate[]
+}
+/** What an agent adds to the number it chooses. The owner reviews all of it. */
+export type Suggestion = { index: number; divide: number; unit: string; name: string }
 
 export const exampleUrl = 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP'
+export const scales = [1, 10, 100, 1000, 1_000_000]
 const maxUrl = 600
 /** The registry rejects longer sources. */
 const maxSource = 1024
@@ -65,6 +82,15 @@ export function publicUrl(input: string) {
   return url.href
 }
 
+/**
+ * Divide exactly, in millionths. A result that needs more than six decimal places cannot
+ * be stored, so it is refused instead of rounded.
+ */
+export function divided(value: number, divide: number) {
+  const millionths = Math.round(value * 1_000_000)
+  return millionths % divide === 0 ? millionths / divide / 1_000_000 : undefined
+}
+
 export const pathText = (path: string[]) =>
   path.reduce(
     (out, k) => out + (/^[a-zA-Z_$][\w$]*$/.test(k) ? '.' + k : '[' + JSON.stringify(k) + ']'),
@@ -84,7 +110,7 @@ const members = {
   table: ['table', 'tableNth', 'row', 'rowNth', 'column'],
   text: ['before', 'after'],
 } as const
-/** The locator as a URL fragment. */
+/** The locator as text. Equal locators give equal text. */
 export function locatorKey(locator: Locator) {
   const params = new URLSearchParams({ kind: locator.kind })
   const values = locator as unknown as Record<string, string | number | string[]>
@@ -115,23 +141,28 @@ function parseLocator(params: URLSearchParams): Locator | null {
 }
 
 /**
- * The source of a rule: the address, with the locator in its fragment. It is stored
- * on-chain, so anyone can see what is read and repeat the reading.
+ * The source of a rule: the address, with the rest of the recipe in its fragment. It is
+ * stored on-chain, so anyone can see what is read and repeat the reading.
  */
-export function encodeSource(url: string, locator: Locator) {
-  const source = publicUrl(url) + '#' + locatorKey(locator)
+export function encodeSource({ url, locator, decimal, divide }: Recipe) {
+  const reader = new URLSearchParams({ decimal, divide: String(divide) })
+  const source = `${publicUrl(url)}#${locatorKey(locator)}&${reader}`
   if (source.length > maxSource)
     throw new Refusal('This address and field are too long to store. Try a shorter address.')
   return source
 }
 /** Undo `encodeSource`. Anything that does not round-trip exactly is refused. */
-export function decodeSource(source: string): { url: string; locator: Locator } | null {
+export function decodeSource(source: string): Recipe | null {
   const mark = source.indexOf('#')
-  const locator = mark < 0 ? null : parseLocator(new URLSearchParams(source.slice(mark + 1)))
-  if (!locator) return null
+  const params = new URLSearchParams(mark < 0 ? '' : source.slice(mark + 1))
+  const locator = parseLocator(params)
+  const decimal = params.get('decimal')
+  const divide = Number(params.get('divide'))
+  if (!locator || !scales.includes(divide)) return null
+  if (decimal !== '.' && decimal !== ',') return null
   try {
-    const url = source.slice(0, mark)
-    return encodeSource(url, locator) === source ? { url, locator } : null
+    const recipe: Recipe = { url: source.slice(0, mark), locator, decimal, divide }
+    return encodeSource(recipe) === source ? recipe : null
   } catch {
     return null
   }

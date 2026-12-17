@@ -7,6 +7,8 @@ The workspace produces two WASM files. The interface crate contains shared Rust 
 | Method | Authority and effect |
 |---|---|
 | `install_feeds(owner, specs)` | The owner signs one to eight named rules as an atomic set. Identical rules reuse their IDs. Duplicate names or changes under the same name reject the batch. |
+| `create_group(owner, name, rules)` | The owner signs two to eight rules. One transaction creates their feeds and the composite oracle that reads them together. |
+| `get_group(id)`, `get_group_latest(id)`, `group_count()` | The members of a composite oracle, and the current reading of each in order. A member that is stale, paused or unpublished leaves a gap. An unknown ID raises error 16. |
 | `feed_id(owner, name)` | Find the ID of a named installation. Anonymous feeds registered with `register_feed` have no name. |
 | `admin()`, `offer_admin(successor, deadline)`, `accept_admin()` | OpenZeppelin enforces a two-step transfer of the emergency role. The deadline is a ledger number. Transferring this role preserves feed ownership. |
 | `register_feed(owner, rule)` | The owner signs a configuration and receives a new numeric ID. |

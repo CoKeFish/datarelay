@@ -529,6 +529,16 @@ footer .proof-btn svg {
   font-size: 13px;
   margin: 15px 0 10px;
 }
+.notice.kept {
+  display: grid;
+  gap: 4px;
+}
+.notice.kept small {
+  overflow-wrap: anywhere;
+}
+.add-address {
+  margin-top: 8px;
+}
 .find-row {
   display: flex;
   gap: 8px;

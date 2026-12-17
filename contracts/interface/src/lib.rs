@@ -2,7 +2,7 @@
 
 pub mod ttl;
 
-use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, String, Symbol};
+use soroban_sdk::{contractclient, contracttype, Address, BytesN, Env, String, Symbol, Vec};
 
 /// Values and limits use the same integer scale. Age is measured in seconds.
 #[contracttype]
@@ -47,9 +47,20 @@ pub struct Reading {
     pub evidence: BytesN<32>,
 }
 
+/// A composite oracle: several feeds of one owner, read together under one number.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Group {
+    pub owner: Address,
+    pub name: Symbol,
+    pub feeds: Vec<u64>,
+}
+
 #[contractclient(name = "RegistryClient")]
 pub trait RegistryApi {
     fn get_feed(e: Env, id: u64) -> Feed;
     fn get_latest(e: Env, id: u64) -> Option<Reading>;
     fn get_for_day(e: Env, id: u64, day: u32) -> Option<Reading>;
+    fn get_group(e: Env, id: u64) -> Group;
+    fn get_group_latest(e: Env, id: u64) -> Vec<Option<Reading>>;
 }

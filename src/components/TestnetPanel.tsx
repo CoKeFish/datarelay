@@ -9,6 +9,8 @@ function explain(feed: Feed) {
   if (isManaged(feed))
     return 'The DataRelay service keeps this oracle updated, even after you close this page.'
   if (feed.chain) return 'Each accepted refresh is published while this page is open.'
+  if (feed.group)
+    return `Publishes the composite oracle "${feed.group.name}" as a whole. One number on Testnet then returns all its values together.`
   return 'Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.'
 }
 
@@ -33,7 +35,7 @@ export function TestnetPanel({
       </div>
       {chain && (
         <p>
-          Feed #{chain.id} · Sequence {chain.seq} ·{' '}
+          {chain.group && `Composite #${chain.group} · `}Feed #{chain.id} · Sequence {chain.seq} ·{' '}
           <a href={contractUrl(chain.registry)} target="_blank" rel="noreferrer">
             Registry <ArrowUpRight size={13} />
           </a>
@@ -56,7 +58,13 @@ export function TestnetPanel({
       {!current && (
         <button className="wide" disabled={busy || offline || !canPublish(feed)} onClick={publish}>
           {busy ? <RefreshCw className="spin" /> : <ShieldCheck />}
-          {busy ? 'Publishing…' : chain ? 'Publish this reading' : 'Publish to Testnet'}
+          {busy
+            ? 'Publishing…'
+            : chain
+              ? 'Publish this reading'
+              : feed.group
+                ? 'Publish composite to Testnet'
+                : 'Publish to Testnet'}
         </button>
       )}
     </div>

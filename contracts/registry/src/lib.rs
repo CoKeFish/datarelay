@@ -3,7 +3,7 @@
 use datarelay_core::{check_reading, Limits, Rejection};
 use datarelay_interface::{
     ttl::{renew_contract, store},
-    Feed, Reading, Rule,
+    Feed, Group, Reading, Rule,
 };
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
@@ -24,6 +24,8 @@ pub enum Key {
     Record(u64, u64),
     Name(Address, Symbol),
     Periods(u64),
+    Groups,
+    Group(u64),
 }
 
 /// A rate stays payable while its period is among this many most recent ones.
@@ -65,6 +67,7 @@ pub enum Error {
     InvalidState = 13,
     Unauthorized = 14,
     TemplateConflict = 15,
+    UnknownGroup = 16,
 }
 
 #[contractevent]
@@ -88,6 +91,14 @@ pub struct Availability {
     #[topic]
     pub feed_id: u64,
     pub paused: bool,
+}
+
+#[contractevent]
+pub struct Grouped {
+    #[topic]
+    pub group_id: u64,
+    pub name: Symbol,
+    pub feeds: Vec<u64>,
 }
 
 fn check_rule(e: &Env, rule: &Rule) {
@@ -267,6 +278,60 @@ impl OracleRegistry {
     /// Feeds are numbered from one, so the count is also the newest ID.
     pub fn feed_count(e: Env) -> u64 {
         e.storage().instance().get(&Key::Count).unwrap_or(0)
+    }
+
+    /// A composite oracle. One transaction creates its feeds and the group that reads
+    /// them together, so the group never refers to a feed of another owner.
+    pub fn create_group(e: Env, owner: Address, name: Symbol, rules: Vec<Rule>) -> u64 {
+        owner.require_auth();
+        pausable::when_not_paused(&e);
+        if rules.len() < 2 || rules.len() > 8 {
+            panic_with_error!(&e, Error::InvalidBatch)
+        }
+        if name == Symbol::new(&e, "") {
+            panic_with_error!(&e, Error::BadRule)
+        }
+        renew_contract(&e);
+        let mut feeds = Vec::new(&e);
+        for rule in rules {
+            feeds.push_back(create_feed(&e, owner.clone(), rule))
+        }
+        let id = Self::group_count(e.clone()) + 1;
+        e.storage().instance().set(&Key::Groups, &id);
+        let group = Group {
+            owner,
+            name: name.clone(),
+            feeds: feeds.clone(),
+        };
+        store(&e, &Key::Group(id), &group);
+        Grouped {
+            group_id: id,
+            name,
+            feeds,
+        }
+        .publish(&e);
+        id
+    }
+
+    pub fn group_count(e: Env) -> u64 {
+        e.storage().instance().get(&Key::Groups).unwrap_or(0)
+    }
+
+    pub fn get_group(e: Env, id: u64) -> Group {
+        e.storage()
+            .persistent()
+            .get(&Key::Group(id))
+            .unwrap_or_else(|| panic_with_error!(&e, Error::UnknownGroup))
+    }
+
+    /// The current reading of every member, in order. A member that is stale, paused or
+    /// not yet published leaves a gap, so a consumer sees exactly which values to trust.
+    pub fn get_group_latest(e: Env, id: u64) -> Vec<Option<Reading>> {
+        let mut readings = Vec::new(&e);
+        for feed in Self::get_group(e.clone(), id).feeds {
+            readings.push_back(Self::get_latest(e.clone(), feed))
+        }
+        readings
     }
 
     pub fn feed_id(e: Env, owner: Address, name: Symbol) -> Option<u64> {

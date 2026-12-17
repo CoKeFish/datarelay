@@ -15,7 +15,7 @@ Delete the sections that do not apply.
 |---|---|
 | Live demo | [datarelay-stellar.vercel.app](https://datarelay-stellar.vercel.app) |
 | Demo video | TODO |
-| Testnet deployment | [Registry](https://stellar.expert/explorer/testnet/contract/CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2) · [Consumer](https://stellar.expert/explorer/testnet/contract/CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN) |
+| Testnet deployment | [Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Consumer](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4) |
 
 Built for the [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon) hackathon on Stellar.
 
@@ -25,10 +25,10 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## How it works
 
-1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
+1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need, from one address or from several. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. Select **Publish to Testnet**. The browser registers the rule. Its source is the address plus the position of the number, so anyone can repeat the reading. The DataRelay service then reads the page itself and keeps publishing after the page closes.
+4. Select **Publish to Testnet**. The browser registers the rule. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. Several numbers can share one **composite oracle**, whose single number returns all their values. The DataRelay service then reads the pages itself and keeps publishing after the page closes.
 5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
 
 ## Try it in 2 minutes
@@ -58,8 +58,14 @@ Select **Launch app**, paste an address and select **Create oracle → Find numb
 
 - The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
 - A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](server/page.ts).
-- A page that draws its numbers with scripts shows none. Numbers need at most six decimal places. A change above 25% of the first approved value blocks the field.
-- On a server with an agent, **Ask the agent** selects the number that a sentence describes. The owner still reviews it. In our check, the Codex CLI chose the yen rate from "how many Japanese yen is one euro" in 8 seconds.
+- A page that draws its numbers with scripts shows none. Numbers need at most six decimal places.
+- Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Scale** turns cents into units.
+- **Largest change accepted** is 25% of the first value unless the owner chooses otherwise. A price in a sale needs **Any change**.
+- On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
+
+### A composite oracle
+
+Add numbers from several addresses with **Add numbers from another address**, then select **Keep them in one composite oracle** and name it. One transaction registers its members and the group. On December 17, 2026 we created "Game prices" this way from three Steam addresses and read it back from the contract: `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call. A member that stops updating leaves a gap, and the others stay readable.
 
 ## Proof on testnet
 
@@ -67,15 +73,15 @@ The [recorded run](contracts/deployments/settlement.json) used fresh Friendbot-f
 
 | Claim | Evidence |
 |---|---|
-| Deploy Oracle Registry | [CC2HK63R3A2K4VNMQLYY6OGRWLQNPIEM4LTNEDWMSWNM2WPFKA527FM2](https://stellar.expert/explorer/testnet/tx/2b25f111bee723d1d244b79adc362a6bbe8f49f662b7dd2d175b2dfb8627ce1e) |
-| Deploy Freight Consumer with the registry and native XLM token | [CDJTSE677FKSFTJYDB763YYAEQEJZD6JUAJPXWBEUPE65LA6TX6XNJMN](https://stellar.expert/explorer/testnet/tx/80a2e74e31dec95f5bc1a57a27882e4d4b258c7af2ea130b9526c4579473c774) |
-| Install three named rules in one transaction | [Installation](https://stellar.expert/explorer/testnet/tx/cd26e52d65798e0691ed8d59df7bc58e3ebfa31f15f9b57eef161a4abe1fa4cc) |
-| Deploy the same registry for temperature alone | [CCZ7GXXO55Z3TJY47M3VQAW6O3P4UFVWIDAGB4ZKJSBHQ3ZIZI6E3GX3](https://stellar.expert/explorer/testnet/contract/CCZ7GXXO55Z3TJY47M3VQAW6O3P4UFVWIDAGB4ZKJSBHQ3ZIZI6E3GX3) · [Publication](https://stellar.expert/explorer/testnet/tx/505a799fc443f124bcbd717da4968b501946f1157827a67c884cc71622eb1fee) |
-| Publish container 62.30%, LTL 40.82% and US diesel 5.015 USD/gal | [Batch in ledger 6300570](https://stellar.expert/explorer/testnet/tx/e8e38adbdbab252fd284ad333fb5f0f4a23ee863a0b8afdccb1cb5e3464ba888) |
-| Transfer the 623 XLM surcharge on a 1,000 XLM base | [Settlement in ledger 6300579](https://stellar.expert/explorer/testnet/tx/746b7e832236ba9bf7801e06cca03db6cd75c8839558544ad9bca03c25dfc6b9) |
-| Reject the same order under a new transaction sequence, error 101 | [Failed retry in ledger 6300580](https://stellar.expert/explorer/testnet/tx/157ef7c96c78ad9f04087a5bd6459b85c2bb1d50015ec4a3b3d15c84e956bf0e) |
+| Deploy Oracle Registry | [CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY](https://stellar.expert/explorer/testnet/tx/346d1eb1efd536d71b9c5c5001b3f06ac4b433504fc6122a5c68bbc6ccb173d1) |
+| Deploy Freight Consumer with the registry and native XLM token | [CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4](https://stellar.expert/explorer/testnet/tx/06e3962c47fd0ffd32ff35779a699892c8573e48f14189758a4b1e81b3d9a34d) |
+| Install three named rules in one transaction | [Installation](https://stellar.expert/explorer/testnet/tx/e86ad5eaf8245d4f8b4a408b9c2aa672125033ab60913a44b5f8bb4762719ebb) |
+| Deploy the same registry for temperature alone | [CD3IDUKD6QTFHYQNZELXJLLVM3DJTASMICC3CKS6CMFUDSL4AGGQA4F4](https://stellar.expert/explorer/testnet/contract/CD3IDUKD6QTFHYQNZELXJLLVM3DJTASMICC3CKS6CMFUDSL4AGGQA4F4) · [Publication](https://stellar.expert/explorer/testnet/tx/03d84160d51caddd0aea4f3a92b7467fed91aa7707d295742c6c5bba45d25295) |
+| Publish container 62.30%, LTL 40.82% and US diesel 5.015 USD/gal | [Batch in ledger 6303766](https://stellar.expert/explorer/testnet/tx/5b8dd61085db41d813d7b2a861db56e35fa14a643c5d273ea99cf970dbbd7900) |
+| Transfer the 623 XLM surcharge on a 1,000 XLM base | [Settlement in ledger 6303775](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) |
+| Reject the same order under a new transaction sequence, error 101 | [Failed retry in ledger 6303776](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b) |
 
-Wrong category (105) and out-of-period (110) were rejected during RPC simulation. The duplicate was also submitted to the ledger. The recipient balance stayed at 13,042.9079139 test XLM after the retry. Failed transactions can still cost the payer network fees.
+Wrong category (105) and out-of-period (110) were rejected during RPC simulation. The duplicate was also submitted to the ledger. The recipient balance stayed at 17,349.7008485 test XLM after the retry. Failed transactions can still cost the payer network fees.
 
 ## Why Stellar
 
@@ -142,8 +148,10 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Add [composite oracles](contracts/registry/src/lib.rs): a group of feeds created in one transaction and read with one number. | A price list or a basket is one thing for its consumer. Members keep their own rule, limits and history, and a silent one leaves a gap instead of a stale value. | One reading holding a list of values, which would share one limit and one freshness. |
+| 2026-12-17 | Make the recipe say how to read the number: its decimal mark and its scale. | `89.900` and cents are properties of each page. Whoever writes the recipe, a person or an agent, decides them once, and the reader only follows. | Guessing the format again at every reading. Fixing a 25% limit for every field. |
 | 2026-12-17 | Read any public page from the server and store the position of the number in the [rule source](src/recipe.ts). | The product is for arbitrary pages. A rule that says what it reads can be repeated by anyone and kept updated by the service. This reverses the browser-only reading of JSON APIs below. | Five hand-written parsers only. Keeping recipes in a private database. |
-| 2026-12-17 | Let an [agent](server/author.ts) choose among the numbers already found. It never writes code or values. | A page can try to instruct an agent. Its answer is only accepted as a position in the list, and the owner reviews it. | Running scraper code written by a model next to the signing key. |
+| 2026-12-17 | Let an [agent](server/author.ts) write the recipe, never code or values. | A page can try to instruct an agent. Only a line number, a scale, a unit and a name are kept from its answer, and the owner reviews them. | Running scraper code written by a model next to the signing key. |
 | 2026-12-17 | Sort every failed reading into changed, blocked or unreachable. | The owner needs to know whether to approve a new rule, change the source or wait. Nothing is published in any of the three cases. | One generic error. |
 | 2026-12-17 | Find the rate by the service day, in an [index of the last 12 periods](contracts/registry/src/lib.rs). | The LTL page announces the following week. With only the latest reading, a rate could not be used during its own week. | Asking the payer to settle before the service. Keeping one feed per week. |
 | 2026-12-17 | Let the service create its own key and let anyone wake it. | No person or build handles the key. A caller chooses a feed number, never a value or a URL, so the schedule needs no secret. | Storing a signing key in the CI provider or in an environment variable. |
@@ -229,16 +237,16 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | What | Result | How it was measured |
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
-| Rust tests | 16 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 46 passed | `npm test` on December 17, 2026 |
-| Optimized WASM | 19,834 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
+| Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
+| TypeScript tests | 49 passed | `npm test` on December 17, 2026 |
+| Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
 | Numbers of any public page or JSON address, found by position, with evidence checks | Pages that draw their numbers with scripts, ask for a login or block the reader cannot be read. Firecrawl is pending. Initial chart history is illustrative. |
-| An optional agent, tested with the Codex CLI, selects the number that a sentence describes | The hosted demo has no agent. The agent only chooses among numbers already found and does not write parsers. |
+| Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. Pages that use a space or an apostrophe between thousands are not read. |
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | A hosted service with its own Testnet key reads the reviewed sources and publishes them | GitHub Actions wakes it and can run late. A reading expires after three hours without a check, and then the contract stops paying. |
 

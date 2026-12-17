@@ -57,6 +57,10 @@ export type FeedState = {
   points: number[]
   /** First approved value. It fixes the limits of a field without a preset for good. */
   baseline: number
+  /** Largest move between readings, as a share of the first value. `null` accepts any. */
+  maxChange?: number | null
+  /** Set on every member of a composite oracle. */
+  group?: { id: string; name: string }
   chain?: ChainState
   chainError?: string
 }
@@ -67,6 +71,8 @@ export type ChainState = {
   owner: string
   /** The DataRelay service, or the owner when this page publishes by itself. */
   publisher: string
+  /** The composite oracle on Testnet that this feed belongs to. */
+  group?: string
   id: string
   version: number
   seq: string
@@ -82,10 +88,13 @@ export type Log = {
   id: string
 }
 export type Data = { feeds: Feed[]; logs: Log[]; paid: string[] }
-export const storageKey = 'datarelay-studio-v4'
-export function validate(origin: Origin, value: number, previous?: number, baseline = value) {
+export const storageKey = 'datarelay-studio-v5'
+/** What a new reading is compared with. */
+export type Check = { previous?: number; baseline?: number; maxChange?: number | null }
+export function validate(origin: Origin, value: number, check: Check = {}) {
+  const { previous, baseline = value, maxChange } = check
   const decimals = decimalsOf(origin.key)
-  const { min, max, maxDelta } = limitsFor(origin, baseline)
+  const { min, max, maxDelta } = limitsFor(origin, baseline, maxChange)
   const code = core.validate(
     scaled(value, decimals),
     previous === undefined ? 0n : scaled(previous, decimals),
@@ -110,15 +119,10 @@ function readLive(origin: Origin) {
   if (origin.key !== 'web') return fromServer<Reading>('read/' + origin.key)
   return fromServer<Reading>('read?source=' + encodeURIComponent(definition(origin).source))
 }
-/** Read a source and refuse values outside its limits or too far from `previous`. */
-export async function read(
-  origin: Origin,
-  useSample: boolean,
-  previous?: number,
-  baseline?: number,
-): Promise<Reading> {
+/** Read a source and refuse values outside its limits or too far from the last one. */
+export async function read(origin: Origin, useSample: boolean, check?: Check): Promise<Reading> {
   const r = useSample && origin.key !== 'web' ? sample(origin.key) : await readLive(origin)
-  validate(origin, r.value, previous, baseline)
+  validate(origin, r.value, check)
   return r
 }
 
@@ -195,10 +199,12 @@ export function makeFeed(
   name: string,
   interval: number,
   r: Reading,
+  extra: Pick<FeedState, 'maxChange' | 'group'> = {},
   id = crypto.randomUUID().slice(0, 8),
 ): Feed {
   return {
     ...origin,
+    ...extra,
     id,
     name,
     interval,
@@ -219,6 +225,7 @@ export function seed(): Data {
       src.name,
       src.interval,
       sample(key, Date.now() - [48, 135, 480, 3600, 719][i] * 1000),
+      {},
       'a47b0c0' + i,
     )
     f.paused = key === 'diesel'

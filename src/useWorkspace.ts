@@ -75,10 +75,34 @@ export function useWorkspace() {
     },
     [log, patch],
   )
-  const publish = useCallback(
-    (f: Feed) => exclusive(f.id, () => sendToTestnet(f)),
-    [exclusive, sendToTestnet],
+  const sendGroupToTestnet = useCallback(
+    async (members: Feed[]) => {
+      const [first] = members
+      try {
+        const { publishGroup, testAccount } = await import('./testnet')
+        const saved = (id: string, chain: ChainState) => patch(id, { chain, chainError: undefined })
+        const published = await publishGroup(members, await testAccount(), saved)
+        published.forEach(({ id, chain, reading }, i) => {
+          const { readings } = members[i]
+          const isNew = reading.time !== readings[0].time
+          patch(id, { chain, readings: isNew ? withReading(reading, readings) : readings })
+        })
+        const detail = `composite #${published[0].chain.group} · ${members.length} values`
+        log(event(first, 'Composite published to Testnet', detail, 'ok'))
+      } catch (e) {
+        const chainError = messageOf(e, 'Publication failed.')
+        for (const member of members) patch(member.id, { chainError })
+        log(event(first, 'Publication failed', chainError, 'warn'))
+      }
+    },
+    [log, patch],
   )
+  /** A composite oracle goes on-chain as a whole. Afterwards each member updates alone. */
+  function publish(f: Feed) {
+    const members = data.feeds.filter((member) => f.group && member.group?.id === f.group.id)
+    const whole = members.length > 1 && members.every((member) => !member.chain)
+    return exclusive(f.id, () => (whole ? sendGroupToTestnet(members) : sendToTestnet(f)))
+  }
 
   const refresh = useCallback(
     (f: Feed, live = false) =>
@@ -87,12 +111,11 @@ export function useWorkspace() {
         // The first live reading replaces the sample instead of being compared with it.
         const replace = live && old.sample
         try {
-          const r = await read(
-            f,
-            !live && old.sample,
-            replace ? undefined : old.value,
-            replace ? undefined : f.baseline,
-          )
+          const r = await read(f, !live && old.sample, {
+            previous: replace ? undefined : old.value,
+            baseline: replace ? undefined : f.baseline,
+            maxChange: f.maxChange,
+          })
           const change: Partial<FeedState> = {
             error: undefined,
             baseline: replace ? r.value : f.baseline,

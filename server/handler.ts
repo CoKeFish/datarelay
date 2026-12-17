@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import type { Author } from './author'
 import { keys, type Key } from '../src/sources'
-import { inspect, readOrigin } from './read'
+import { examine, inspect, readOrigin } from './read'
 import { createService, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
@@ -42,8 +42,8 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
     if (asking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
     asking = true
     try {
-      const { candidates } = await inspect(url)
-      return { index: (await author(request, candidates)) ?? null }
+      const { shown, context } = await examine(url)
+      return { suggestion: (await author(request, shown.candidates, context)) ?? null }
     } finally {
       asking = false
     }
@@ -80,8 +80,13 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
       return { body: { address, agent: Boolean(author) } }
     }
     if (method === 'POST' && path === 'publish') {
-      if (!/^[1-9]\d{0,9}$/.test(param('id'))) throw new HttpError(400, 'Invalid oracle number.')
-      return { body: await (await requireService()).publishNow(BigInt(param('id'))) }
+      const number = param('group') || param('id')
+      if (!/^[1-9]\d{0,9}$/.test(number)) throw new HttpError(400, 'Invalid oracle number.')
+      const service = await requireService()
+      const target = BigInt(number)
+      return {
+        body: await (param('group') ? service.publishGroupNow(target) : service.publishNow(target)),
+      }
     }
     if (method === 'POST' && path === 'tick') return { body: await (await requireService()).tick() }
     throw new HttpError(404, 'Not found.')

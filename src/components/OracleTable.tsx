@@ -20,6 +20,7 @@ function Row({ feed, busy, now, open }: RowProps) {
           <small>
             {host(feed)}
             {!reading.sample && <em>{feed.chain ? 'Testnet' : 'Web'}</em>}
+            {feed.group && <em>{feed.group.name}</em>}
           </small>
         </span>
       </span>

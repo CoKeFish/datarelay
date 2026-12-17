@@ -72,6 +72,8 @@ export type Registry = {
   install_feeds: Call<bigint[]>
   feed_count: Call<bigint>
   get_feed: Call<ChainFeed>
+  create_group: Call<bigint>
+  get_group: Call<{ owner: string; name: string; feeds: bigint[] }>
   get_latest: Call<Observation | undefined>
   get_for_day: Call<Observation | undefined>
   publish: Call<void>
@@ -128,7 +130,12 @@ export async function buildRule(
   }
 }
 /** The next reading of a feed, ready to publish. */
-export function nextReading(id: bigint, feed: ChainFeed, origin: Origin, reading: Reading) {
+export function nextReading(
+  id: bigint,
+  feed: Pick<ChainFeed, 'seq' | 'version'>,
+  origin: Origin,
+  reading: Reading,
+) {
   return {
     ...toObservation(reading, definition(origin).decimals),
     feed_id: id,

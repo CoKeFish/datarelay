@@ -19,7 +19,7 @@ import {
   type Signer,
 } from './chain'
 import { canPublish, formatUnits, onChain, tokenUnits, type ChainState, type Feed } from './engine'
-import { dayNumber, limitsFor, maxAgeSeconds } from './rule'
+import { dayNumber, limitsFor, maxAgeSeconds, symbolOf } from './rule'
 import type { Reading } from './sources'
 declare const __PARSER_SHA__: string
 
@@ -47,8 +47,8 @@ async function serviceAddress(): Promise<string | undefined> {
   return body?.address ?? undefined
 }
 type ServicePublication = { reading: Reading; version: number; seq: string; tx: string }
-async function publishByService(id: string): Promise<ServicePublication> {
-  const response = await fetch('/api/publish?id=' + id, {
+async function publishByService<T = ServicePublication>(target: string): Promise<T> {
+  const response = await fetch('/api/publish?' + target, {
     method: 'POST',
     signal: AbortSignal.timeout(60000),
   })
@@ -57,6 +57,10 @@ async function publishByService(id: string): Promise<ServicePublication> {
   return body
 }
 
+function ruleFor(feed: Feed, publisher: string) {
+  const limits = limitsFor(feed, feed.baseline, feed.maxChange)
+  return buildRule(feed, publisher, __PARSER_SHA__, limits, maxAgeSeconds(feed.interval))
+}
 async function register(
   feed: Feed,
   registry: Registry,
@@ -64,9 +68,7 @@ async function register(
 ): Promise<Pick<ChainState, 'id' | 'ruleHash' | 'publisher'>> {
   // Without a service, this page publishes what it reads while it stays open.
   const publisher = (await serviceAddress()) ?? owner
-  const limits = limitsFor(feed, feed.baseline)
-  const maxAge = maxAgeSeconds(feed.interval)
-  const rule = await buildRule(feed, publisher, __PARSER_SHA__, limits, maxAge)
+  const rule = await ruleFor(feed, publisher)
   const { result } = await send(registry.register_feed({ owner, rule }))
   return { id: String(result), ruleHash: toHex(rule.rule_hash), publisher }
 }
@@ -90,7 +92,7 @@ export async function publishFeed(
   if (!known) saved({ ...base, version: 1, seq: '0', observedAt: 0, tx: '' })
 
   if (publisher !== owner) {
-    const { reading, ...published } = await publishByService(id)
+    const { reading, ...published } = await publishByService('id=' + id)
     return { chain: { ...base, ...published, observedAt: reading.time }, reading }
   }
   const reading = feed.readings[0]
@@ -103,6 +105,59 @@ export async function publishFeed(
     chain: { ...base, version, seq: String(next.seq), observedAt: reading.time, tx },
     reading,
   }
+}
+
+export type Published = { id: string; chain: ChainState; reading: Reading }
+/**
+ * Create a composite oracle: one transaction registers its members and the group that
+ * reads them together, and a second one publishes all their readings. `saved` runs as
+ * soon as the group exists, so a failed publication can be retried member by member.
+ */
+export async function publishGroup(
+  members: Feed[],
+  signer: Signer,
+  saved: (id: string, chain: ChainState) => void = () => {},
+): Promise<Published[]> {
+  if (!members.every(canPublish)) throw Error('Fetch a live reading of every member first.')
+  const registry = await connect<Registry>(registryId, signer)
+  const owner = signer.publicKey
+  const publisher = (await serviceAddress()) ?? owner
+  const rules = await Promise.all(members.map((feed) => ruleFor(feed, publisher)))
+  const name = symbolOf(members[0].group?.name ?? '', 'composite')
+  const { result: groupId } = await send(registry.create_group({ owner, name, rules }))
+  const { result: group } = await registry.get_group({ id: groupId })
+  const chains = members.map((_, i): ChainState => ({
+    registry: registryId,
+    owner,
+    publisher,
+    group: String(groupId),
+    id: String(group.feeds[i]),
+    ruleHash: toHex(rules[i].rule_hash),
+    version: 1,
+    seq: '0',
+    observedAt: 0,
+    tx: '',
+  }))
+  members.forEach((feed, i) => saved(feed.id, chains[i]))
+
+  if (publisher !== owner) {
+    const published = await publishByService<ServicePublication[]>('group=' + groupId)
+    return members.map(({ id }, i) => {
+      const { reading, ...rest } = published[i]
+      return { id, reading, chain: { ...chains[i], ...rest, observedAt: reading.time } }
+    })
+  }
+  const fresh = { seq: 0n, version: 1 }
+  const readings = members.map((feed, i) =>
+    nextReading(group.feeds[i], fresh, feed, feed.readings[0]),
+  )
+  await ledgerReaches(Math.max(...readings.map((r) => Number(r.observed_at))))
+  const { hash: tx } = await send(registry.publish_batch({ publisher: owner, readings }))
+  return members.map(({ id, readings: [reading] }, i) => ({
+    id,
+    reading,
+    chain: { ...chains[i], seq: '1', tx, observedAt: reading.time },
+  }))
 }
 
 /** The contract identifies orders by number. Derive a stable one from the visible text. */
