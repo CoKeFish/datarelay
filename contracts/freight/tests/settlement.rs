@@ -535,3 +535,126 @@ fn shared_rejections_keep_their_contract_codes() {
     assert_eq!(OracleError::OutOfRange as u32, OutOfRange as u32);
     assert_eq!(OracleError::ExcessiveChange as u32, ExcessiveChange as u32);
 }
+
+#[test]
+fn an_order_uses_the_rate_of_its_service_day() {
+    let d = Demo::new();
+    let r = d.registry();
+    d.publish();
+    // The source announces the following week while the first one is still running.
+    let next_week = Reading {
+        seq: 2,
+        value: 6300,
+        observed_at: NOW,
+        start_day: 21007,
+        end_day: 21013,
+        ..d.reading.clone()
+    };
+    r.publish(&d.publisher, &next_week);
+    assert_eq!(r.get_latest(&1), Some(next_week.clone()));
+    assert_eq!(r.get_for_day(&1, &21006), Some(d.reading.clone()));
+    assert_eq!(r.get_for_day(&1, &21007), Some(next_week));
+    assert_eq!(r.get_for_day(&1, &21014), None);
+
+    let c = d.consumer();
+    let later = Order {
+        id: 43,
+        service_day: 21007,
+        seq: 2,
+        ..d.order.clone()
+    };
+    d.reject(
+        &Order {
+            seq: 1,
+            ..later.clone()
+        },
+        PaymentError::ReadingChanged,
+    );
+    assert_eq!(c.settle(&d.order), 623 * UNIT);
+    assert_eq!(c.settle(&later), 630 * UNIT);
+}
+
+#[test]
+fn a_correction_replaces_the_rate_of_its_period() {
+    let d = Demo::new();
+    let r = d.registry();
+    d.publish();
+    let fixed = Reading {
+        seq: 2,
+        value: 6200,
+        observed_at: NOW,
+        ..d.reading.clone()
+    };
+    r.publish(&d.publisher, &fixed);
+    d.reject(&d.order, PaymentError::ReadingChanged);
+    assert_eq!(r.get_for_day(&1, &21002), Some(fixed));
+    let order = Order {
+        seq: 2,
+        ..d.order.clone()
+    };
+    assert_eq!(d.consumer().settle(&order), 620 * UNIT);
+}
+
+#[test]
+fn earlier_rates_need_a_live_feed_and_the_same_rule() {
+    let d = Demo::new();
+    let r = d.registry();
+    d.publish();
+    d.env.ledger().set_timestamp(NOW + 591);
+    assert_eq!(r.get_for_day(&1, &21002), None);
+    d.env.ledger().set_timestamp(NOW);
+    assert!(r.get_for_day(&1, &21002).is_some());
+    r.update_feed(&1, &1, &d.rule);
+    let next = Reading {
+        version: 2,
+        seq: 2,
+        observed_at: NOW,
+        start_day: 21007,
+        end_day: 21013,
+        ..d.reading.clone()
+    };
+    r.publish(&d.publisher, &next);
+    assert_eq!(r.get_for_day(&1, &21002), None);
+}
+
+#[test]
+fn only_the_most_recent_periods_stay_payable() {
+    let d = Demo::new();
+    let r = d.registry();
+    for week in 0..13u32 {
+        r.publish(
+            &d.publisher,
+            &Reading {
+                seq: u64::from(week) + 1,
+                observed_at: NOW - 100 + u64::from(week),
+                start_day: 21000 + week * 7,
+                end_day: 21006 + week * 7,
+                ..d.reading.clone()
+            },
+        );
+    }
+    assert_eq!(r.get_for_day(&1, &21000), None);
+    assert_eq!(r.get_for_day(&1, &21007).unwrap().seq, 2);
+    assert_eq!(r.get_for_day(&1, &21084).unwrap().seq, 13);
+}
+
+#[test]
+fn writes_keep_contracts_and_data_alive_for_weeks() {
+    use datarelay_registry::Key;
+    use soroban_sdk::testutils::storage::{Instance, Persistent};
+    const DAY: u32 = 17_280;
+    let d = Demo::new();
+    d.publish();
+    d.consumer().settle(&d.order);
+    for contract in [&d.registry, &d.consumer] {
+        let left = d
+            .env
+            .as_contract(contract, || d.env.storage().instance().get_ttl());
+        assert!(left >= 15 * DAY);
+    }
+    d.env.as_contract(&d.registry, || {
+        for key in [Key::Feed(1), Key::Record(1, 1), Key::Periods(1)] {
+            assert!(d.env.storage().persistent().get_ttl(&key) >= 15 * DAY);
+        }
+    });
+}

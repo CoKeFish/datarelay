@@ -48,7 +48,7 @@ pub extern "C" fn quote(
     service_day: u32,
     start_day: u32,
     end_day: u32,
-    observed_at: u64,
+    checked_at: u64,
     now: u64,
     max_age: u64,
     flags: u32,
@@ -61,7 +61,7 @@ pub extern "C" fn quote(
     };
     let rate = Rate {
         value: value.into(),
-        observed_at,
+        checked_at,
         start_day,
         end_day,
     };

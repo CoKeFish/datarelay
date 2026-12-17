@@ -15,6 +15,8 @@ The workspace produces two WASM files. The interface crate contains shared Rust 
 | `publish_batch(publisher, readings)` | One signer can submit one to eight observations atomically. Each feed verifies its publisher. |
 | `get_feed(id)`, `get_rule(id, version)` | Retrieve current metadata or an archived rule. |
 | `get_latest(id)` | Returns the eligible observation or None while unavailable, stale or paused. An unknown ID raises error 1. |
+| `get_for_day(id, day)` | Returns the newest reading whose service period includes the day, among the last 12 periods of the active rule. None while `get_latest` is None. |
+| `feed_count()` | Number of feeds, which is also the newest ID. |
 | `get_history(id, seq)` | Retrieves an observation for audit even if ineligible for settlement. |
 | `pause_feed(id, caller)`, `resume_feed(id)` | The owner or publisher can pause. Only the owner can resume. A fresh publication is required. |
 | `set_emergency(stopped)`, `emergency()` | The deployment administrator controls OpenZeppelin's global pause. Reads of history remain possible. |
@@ -26,13 +28,13 @@ The source URL and rule hash identify the owner-approved extraction rule. The pu
 The constructor fixes the registry and token addresses. `settings()` returns both. The payer authorizes the entire order passed to `settle(order)`. The read-only `quote(order)` applies the same checks. The consumer verifies the rule hash, version, sequence, category, percentage scale, service period, reading age, order expiry and spending cap. No private key is held by either contract.
 
 - Service days are inclusive UTC day numbers since 1970-01-01. A generic reading with dates 0/0 cannot settle freight.
-- Observation timestamps and order expirations are Unix seconds. The earlier of the order and feed freshness limits applies.
+- Observation timestamps and order expirations are Unix seconds. The earlier of the order and feed freshness limits applies to the last check of the source. The rate itself is the one published for the service day, which can be older.
 - The categories are `container` and `ltl`. Unit `percent` with two decimals represents 62.30% as 6,230. The surcharge is the checked product of the base and rate divided by 10,000, rounded down in token base units. The consumer rejects overflow and zero transfers.
 - The receipt key combines payer and order ID. Read `receipt(payer, id)` for the authorized order, evidence digest, amount and settlement time. A second settlement raises error 101 even if other fields change. An unsuccessful token transfer rolls back the receipt.
 
 ## Operations and limits
 
-The registry counter, emergency controls and consumer settings use instance storage. Per-feed state, rules, readings and receipts use persistent storage. Archived entries may require restoration. There is no background service extending TTL. History grows per publication. Limit publication frequency and plan storage funding before any sustained deployment.
+The registry counter, emergency controls and consumer settings use instance storage. Per-feed state, rules, readings and receipts use persistent storage. Every write [renews](interface/src/ttl.rs) the contract and the entries it touches for 30 days. Renewing the code of the registry costs about 30 test XLM and falls on whoever signs the first write after 15 days. Entries that nobody writes for 30 days are archived and require restoration. History grows per publication. Limit publication frequency and plan storage funding before any sustained deployment.
 
 The [managed installer](../scripts/oracle.mjs) reuses dedicated OS-backed signing identities. The [payment test](../scripts/testnet.mjs) uses a disposable payer. Its standalone demo mode also creates temporary owner and publisher keys. Both paths use the native XLM Stellar Asset Contract. Issued assets would require appropriate trustlines. RPC history can expire and Testnet can reset.
 
