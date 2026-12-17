@@ -9,6 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 soroban-sdk = { workspace = true }
+datarelay-core = { workspace = true }
 datarelay-interface = { workspace = true }
 stellar-access = "=0.8.0"
 stellar-contract-utils = "=0.8.0"

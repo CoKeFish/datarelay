@@ -1,3 +1,4 @@
+use datarelay_core::Rejection;
 use datarelay_freight::{Error as PaymentError, FreightConsumer, FreightConsumerClient, Order};
 use datarelay_interface::{Reading, Rule};
 use datarelay_registry::{Error as OracleError, OracleRegistry, OracleRegistryClient};
@@ -513,4 +514,24 @@ fn admin_change_requires_an_offer_and_an_authorized_successor() {
     assert_eq!(r.admin(), successor);
     assert_eq!(r.get_feed(&1).owner, d.owner);
     assert!(r.try_accept_admin().is_err());
+}
+
+#[test]
+fn shared_rejections_keep_their_contract_codes() {
+    use Rejection::*;
+    for reason in [
+        AlreadyPaid,
+        InvalidOrder,
+        WrongCategory,
+        Unavailable,
+        Stale,
+        OutsidePeriod,
+        InvalidRate,
+        OverCap,
+        Overflow,
+    ] {
+        assert_eq!(PaymentError::from(reason) as u32, reason as u32);
+    }
+    assert_eq!(OracleError::OutOfRange as u32, OutOfRange as u32);
+    assert_eq!(OracleError::ExcessiveChange as u32, ExcessiveChange as u32);
 }

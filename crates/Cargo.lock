@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "datarelay-browser"
+version = "0.1.0"
+dependencies = [
+ "datarelay-core",
+]
+
+[[package]]
 name = "datarelay-core"
 version = "0.1.0"

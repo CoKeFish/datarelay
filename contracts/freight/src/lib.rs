@@ -1,5 +1,6 @@
 #![no_std]
 
+use datarelay_core::{surcharge, Rate, Rejection, Terms};
 use datarelay_interface::{Reading, RegistryClient};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error,
@@ -81,60 +82,78 @@ pub enum Error {
     Overflow = 113,
 }
 
-fn calculate(e: &Env, settings: &Settings, order: &Order) -> (i128, Reading) {
+impl From<Rejection> for Error {
+    fn from(reason: Rejection) -> Self {
+        match reason {
+            Rejection::AlreadyPaid => Error::AlreadyPaid,
+            Rejection::InvalidOrder => Error::InvalidOrder,
+            Rejection::WrongCategory => Error::WrongCategory,
+            Rejection::Unavailable => Error::Unavailable,
+            Rejection::Stale => Error::Stale,
+            Rejection::OutsidePeriod => Error::OutsidePeriod,
+            Rejection::OverCap => Error::OverCap,
+            Rejection::Overflow => Error::Overflow,
+            // The registry never stores these. Treat them as an unusable rate.
+            Rejection::InvalidRate | Rejection::OutOfRange | Rejection::ExcessiveChange => {
+                Error::InvalidRate
+            }
+        }
+    }
+}
+
+fn is_freight(category: &Symbol) -> bool {
+    *category == symbol_short!("container") || *category == symbol_short!("ltl")
+}
+
+/// Confirm that the order still describes the feed it was signed for, then apply
+/// the shared rate rule. Storage and identity checks stay here.
+fn calculate(e: &Env, settings: &Settings, order: &Order) -> Result<(i128, Reading), Error> {
     let now = e.ledger().timestamp();
-    if e.storage()
-        .persistent()
-        .has(&Key::Paid(order.payer.clone(), order.id))
-    {
-        panic_with_error!(e, Error::AlreadyPaid)
+    let paid = Key::Paid(order.payer.clone(), order.id);
+    if e.storage().persistent().has(&paid) {
+        return Err(Error::AlreadyPaid);
     }
-    if order.base <= 0 || order.cap <= 0 || order.payer == order.recipient || order.max_age == 0 {
-        panic_with_error!(e, Error::InvalidOrder)
+    if order.payer == order.recipient {
+        return Err(Error::InvalidOrder);
     }
+    let mut terms = Terms {
+        base: order.base,
+        cap: order.cap,
+        service_day: order.service_day,
+        max_age: order.max_age,
+    };
+    terms.check()?;
     if now > order.expires_at {
-        panic_with_error!(e, Error::Expired)
+        return Err(Error::Expired);
     }
     let registry = RegistryClient::new(e, &settings.registry);
     let feed = registry.get_feed(&order.feed_id);
     if feed.version != order.version || feed.rule.rule_hash != order.rule_hash {
-        panic_with_error!(e, Error::RuleChanged)
+        return Err(Error::RuleChanged);
     }
-    if (order.category != symbol_short!("container") && order.category != symbol_short!("ltl"))
-        || feed.rule.category != order.category
-    {
-        panic_with_error!(e, Error::WrongCategory)
+    if !is_freight(&order.category) || feed.rule.category != order.category {
+        return Err(Error::WrongCategory);
     }
     if feed.rule.unit != symbol_short!("percent") || feed.rule.decimals != 2 {
-        panic_with_error!(e, Error::WrongUnit)
+        return Err(Error::WrongUnit);
     }
-    let r = registry
+    let reading = registry
         .get_latest(&order.feed_id)
-        .unwrap_or_else(|| panic_with_error!(e, Error::Unavailable));
-    if r.feed_id != order.feed_id || r.version != order.version || r.seq != order.seq {
-        panic_with_error!(e, Error::ReadingChanged)
+        .ok_or(Error::Unavailable)?;
+    if reading.feed_id != order.feed_id
+        || reading.version != order.version
+        || reading.seq != order.seq
+    {
+        return Err(Error::ReadingChanged);
     }
-    if r.observed_at > now || now - r.observed_at > order.max_age.min(feed.rule.max_age) {
-        panic_with_error!(e, Error::Stale)
-    }
-    if r.start_day == 0 || order.service_day < r.start_day || order.service_day > r.end_day {
-        panic_with_error!(e, Error::OutsidePeriod)
-    }
-    if !(0..=10000).contains(&r.value) {
-        panic_with_error!(e, Error::InvalidRate)
-    }
-    let amount = order
-        .base
-        .checked_mul(r.value)
-        .unwrap_or_else(|| panic_with_error!(e, Error::Overflow))
-        / 10000;
-    if amount == 0 {
-        panic_with_error!(e, Error::InvalidRate)
-    }
-    if amount > order.cap {
-        panic_with_error!(e, Error::OverCap)
-    }
-    (amount, r)
+    terms.max_age = order.max_age.min(feed.rule.max_age);
+    let rate = Rate {
+        value: reading.value,
+        observed_at: reading.observed_at,
+        start_day: reading.start_day,
+        end_day: reading.end_day,
+    };
+    Ok((surcharge(&rate, &terms, now)?, reading))
 }
 
 #[contractimpl]
@@ -150,20 +169,23 @@ impl FreightConsumer {
     }
 
     pub fn quote(e: Env, order: Order) -> i128 {
-        calculate(&e, &Self::settings(e.clone()), &order).0
+        calculate(&e, &Self::settings(e.clone()), &order)
+            .unwrap_or_else(|reason| panic_with_error!(&e, reason))
+            .0
     }
 
     /// Authorize the full order. A failed token transfer rolls back the receipt.
     pub fn settle(e: Env, order: Order) -> i128 {
         order.payer.require_auth();
         let config = Self::settings(e.clone());
-        let (amount, r) = calculate(&e, &config, &order);
+        let (amount, reading) =
+            calculate(&e, &config, &order).unwrap_or_else(|reason| panic_with_error!(&e, reason));
         e.storage().persistent().set(
             &Key::Paid(order.payer.clone(), order.id),
             &Receipt {
                 order: order.clone(),
                 amount,
-                evidence: r.evidence,
+                evidence: reading.evidence,
                 settled_at: e.ledger().timestamp(),
             },
         );

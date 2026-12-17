@@ -1,5 +1,6 @@
 #![no_std]
 
+use datarelay_core::{check_reading, Limits, Rejection};
 use datarelay_interface::{Feed, Reading, Rule};
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address,
@@ -148,20 +149,27 @@ fn accept(e: &Env, publisher: &Address, r: &Reading) {
     if r.evidence == BytesN::from_array(e, &[0; 32]) {
         panic_with_error!(e, Error::MissingEvidence)
     }
-    if r.value < feed.rule.min || r.value > feed.rule.max {
-        panic_with_error!(e, Error::OutOfRange)
-    }
+    let mut baseline = None;
     if feed.seq > 0 {
-        let previous = OracleRegistry::get_history(e.clone(), r.feed_id, feed.seq).unwrap();
+        let previous = OracleRegistry::get_history(e.clone(), r.feed_id, feed.seq)
+            .unwrap_or_else(|| panic_with_error!(e, Error::InvalidState));
         if r.observed_at <= previous.observed_at {
             panic_with_error!(e, Error::InvalidTime)
         }
         // A new scale or category starts a new baseline. Pausing alone never does.
-        if previous.version == feed.version
-            && r.value.abs_diff(previous.value) > feed.rule.max_delta as u128
-        {
-            panic_with_error!(e, Error::ExcessiveChange)
+        if previous.version == feed.version {
+            baseline = Some(previous.value)
         }
+    }
+    let limits = Limits {
+        min: feed.rule.min,
+        max: feed.rule.max,
+        max_delta: feed.rule.max_delta,
+    };
+    match check_reading(r.value, baseline, &limits) {
+        Ok(()) => {}
+        Err(Rejection::ExcessiveChange) => panic_with_error!(e, Error::ExcessiveChange),
+        Err(_) => panic_with_error!(e, Error::OutOfRange),
     }
     feed.seq = r.seq;
     feed.ready = true;

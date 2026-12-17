@@ -518,9 +518,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4583a4551df46e2792f82ceeac45e850d2e2d5debba0b91f102385cda5b11f06"
 
 [[package]]
+name = "datarelay-core"
+version = "0.1.0"
+
+[[package]]
 name = "datarelay-freight"
 version = "0.1.0"
 dependencies = [
+ "datarelay-core",
  "datarelay-interface",
  "datarelay-registry",
  "soroban-sdk",
@@ -537,6 +542,7 @@ dependencies = [
 name = "datarelay-registry"
 version = "0.1.0"
 dependencies = [
+ "datarelay-core",
  "datarelay-interface",
  "soroban-sdk",
  "stellar-access",
