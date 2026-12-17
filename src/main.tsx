@@ -66,7 +66,7 @@ import {
   type Candidate,
   type Snapshot,
 } from './api'
-import { Brand, Chart, RelayArt } from './Relay'
+import { Brand, Chart } from './Relay'
 import {
   readApi,
   validate,
@@ -85,9 +85,12 @@ import {
   type Feed,
   type Log,
 } from './engine'
+import { Globe } from './Globe'
+import { Landing } from './Landing'
 import './style.css'
+import './brand.css'
 
-type Page = 'Oracles' | 'Activity' | 'Playground'
+type Page = 'Overview' | 'Oracles' | 'Activity' | 'Playground'
 type Modal = 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | null
 const links = [
   ['Oracles', Layers3],
@@ -1018,11 +1021,34 @@ function Docs() {
   )
 }
 
+const routes: Record<Page, string> = {
+  Overview: '#overview',
+  Oracles: '#oracles',
+  Activity: '#activity',
+  Playground: '#playground',
+}
+function currentPage(): Page {
+  return (Object.keys(routes) as Page[]).find((key) => location.hash === routes[key]) ?? 'Overview'
+}
+
 function App() {
   const [data, update] = useState<Data>(restore),
-    [page, go] = useState<Page>('Oracles')
-  const [modal, show] = useState<Modal>(null),
-    [id, select] = useState(''),
+    [page, setPage] = useState<Page>(currentPage),
+    [modal, show] = useState<Modal>(null)
+  function go(next: Page) {
+    if (location.hash !== routes[next]) history.pushState(null, '', routes[next])
+    setPage(next)
+    window.scrollTo(0, 0)
+  }
+  useEffect(() => {
+    const navigate = () => {
+      show(null)
+      setPage(currentPage())
+    }
+    window.addEventListener('popstate', navigate)
+    return () => window.removeEventListener('popstate', navigate)
+  }, [])
+  const [id, select] = useState(''),
     [url, setUrl] = useState('')
   const [query, search] = useState(''),
     [filter, setFilter] = useState('All'),
@@ -1166,234 +1192,246 @@ function App() {
 
   return (
     <>
-      <header>
-        <div className="wrap bar">
-          <div className="logo">
-            <Brand size={34} />
-            DataRelay
-          </div>
-          <nav>
-            {links.map(([label, Icon]) => (
-              <button
-                key={label}
-                aria-current={page === label ? 'page' : undefined}
-                onClick={() => go(label)}
-              >
-                <Icon />
-                {label}
+      {page === 'Overview' ? (
+        <Landing
+          launch={() => go('Oracles')}
+          demo={() => go('Playground')}
+          create={start}
+          docs={() => show('docs')}
+          proof={() => show('proof')}
+        />
+      ) : (
+        <>
+          <header>
+            <div className="wrap bar">
+              <button className="logo" aria-label="DataRelay home" onClick={() => go('Overview')}>
+                <Brand size={34} />
+                DataRelay
               </button>
-            ))}
-          </nav>
-          <div className="right">
-            <button className="flat" onClick={() => show('docs')}>
-              <BookOpen />
-              Docs
-            </button>
-            <span className="environment">
-              <i />
-              {offline ? 'Offline' : 'Local sandbox'}
-            </span>
-            <span className="avatar" title="Equipo Dinamita">
-              ED
-            </span>
-          </div>
-        </div>
-      </header>
-      <main className="wrap">
-        {temporary && (
-          <div className="notice error">
-            Browser storage is unavailable. Changes may be lost on reload.
-          </div>
-        )}
-        {page === 'Oracles' ? (
-          <>
-            <section className="hero">
-              <RelayArt />
-              <div className="hero-text">
-                <h1>
-                  Turn web data into oracles<span>.</span>
-                </h1>
-                <p>Bring web pages and public APIs to Stellar without writing code.</p>
-                <form
-                  className="url"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    start(url)
-                  }}
-                >
-                  <Link2 size={21} />
-                  <input
-                    aria-label="Source URL"
-                    placeholder="Paste a URL..."
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                  />
-                  <button className="primary">
-                    <Plus size={18} />
-                    Create oracle
-                  </button>
-                </form>
-                <div className="examples">
-                  <span>Try a source</span>
-                  <button onClick={() => start(ODFL)}>
-                    Freight rates
-                    <ArrowUpRight />
-                  </button>
-                  <button onClick={() => start(EIA)}>
-                    Fuel prices
-                    <ArrowUpRight />
-                  </button>
-                  <button onClick={() => start(apiExample)}>
-                    JSON API
-                    <ArrowUpRight />
-                  </button>
-                </div>
-              </div>
-            </section>
-            <div className="toolbar">
-              <h2>
-                My oracles <span className="count">{data.feeds.length}</span>
-              </h2>
-              <div className="tools">
-                <div className="input-wrap">
-                  <Search />
-                  <input
-                    type="search"
-                    placeholder="Search oracles..."
-                    aria-label="Search oracles"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                  />
-                </div>
-                <div className="filter">
-                  <SlidersHorizontal />
-                  {filter === 'All' ? 'Filter' : filter}
-                  <ChevronDown size={14} />
-                  <select
-                    aria-label="Filter by status"
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
+              <nav>
+                {links.map(([label, Icon]) => (
+                  <button
+                    key={label}
+                    aria-current={page === label ? 'page' : undefined}
+                    onClick={() => go(label)}
                   >
-                    {['All', 'Active', 'Paused', 'Blocked'].map((s) => (
-                      <option key={s} value={s}>
-                        {s === 'All' ? 'All statuses' : s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <Icon />
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className="right">
+                <button className="flat" onClick={() => show('docs')}>
+                  <BookOpen />
+                  Docs
+                </button>
+                <span className="environment">
+                  <i />
+                  {offline ? 'Offline' : 'Local sandbox'}
+                </span>
+                <span className="avatar" title="Equipo Dinamita">
+                  ED
+                </span>
               </div>
             </div>
-            <div className="table">
-              <div className="row headings">
-                <span>Oracle</span>
-                <span>Status</span>
-                <span>Latest value</span>
-                <span>Trend</span>
-                <span>Frequency</span>
-                <span>Updated</span>
-                <span />
+          </header>
+          <main className="wrap">
+            {temporary && (
+              <div className="notice error">
+                Browser storage is unavailable. Changes may be lost on reload.
               </div>
-              {list.map((f) => (
-                <button key={f.id} className="row" onClick={() => details(f)}>
-                  <span className="identity">
-                    <Mark k={f.key} />
-                    <span>
-                      <strong>{f.name}</strong>
-                      <small>
-                        {f.api ? meta(f).org : hostname(f.key)}
-                        {!f.readings[0].sample && <em>{f.api ? 'API' : 'Web'}</em>}
-                      </small>
-                    </span>
-                  </span>
-                  <span>
-                    <Status feed={f} />
-                  </span>
-                  <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
-                  <span>
-                    {f.points.length > 1 ? (
-                      <Chart points={f.points} color={f.paused ? '#8692a0' : meta(f).color} />
-                    ) : (
-                      <small>First reading</small>
-                    )}
-                  </span>
-                  <span>
-                    <Clock3 size={15} />
-                    Every {intervalName(f.interval)}
-                  </span>
-                  <span title={stamp(f.readings[0].time)}>
-                    {busy.includes(f.id) ? 'Checking…' : relative(f.readings[0].time)}
-                  </span>
-                  <ChevronRight size={17} />
-                </button>
-              ))}
-              {!list.length && (
-                <div className="empty">
-                  <Layers3 />
-                  {data.feeds.length
-                    ? 'No oracles match your search.'
-                    : 'Create your first oracle above.'}
-                  {!!data.feeds.length && (
-                    <button
-                      onClick={() => {
-                        setFilter('All')
-                        search('')
+            )}
+            {page === 'Oracles' ? (
+              <>
+                <section className="hero">
+                  <Globe compact />
+                  <div className="hero-text">
+                    <h1>
+                      Turn web data into oracles<span>.</span>
+                    </h1>
+                    <p>Bring web pages and public APIs to Stellar without writing code.</p>
+                    <form
+                      className="url"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        start(url)
                       }}
                     >
-                      Clear filters
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            <footer>
-              <Info />
-              Initial values and trends are examples.{' '}
-              <button className="flat" onClick={() => show('docs')}>
-                How it works <ArrowUpRight />
-              </button>
-              <button className="flat proof-btn" onClick={() => show('proof')}>
-                <ShieldCheck />
-                Testnet proof
-              </button>
-            </footer>
-          </>
-        ) : page === 'Activity' ? (
-          <>
-            <h1>Activity</h1>
-            <p>Recent checks, changes and payment simulations in this browser.</p>
-            <div className="table">
-              {data.logs.map((log, i) => (
-                <div className={'log ' + log.kind} key={i}>
-                  {log.kind === 'ok' ? (
-                    <CheckCircle2 />
-                  ) : log.kind === 'warn' ? (
-                    <TriangleAlert />
-                  ) : (
-                    <Activity />
-                  )}
-                  <div>
-                    <strong>{log.title}</strong>
-                    <small>{log.detail}</small>
+                      <Link2 size={21} />
+                      <input
+                        aria-label="Source URL"
+                        placeholder="Paste a URL..."
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                      />
+                      <button className="primary">
+                        <Plus size={18} />
+                        Create oracle
+                      </button>
+                    </form>
+                    <div className="examples">
+                      <span>Try a source</span>
+                      <button onClick={() => start(ODFL)}>
+                        Freight rates
+                        <ArrowUpRight />
+                      </button>
+                      <button onClick={() => start(EIA)}>
+                        Fuel prices
+                        <ArrowUpRight />
+                      </button>
+                      <button onClick={() => start(apiExample)}>
+                        JSON API
+                        <ArrowUpRight />
+                      </button>
+                    </div>
                   </div>
-                  <time>{stamp(log.time)}</time>
+                </section>
+                <div className="toolbar">
+                  <h2>
+                    My oracles <span className="count">{data.feeds.length}</span>
+                  </h2>
+                  <div className="tools">
+                    <div className="input-wrap">
+                      <Search />
+                      <input
+                        type="search"
+                        placeholder="Search oracles..."
+                        aria-label="Search oracles"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </div>
+                    <div className="filter">
+                      <SlidersHorizontal />
+                      {filter === 'All' ? 'Filter' : filter}
+                      <ChevronDown size={14} />
+                      <select
+                        aria-label="Filter by status"
+                        value={filter}
+                        onChange={(e) => setFilter(e.target.value)}
+                      >
+                        {['All', 'Active', 'Paused', 'Blocked'].map((s) => (
+                          <option key={s} value={s}>
+                            {s === 'All' ? 'All statuses' : s}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            <h1>Playground</h1>
-            <p>Test how a freight payment responds to a published fuel surcharge.</p>
-            <Playground
-              data={data}
-              id={id}
-              record={record}
-              openCreate={() => start(ODFL)}
-              viewProof={() => show('proof')}
-            />
-          </>
-        )}
-      </main>
+                <div className="table">
+                  <div className="row headings">
+                    <span>Oracle</span>
+                    <span>Status</span>
+                    <span>Latest value</span>
+                    <span>Trend</span>
+                    <span>Frequency</span>
+                    <span>Updated</span>
+                    <span />
+                  </div>
+                  {list.map((f) => (
+                    <button key={f.id} className="row" onClick={() => details(f)}>
+                      <span className="identity">
+                        <Mark k={f.key} />
+                        <span>
+                          <strong>{f.name}</strong>
+                          <small>
+                            {f.api ? meta(f).org : hostname(f.key)}
+                            {!f.readings[0].sample && <em>{f.api ? 'API' : 'Web'}</em>}
+                          </small>
+                        </span>
+                      </span>
+                      <span>
+                        <Status feed={f} />
+                      </span>
+                      <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
+                      <span>
+                        {f.points.length > 1 ? (
+                          <Chart points={f.points} color={f.paused ? '#8692a0' : meta(f).color} />
+                        ) : (
+                          <small>First reading</small>
+                        )}
+                      </span>
+                      <span>
+                        <Clock3 size={15} />
+                        Every {intervalName(f.interval)}
+                      </span>
+                      <span title={stamp(f.readings[0].time)}>
+                        {busy.includes(f.id) ? 'Checking…' : relative(f.readings[0].time)}
+                      </span>
+                      <ChevronRight size={17} />
+                    </button>
+                  ))}
+                  {!list.length && (
+                    <div className="empty">
+                      <Layers3 />
+                      {data.feeds.length
+                        ? 'No oracles match your search.'
+                        : 'Create your first oracle above.'}
+                      {!!data.feeds.length && (
+                        <button
+                          onClick={() => {
+                            setFilter('All')
+                            search('')
+                          }}
+                        >
+                          Clear filters
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <footer>
+                  <Info />
+                  Initial values and trends are examples.{' '}
+                  <button className="flat" onClick={() => show('docs')}>
+                    How it works <ArrowUpRight />
+                  </button>
+                  <button className="flat proof-btn" onClick={() => show('proof')}>
+                    <ShieldCheck />
+                    Testnet proof
+                  </button>
+                </footer>
+              </>
+            ) : page === 'Activity' ? (
+              <>
+                <h1>Activity</h1>
+                <p>Recent checks, changes and payment simulations in this browser.</p>
+                <div className="table">
+                  {data.logs.map((log, i) => (
+                    <div className={'log ' + log.kind} key={i}>
+                      {log.kind === 'ok' ? (
+                        <CheckCircle2 />
+                      ) : log.kind === 'warn' ? (
+                        <TriangleAlert />
+                      ) : (
+                        <Activity />
+                      )}
+                      <div>
+                        <strong>{log.title}</strong>
+                        <small>{log.detail}</small>
+                      </div>
+                      <time>{stamp(log.time)}</time>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <h1>Playground</h1>
+                <p>Test how a freight payment responds to a published fuel surcharge.</p>
+                <Playground
+                  data={data}
+                  id={id}
+                  record={record}
+                  openCreate={() => start(ODFL)}
+                  viewProof={() => show('proof')}
+                />
+              </>
+            )}
+          </main>
+        </>
+      )}
       {toast && (
         <div className="toast" role="status">
           {toast}

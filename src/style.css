@@ -4,9 +4,10 @@
   font-weight: 100 900;
 }
 @font-face {
-  font-family: Manrope;
-  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2');
-  font-weight: 200 800;
+  font-family: Geist;
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2');
+  font-weight: 100 900;
+  font-display: swap;
 }
 @font-face {
   font-family: Plex;
@@ -15,12 +16,12 @@
 }
 :root {
   color-scheme: dark;
-  --mint: #67f1c5;
-  --dim: #98a4b2;
-  --line: #253038;
-  --bg: #0a0f13;
-  --panel: #10161b;
-  --bright: #f3f7fb;
+  --accent: #bba4ff;
+  --dim: #9d9db8;
+  --line: #2a2a3e;
+  --bg: #070710;
+  --panel: #12121e;
+  --bright: #f4f4ff;
   font:
     14px Inter,
     sans-serif;
@@ -92,8 +93,8 @@ footer,
 button,
 .filter {
   justify-content: center;
-  border: 1px solid #303b45;
-  background: #141b21;
+  border: 1px solid #35354b;
+  background: #171725;
   font-weight: 550;
   height: 39px;
   padding: 0 15px;
@@ -102,8 +103,8 @@ button,
 }
 button:hover,
 .filter:hover {
-  border-color: #4e626e;
-  background: #1d2930;
+  border-color: #575778;
+  background: #222236;
 }
 button:disabled {
   opacity: 0.5;
@@ -114,7 +115,7 @@ a:focus-visible,
 select:focus-visible,
 .filter:focus-within,
 summary:focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .lucide {
@@ -124,13 +125,13 @@ summary:focus-visible {
   flex-shrink: 0;
 }
 button.primary {
-  background: var(--mint);
-  color: #06251e;
+  background: var(--accent);
+  color: #1b0e39;
   font-weight: 680;
   border-color: transparent;
 }
 .primary:hover {
-  background: #90ffda;
+  background: #d6c7ff;
 }
 .primary svg {
   stroke-width: 2.3;
@@ -142,20 +143,20 @@ nav button,
   background: none;
   border: 0;
   padding: 0;
-  color: #b1bbc6;
+  color: #b5b5cb;
 }
 button.flat:hover,
 .examples button:hover,
 nav button:hover {
-  color: var(--mint);
+  color: var(--accent);
 }
 h1,
 h2,
 h3,
 .logo {
-  font-family: Manrope, sans-serif;
-  letter-spacing: -0.04em;
-  font-weight: 750;
+  font-family: Geist, sans-serif;
+  letter-spacing: -0.032em;
+  font-weight: 635;
 }
 h1 {
   font-size: clamp(30px, 2.68vw, 39px);
@@ -170,7 +171,7 @@ h3 {
   letter-spacing: -0.02em;
 }
 p {
-  color: #acb7bf;
+  color: #b1b1c5;
   line-height: 1.55;
 }
 strong {
@@ -185,8 +186,8 @@ small {
   margin: auto;
 }
 header {
-  border-bottom: 1px solid #222c32;
-  background: #0c1115;
+  border-bottom: 1px solid #262637;
+  background: #0e0e19;
 }
 .bar {
   height: 74px;
@@ -203,7 +204,7 @@ header {
 h3 svg,
 .docs svg,
 .ok svg {
-  color: var(--mint);
+  color: var(--accent);
 }
 .logo:after {
   content: '';
@@ -223,7 +224,7 @@ nav button {
   font-weight: 540;
 }
 nav [aria-current] {
-  color: var(--mint);
+  color: var(--accent);
 }
 nav [aria-current]:after {
   content: '';
@@ -231,7 +232,7 @@ nav [aria-current]:after {
   bottom: -1px;
   height: 2px;
   width: 100%;
-  background: var(--mint);
+  background: var(--accent);
 }
 .right {
   margin-left: auto;
@@ -242,10 +243,10 @@ nav [aria-current]:after {
 .tag,
 .count {
   font-size: 12px;
-  border: 1px solid #2a343a;
-  color: #b9c2c9;
+  border: 1px solid #2e2e3f;
+  color: #bdbdce;
   border-radius: 20px;
-  background: #151c21;
+  background: #181825;
   padding: 6px 11px;
   font-weight: 540;
 }
@@ -282,11 +283,11 @@ main.wrap {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid #28443f;
+  border: 1px solid #38365b;
   border-radius: 18px;
   background:
-    radial-gradient(ellipse 59% 160% at 82% 47%, #0b332e 0%, transparent 75%),
-    linear-gradient(110deg, #121d21, #0e191d 64%, #0c1b1f);
+    radial-gradient(ellipse 59% 160% at 82% 47%, #282261 0%, transparent 75%),
+    linear-gradient(110deg, #14132a, #121128 64%, #0d0c23);
 }
 .hero-text {
   padding: 34px 38px 32px;
@@ -307,27 +308,19 @@ main.wrap {
   z-index: -1;
   mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
 }
-.pulse-trace {
-  animation: pulse 7s linear infinite;
-}
-@keyframes pulse {
-  to {
-    stroke-dashoffset: -780;
-  }
-}
 .url {
   margin: 25px 0 17px;
-  border: 1px solid #35464b;
-  background: #0b1216;
+  border: 1px solid #3d3d54;
+  background: #0e0e1a;
   border-radius: 12px;
   padding: 6px 6px 6px 17px;
   gap: 12px;
-  box-shadow: 0 5px 16px #020c0f36;
+  box-shadow: 0 5px 16px #06061436;
 }
 .url > svg {
   width: 20px;
   height: 20px;
-  color: #99a7b0;
+  color: #9f9fb7;
 }
 .url button {
   height: 42px;
@@ -342,8 +335,8 @@ select,
   width: 100%;
   height: 43px;
   border-radius: 8px;
-  border: 1px solid #2c3941;
-  background: #0c1217;
+  border: 1px solid #323248;
+  background: #0e0e1a;
   min-width: 0;
   padding: 0 12px;
   outline: none;
@@ -351,10 +344,10 @@ select,
 input:focus,
 .url:focus-within,
 .input-wrap:focus-within {
-  border-color: #4ebf9b;
+  border-color: var(--accent);
 }
 input::placeholder {
-  color: #87939f;
+  color: #8c8ca5;
 }
 .input-wrap {
   display: flex;
@@ -384,7 +377,7 @@ input::placeholder {
 }
 .examples button {
   height: auto;
-  color: #c1cdd2;
+  color: #c6c6d8;
   gap: 4px;
   font-size: 12px;
   font-weight: 520;
@@ -393,7 +386,7 @@ input::placeholder {
 footer svg.lucide {
   width: 14px;
   height: 14px;
-  color: #8d9da8;
+  color: #9494b0;
 }
 .toolbar,
 .between,
@@ -405,7 +398,7 @@ footer svg.lucide {
 }
 .count {
   padding: 2px 8px;
-  color: #c5cdd3;
+  color: #c8c8d7;
   font:
     500 13px Plex,
     monospace;
@@ -424,7 +417,7 @@ footer svg.lucide {
   position: relative;
   height: 38px;
   background: var(--panel);
-  color: #cbd4dc;
+  color: #cfcfe1;
   font-weight: 500;
   padding: 0 13px;
 }
@@ -463,9 +456,9 @@ footer svg.lucide {
 }
 .deploy-command {
   display: block;
-  background: #0a1217;
+  background: #0d0d1b;
   padding: 10px 12px;
-  color: var(--mint);
+  color: var(--accent);
   font:
     500 12px/1.55 Plex,
     monospace;
@@ -479,7 +472,7 @@ footer svg.lucide {
 footer .proof-btn.flat {
   margin-left: auto;
   gap: 5px;
-  color: var(--mint);
+  color: var(--accent);
 }
 footer .proof-btn svg {
   color: inherit;
@@ -508,7 +501,7 @@ footer .proof-btn svg {
 }
 .chain-links a:hover,
 .chain-links svg {
-  color: var(--mint);
+  color: var(--accent);
 }
 @media (max-width: 480px) {
   .chain-links a {
@@ -522,7 +515,7 @@ footer .proof-btn svg {
 .source-mode {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: #0b1115;
+  background: #0d0d18;
   gap: 4px;
   border-radius: 10px;
   padding: 4px;
@@ -531,21 +524,21 @@ footer .proof-btn svg {
 .source-mode button {
   background: none;
   border: 1px solid transparent;
-  color: #a6b6c2;
+  color: #adadca;
   height: 35px;
   font-size: 13px;
 }
 .source-mode [aria-pressed='true'] {
-  background: #14342e;
-  border-color: #225346;
-  color: var(--mint);
+  background: #30264d;
+  border-color: #544481;
+  color: var(--accent);
 }
 .api-caption {
   margin-top: 6px;
 }
 .api-caption button.flat,
 .switch-api.flat {
-  color: var(--mint);
+  color: var(--accent);
   font-size: 12px;
   height: 30px;
   gap: 4px;
@@ -563,7 +556,7 @@ footer .proof-btn svg {
   max-height: 214px;
   overflow: auto;
   margin-top: 6px;
-  background: #0c1318;
+  background: #0f0f1c;
 }
 .field-pick .check-label {
   margin: 0;
@@ -575,11 +568,11 @@ footer .proof-btn svg {
   border-top: 1px solid var(--line);
 }
 .field-pick .check-label:hover {
-  background: #18242a;
+  background: #1d1d30;
 }
 .field-pick .check-label:has(:checked) {
-  background: #122722;
-  color: #ceede2;
+  background: #221d39;
+  color: #e4dcff;
 }
 .field-pick .check-label input {
   flex-shrink: 0;
@@ -593,7 +586,7 @@ footer .proof-btn svg {
 }
 .field-pick strong {
   margin-left: auto;
-  color: var(--mint);
+  color: var(--accent);
 }
 .field-pick p {
   padding: 12px;
@@ -612,7 +605,7 @@ footer .proof-btn svg {
   white-space: normal;
 }
 .source-mark.api {
-  background: #17313b;
+  background: #232348;
   color: #88ddff;
 }
 .json-value {
@@ -666,18 +659,18 @@ footer .proof-btn svg {
   font-size: 13px;
   font-weight: 440;
   border: 0;
-  border-top: 1px solid #212b31;
-  color: #b6c1cb;
+  border-top: 1px solid #252536;
+  color: #bbbbd1;
 }
 .row:hover {
-  background: #161f25;
-  border-color: #28343a;
+  background: #1a1a2a;
+  border-color: #2d2d40;
 }
 .row:focus-visible {
   outline-offset: -3px;
 }
 .row > svg {
-  color: #7b8b97;
+  color: #82829f;
 }
 .row > span:nth-child(5) {
   display: flex;
@@ -686,13 +679,13 @@ footer .proof-btn svg {
 }
 .row > span:nth-child(5) svg {
   width: 15px;
-  color: #81909c;
+  color: #8888a4;
 }
 .row.headings {
   height: 44px;
   border: 0;
-  color: #93a1ad;
-  background: #141c22;
+  color: #9999b4;
+  background: #171726;
   font-size: 11px;
   letter-spacing: 0.075em;
   text-transform: uppercase;
@@ -714,14 +707,14 @@ footer .proof-btn svg {
 }
 .identity strong {
   font-size: 14px;
-  color: #edf3f7;
+  color: #efeffa;
   letter-spacing: -0.01em;
 }
 .identity small {
   margin-top: 5px;
 }
 .identity em {
-  color: var(--mint);
+  color: var(--accent);
   font-size: 10px;
   font-style: normal;
   margin-left: 6px;
@@ -732,8 +725,8 @@ footer .proof-btn svg {
   border: 1px solid #ffffff12;
 }
 .xlm {
-  background: #f2f5f6;
-  color: #131719;
+  background: #f3f3fe;
+  color: #14141f;
 }
 .container,
 .ltl {
@@ -768,11 +761,11 @@ footer .proof-btn svg {
 .Active,
 .teal {
   color: #60e1ad;
-  background: #103128;
+  background: #18312c;
 }
 .Paused {
-  color: #b4bfc9;
-  background: #242c34;
+  color: #b9b9cf;
+  background: #272738;
 }
 .Blocked,
 .danger {
@@ -807,7 +800,7 @@ footer .proof-btn svg {
   overflow: visible;
 }
 footer {
-  color: #8896a2;
+  color: #8e8ea9;
   font-size: 12px;
   margin-top: 17px;
   flex-wrap: wrap;
@@ -826,14 +819,14 @@ dialog {
   max-height: 93dvh;
   padding: 0;
   border-radius: 19px;
-  border: 1px solid #314048;
+  border: 1px solid #383850;
   color: inherit;
-  background: #11191e;
+  background: #141422;
   box-shadow: 0 25px 80px #0008;
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: #02070bc7;
+  background: #04040fc7;
   backdrop-filter: blur(5px);
 }
 .dialog-body {
@@ -855,7 +848,7 @@ dialog::backdrop {
   flex-shrink: 0;
 }
 .icon-btn:hover {
-  background: #293239;
+  background: #2d2d3e;
   color: #fff;
 }
 .red,
@@ -866,24 +859,24 @@ dialog::backdrop {
   background: #5f2b25;
 }
 .steps {
-  color: #84949e;
+  color: #8b8ba6;
   font-size: 13px;
   margin-bottom: 22px;
 }
 .steps b {
   height: 1px;
-  background: #364449;
+  background: #3c3c50;
   flex: 1;
 }
 .current,
 .source-link {
-  color: var(--mint);
+  color: var(--accent);
 }
 label,
 .small-title,
 .evidence strong {
   font-size: 13px;
-  color: #c7d0d6;
+  color: #cbcbdb;
   font-weight: 570;
 }
 label {
@@ -923,9 +916,9 @@ fieldset .small-title {
   transform: scale(0.86);
 }
 .options button.picked {
-  border-color: #4cceae;
-  background: #16332e;
-  color: var(--mint);
+  border-color: #a785ff;
+  background: #282041;
+  color: var(--accent);
 }
 .check-label {
   cursor: pointer;
@@ -933,7 +926,7 @@ fieldset .small-title {
 .check-label input {
   width: 16px;
   height: 16px;
-  accent-color: var(--mint);
+  accent-color: var(--accent);
   margin: 0;
 }
 .hint {
@@ -961,7 +954,7 @@ fieldset .small-title {
 .evidence,
 .notice {
   margin: 17px 0 0;
-  background: #0c1318;
+  background: #0f0f1c;
   padding: 17px;
   border: 1px solid var(--line);
   border-radius: 11px;
@@ -972,7 +965,7 @@ fieldset .small-title {
   margin-top: 6px;
 }
 .large {
-  color: var(--mint);
+  color: var(--accent);
 }
 .passed,
 .tag {
@@ -996,7 +989,7 @@ fieldset .small-title {
   display: block;
   overflow-wrap: anywhere;
   margin-top: 10px;
-  color: #d0d9df;
+  color: #d4d4e4;
 }
 .evidence p,
 details {
@@ -1040,10 +1033,10 @@ details {
   bottom: 28px;
   left: 50%;
   transform: translateX(-50%);
-  background: #1b302d;
+  background: #27203f;
   padding: 12px 22px;
   border-radius: 12px;
-  color: var(--mint);
+  color: var(--accent);
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -1072,7 +1065,7 @@ main > p {
   gap: 13px;
 }
 .panel .examples button {
-  color: var(--mint);
+  color: var(--accent);
   height: 26px;
 }
 .panel h3 svg {
@@ -1460,7 +1453,7 @@ main > p {
 }
 .local-id code {
   font: 500 12px Plex;
-  color: #d2e6e1;
+  color: #e7e3ff;
   user-select: all;
 }
 .local-id button.flat {

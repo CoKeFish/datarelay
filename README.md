@@ -32,7 +32,9 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## Try it in 2 minutes
 
-1. [Start the app locally](#run-it-locally) and open **Freight rates**. Keep **Container · ODFL 705** selected.
+The home page shows example readings. Drag the globe to rotate it or pause it with the motion control. **How it works** walks through the recorded freight example. **Try demo** opens the local payment simulator. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
+
+1. [Start the app locally](#run-it-locally) and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
 2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
 3. Select **Preview reading**, **Approve & create**, then **Test in Playground**.
 4. Try **Wrong category** and **Expired rate**. Press **Simulate payment** for each to log the rejection in **Activity**.
@@ -42,7 +44,7 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ### Try a JSON API
 
-Select **JSON API → Inspect API**. The [exchange rate example](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP) preselects `$.rates.EUR` and `$.rates.GBP`. Review the values, edit their names or units and select **Create 2 oracles**. Each has its own history and status. Concurrent refreshes of the same endpoint share a request.
+Select **Launch app → JSON API → Inspect API**. The [exchange rate example](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP) preselects `$.rates.EUR` and `$.rates.GBP`. Review the values, edit their names or units and select **Create 2 oracles**. Each has its own history and status. Concurrent refreshes of the same endpoint share a request.
 
 - Custom APIs require a public HTTPS GET endpoint serving JSON with browser access (CORS). Requests go directly from the browser. Credentials and redirects are disabled. Never paste secret URLs. Approved URLs are stored locally.
 - The picker lists up to 100 numeric fields, including decimal strings, within 12 levels of nesting and a 1 MB response. Select up to eight at once. Values must be within ±9 billion and have at most six decimal places.
@@ -111,6 +113,7 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Render the globe locally with a 3D projection on Canvas. | Keeps the demo self-contained and usable offline. | Remote tiles or a required WebGL context. |
 | 2026-12-17 | Reuse compiled WASM, deterministic per-project addresses and owner-scoped feed names. | A retry recovers the same contracts and history without storing private keys in the application. | Redeploying for every reading or adding a factory contract. |
 | 2026-12-17 | Share one registry across feeds and keep the consumer independent. | A payer pins a specific version, sequence, rule hash and spending cap. | One deployment per feed and a price-only schema. |
 | 2026-12-17 | Pin Soroban SDK 28.0.0 for the two contracts. | The published OpenZeppelin 0.8.0 crates depend on SDK 28. Both binaries ran on protocol 30. | Mixing SDK 30 host types with SDK 28 dependencies. |
@@ -190,6 +193,8 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 **Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. The freight readings expire for consumption after one hour, and weather readings after 30 minutes. Their history is still available subject to Testnet resets and storage restoration.
 
 ## Prior work and credits
+
+See the [brand guide](BRAND.md) for the symbol, type and motion system. The globe renders [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land geometry bundled with [world-atlas](https://github.com/topojson/world-atlas) and decoded with [topojson-client](https://github.com/topojson/topojson-client).
 
 The registry and freight logic are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). [Reflector](https://github.com/reflector-network/reflector-contract) and [Stellar examples](https://github.com/stellar/soroban-examples) informed the design. The registry exposes a custom data interface. A SEP-40 adapter is a possible future addition.
 

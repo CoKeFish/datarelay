@@ -22,18 +22,21 @@
     "testnet:verify": "node --use-system-ca scripts/verify-testnet.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/inter": "^5.3.2",
-    "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "lucide-react": "^0.577.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "17.5.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
     "cheerio": "^1.1.2",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
