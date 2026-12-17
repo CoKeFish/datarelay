@@ -46,7 +46,7 @@ The registry can serve other applications. The freight contract is one independe
 | Reviewed source | Browser and configured publishing service | Once registered with the service, the service reads the source independently and can keep publishing after the browser closes. Without a service publisher the browser handles updates. |
 | Custom public HTML or JSON | DataRelay server | The server reads the chosen location on the page. The publishing service can keep managed oracles updated after the browser closes. |
 
-- Presets use [reviewed extraction rules](server/extract.ts). The [page reader](server/page.ts) can locate numbers in public HTML or JSON responses. It cannot log in or render JavaScript. An optional agent suggests fields on configured servers.
+- Presets use [reviewed extraction rules](server/extract.ts). The [page reader](server/page.ts) can locate numbers in public HTML or JSON responses, through [a browser](server/browser.ts) when scripts draw the page. It cannot log in, and it does not pass as a person on sites that refuse automated readers. An optional agent suggests fields on configured servers.
 - The [service schedule](.github/workflows/update-oracles.yml) requests checks twice an hour. Execution can be late. A requested interval is not a delivery guarantee.
 - A failed refresh retains the previous reading and exposes the error. The contract also checks authorization, limits and freshness. A designated publisher attests to the observation. An evidence hash identifies the retained text but cannot establish that the source was accurate.
 - Browser state includes local history and a disposable Testnet account. Never use real funds or paste API credentials. Published source metadata is public.

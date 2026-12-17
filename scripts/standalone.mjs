@@ -4,5 +4,7 @@ import { bundle } from './bundle.mjs'
 
 rmSync('build', { recursive: true, force: true })
 await bundle('server/standalone.ts', 'build/server.cjs')
+// The browser comes from its own package, installed where it runs.
+await bundle('server/browser.ts', 'build/browser.cjs', { external: ['playwright-core'] })
 cpSync('dist/index.html', 'build/index.html')
 console.log('Packed build')

@@ -1,0 +1,3 @@
+# The only file an image needs. Nothing else, such as keys in data/, reaches a build.
+*
+!build/browser.cjs

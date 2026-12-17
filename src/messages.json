@@ -713,5 +713,54 @@
   "The address answered with status {code}.": [
     "La URL respondió con el código {code}.",
     "A URL respondeu com o código {code}."
+  ],
+  "No numbers found, even in a browser. The page may ask for a login.": [
+    "No se encontraron cifras, ni siquiera con un navegador. La página podría pedir que inicies sesión.",
+    "Nenhum número encontrado, nem com um navegador. A página pode exigir login."
+  ],
+  "Opened in a browser, because this page draws its numbers with scripts. Every refresh opens it the same way.": [
+    "Se abrió en un navegador porque esta página dibuja sus cifras con scripts. Cada actualización la abre igual.",
+    "Aberta em um navegador, porque esta página desenha seus números com scripts. Cada atualização a abre da mesma forma."
+  ],
+  "Data this page loads": ["Datos que carga esta página", "Dados que esta página carrega"],
+  "{n} numbers": ["{n} cifras", "{n} números"],
+  "A table that shows a few rows at a time gets all of them from one of these addresses. Reading the address gives every row, and needs no browser afterwards.": [
+    "Una tabla que muestra pocas filas a la vez las recibe todas de una de estas direcciones. Leer la dirección da todas las filas y después no necesita navegador.",
+    "Uma tabela que mostra poucas linhas por vez recebe todas de um destes endereços. Ler o endereço traz todas as linhas e depois não precisa de navegador."
+  ],
+  "Open this page in a browser": [
+    "Abrir esta página en un navegador",
+    "Abrir esta página em um navegador"
+  ],
+  "The page, with the number that was read framed": [
+    "La página, con la cifra leída enmarcada",
+    "A página, com o número lido destacado"
+  ],
+  "The page as DataRelay opened it just now, with the number framed. Select it to enlarge.": [
+    "La página como DataRelay la abrió ahora, con la cifra enmarcada. Selecciónala para ampliarla.",
+    "A página como o DataRelay a abriu agora, com o número destacado. Selecione para ampliar."
+  ],
+  "The page as DataRelay opened it just now. The number could not be framed.": [
+    "La página como DataRelay la abrió ahora. No se pudo enmarcar la cifra.",
+    "A página como o DataRelay a abriu agora. Não foi possível destacar o número."
+  ],
+  "Opening the page…": ["Abriendo la página…", "Abrindo a página…"],
+  "Show where it is on the page": [
+    "Mostrar dónde está en la página",
+    "Mostrar onde está na página"
+  ],
+  "Could not open the page.": ["No se pudo abrir la página.", "Não foi possível abrir a página."],
+  "The browser is busy. Try again shortly.": [
+    "El navegador está ocupado. Vuelve a intentarlo en un momento.",
+    "O navegador está ocupado. Tente novamente em instantes."
+  ],
+  "The page took too long.": ["La página tardó demasiado.", "A página demorou demais."],
+  "This server has no browser.": [
+    "Este servidor no tiene navegador.",
+    "Este servidor não tem navegador."
+  ],
+  "This page needs a browser, and this server has none.": [
+    "Esta página necesita un navegador y este servidor no tiene.",
+    "Esta página precisa de um navegador, e este servidor não tem."
   ]
 }

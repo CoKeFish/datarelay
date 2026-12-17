@@ -1,6 +1,6 @@
 name: Update oracles
-# A backup clock for the publishing service, which needs a call every 5 minutes to honor
-# the shortest interval. It needs no secrets: the service holds its own key,
+# A second clock for the publishing service. Its server already checks every 5 minutes
+# by itself, and two calls at once share one round. It needs no secrets: the service holds its own key,
 # decides which oracles are due and reads the sources itself.
 on:
   schedule:

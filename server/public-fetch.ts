@@ -45,6 +45,13 @@ function publicLookup(hostname: string, options: { all?: boolean }, done: Resolv
   })
 }
 const agent = new Agent({ connect: { lookup: publicLookup as unknown as LookupFunction } })
+/** The address to connect to, refused when the name has any private address. */
+export const publicAddressOf = (hostname: string) =>
+  new Promise<string>((resolve, reject) =>
+    publicLookup(hostname, {}, (error, address) =>
+      error ? reject(error) : resolve(address as string),
+    ),
+  )
 
 export type Page = { body: string; contentType: string; time: number }
 

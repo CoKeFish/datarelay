@@ -17,6 +17,7 @@ export class Refusal extends Error {
  * finds the next value after the page changes.
  */
 export type Locator =
+  // Each step is a key. In a list it is a position, or a row step such as "?symbol=XLM".
   | { kind: 'json'; path: string[] }
   // A cell: the table by its caption, the row by its first cell and the column by position.
   | { kind: 'table'; table: string; tableNth: number; row: string; rowNth: number; column: number }
@@ -30,7 +31,8 @@ export type Reader = {
   /** 100 when the page gives cents and people expect units. */
   divide: number
 }
-export type Recipe = { url: string; locator: Locator } & Reader
+/** `via` is set when the page draws its numbers with scripts, so a browser must open it. */
+export type Recipe = { url: string; locator: Locator; via?: 'browser' } & Reader
 export type WebField = Recipe & { unit: string }
 /** Where a number sits in the page: its own text and the words just before it. */
 export type Spot = { before: string; text: string }
@@ -44,11 +46,17 @@ export type Candidate = {
   unit: string
   spot?: Spot
 }
+/** An address that a page asked for its data, and how many numbers it holds. */
+export type PageData = { url: string; numbers: number }
 export type Inspection = {
   title: string
   decimal: Reader['decimal']
   total: number
   candidates: Candidate[]
+  /** Set when a browser opened the page. The recipe then says so too. */
+  via?: 'browser'
+  /** What the page loaded while it opened. Only a browser sees it. */
+  data?: PageData[]
 }
 /** What an agent adds to the number it chooses. The owner reviews all of it. */
 export type Suggestion = { index: number; divide: number; unit: string; name: string }
@@ -94,11 +102,20 @@ export function divided(value: number, divide: number) {
   return millionths % divide === 0 ? millionths / divide / 1_000_000 : undefined
 }
 
-export const pathText = (path: string[]) =>
-  path.reduce(
-    (out, k) => out + (/^[a-zA-Z_$][\w$]*$/.test(k) ? '.' + k : '[' + JSON.stringify(k) + ']'),
-    '$',
-  )
+/**
+ * A step that finds the row of a list by one of its own values, so the row is found again
+ * after the list changes order or length.
+ */
+export const rowStep = (key: string, value: string) => `?${key}=${value}`
+export function parseRowStep(step: string) {
+  const found = /^\?([^=]+)=(.*)$/s.exec(step)
+  return found ? { key: found[1], value: found[2] } : undefined
+}
+function stepText(step: string) {
+  if (/^[a-zA-Z_$][\w$]*$/.test(step)) return '.' + step
+  return '[' + (parseRowStep(step) ? step.slice(1) : JSON.stringify(step)) + ']'
+}
+export const pathText = (path: string[]) => path.reduce((out, step) => out + stepText(step), '$')
 /** A short name for a locator, for people. */
 export function locatorText(locator: Locator) {
   if (locator.kind === 'json') return pathText(locator.path)
@@ -147,8 +164,9 @@ function parseLocator(params: URLSearchParams): Locator | null {
  * The source of a rule: the address, with the rest of the recipe in its fragment. It is
  * stored on-chain, so anyone can see what is read and repeat the reading.
  */
-export function encodeSource({ url, locator, decimal, divide }: Recipe) {
+export function encodeSource({ url, locator, decimal, divide, via }: Recipe) {
   const reader = new URLSearchParams({ decimal, divide: String(divide) })
+  if (via) reader.set('via', via)
   const source = `${publicUrl(url)}#${locatorKey(locator)}&${reader}`
   if (source.length > maxSource)
     throw new Refusal('This address and field are too long to store. Try a shorter address.')
@@ -163,8 +181,11 @@ export function decodeSource(source: string): Recipe | null {
   const divide = Number(params.get('divide'))
   if (!locator || !scales.includes(divide)) return null
   if (decimal !== '.' && decimal !== ',') return null
+  const via = params.get('via')
+  if (via !== null && via !== 'browser') return null
   try {
     const recipe: Recipe = { url: source.slice(0, mark), locator, decimal, divide }
+    if (via) recipe.via = via
     return encodeSource(recipe) === source ? recipe : null
   } catch {
     return null

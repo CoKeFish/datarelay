@@ -543,6 +543,46 @@ footer .proof-btn svg {
   display: flex;
   gap: 8px;
 }
+.data-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.data-list button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  height: auto;
+  padding: 10px 13px;
+}
+.data-list code {
+  font:
+    500 12px Plex,
+    monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.data-list small {
+  color: var(--dim);
+  white-space: nowrap;
+}
+.shot {
+  margin: 12px 0 0;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.shot figcaption {
+  font-size: 12px;
+  color: var(--dim);
+  margin-top: 7px;
+}
 .find-row input {
   flex: 1;
   min-width: 0;

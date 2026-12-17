@@ -12,3 +12,5 @@ build/
 .vercel/
 .DS_Store
 Thumbs.db
+deploy/chromium-seccomp.json
+data/

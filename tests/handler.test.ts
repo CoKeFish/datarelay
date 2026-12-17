@@ -3,6 +3,8 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
 import { createHandler } from '../server/handler'
+import type { Browse } from '../server/render'
+import { encodeSource } from '../src/recipe'
 
 const server = createServer(createHandler('parser'))
 let base = ''
@@ -37,4 +39,45 @@ test('publishing needs a POST and a feed number', async () => {
   assert.equal(await status('publish?id=1'), 404)
   for (const id of ['', '0', '-1', '1e3', 'x'])
     assert.equal(await status('publish?id=' + id, 'POST'), 400)
+})
+test('without a browser the server says so', async () => {
+  assert.equal((await (await fetch(base + 'service')).json()).browser, false)
+  assert.equal(await status('inspect?url=https%3A%2F%2Fexample.org%2F&browser=1'), 503)
+  assert.equal(await status('picture?url=https%3A%2F%2Fexample.org%2F&text=5'), 503)
+})
+test('a page drawn by scripts is listed, read and pictured through the browser', async () => {
+  const asked: Parameters<Browse>[] = []
+  const browse: Browse = async (...call) => {
+    asked.push(call)
+    const html = '<html lang="es"><table><tr><td>Leche</td><td>$ 4.350</td></tr></table></html>'
+    const data = [{ url: 'https://example.org/api/prices', numbers: 12 }]
+    return { html, data, marked: true, shot: 'AAAA' }
+  }
+  const drawn = createServer(createHandler('parser', undefined, undefined, browse))
+  await new Promise<void>((ready) => drawn.listen(0, '127.0.0.1', ready))
+  const api = `http://127.0.0.1:${(drawn.address() as AddressInfo).port}/api/`
+  const get = async (path: string) => (await fetch(api + path)).json()
+  try {
+    const address = 'https://example.org/prices'
+    const page = encodeURIComponent(address)
+    const found = await get(`inspect?url=${page}&browser=1`)
+    assert.equal(found.via, 'browser')
+    assert.deepEqual(found.data, [{ url: 'https://example.org/api/prices', numbers: 12 }])
+    assert.equal(found.candidates[0].value, 4350)
+    const { locator } = found.candidates[0]
+    const source = encodeSource({ url: address, locator, decimal: ',', divide: 1, via: 'browser' })
+    assert.equal((await get('read?source=' + encodeURIComponent(source))).value, 4350)
+    const picture = await get(
+      `picture?url=${page}&before=Leche&text=${encodeURIComponent('$ 4.350')}`,
+    )
+    assert.deepEqual(picture, { image: 'data:image/jpeg;base64,AAAA', marked: true })
+    assert.deepEqual(asked.at(-1), [
+      address,
+      { mark: { before: 'Leche', text: '$ 4.350' }, shot: true },
+    ])
+    assert.equal((await fetch(api + `picture?url=${page}`)).status, 400)
+    assert.equal((await get('service')).browser, true)
+  } finally {
+    drawn.close()
+  }
 })

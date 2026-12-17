@@ -1,0 +1,61 @@
+# DataRelay on a machine of your own: the site with its API, and the browser it uses for
+# pages that draw their numbers with scripts.
+#
+#   npm run server:build
+#   mkdir -p data && sudo chown 1000:1000 data
+#   curl -fsSLo deploy/chromium-seccomp.json https://raw.githubusercontent.com/microsoft/playwright/main/utils/docker/seccomp_profile.json
+#   docker compose -f deploy/compose.yml up -d --build
+#
+# The site answers on http://127.0.0.1:8080. Put your own HTTPS proxy in front of it.
+name: datarelay
+services:
+  app:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /app
+    command: node server.cjs
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      DATARELAY_BROWSER: http://browser:8090
+    volumes:
+      - ../build:/app:ro
+      # Holds the key that the service creates for itself. Testnet only.
+      - ../data:/data
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [inside]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # It loads pages that nobody reviewed, so it gets no key, no volume and no way to the
+  # internet except the gate inside it (server/gate.ts).
+  browser:
+    build:
+      context: ..
+      dockerfile: deploy/browser.Dockerfile
+    restart: unless-stopped
+    init: true
+    networks: [inside]
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+      - /home/pwuser:size=64m,uid=1001,gid=1001
+    cap_drop: [ALL]
+    # Chromium keeps its own sandbox. It needs user namespaces, which the profile allows,
+    # and the chroot call, which Docker only lets through when this capability is listed.
+    # The process is not root, so it never holds the capability itself.
+    cap_add: [SYS_CHROOT]
+    security_opt: ["no-new-privileges:true", "seccomp=./chromium-seccomp.json"]
+    mem_limit: 900m
+    pids_limit: 400
+
+networks:
+  inside: {}

@@ -1,6 +1,6 @@
 import { t, label as translate, numberText } from '../i18n'
 import { useState } from 'react'
-import { ArrowRight, RefreshCw, Sparkles } from 'lucide-react'
+import { AppWindow, ArrowRight, RefreshCw, Sparkles } from 'lucide-react'
 import type { Inspection } from '../recipe'
 import { keys, sources, type Key } from '../sources'
 import { Mark } from './ui'
@@ -101,6 +101,63 @@ export function FoundNumbers({
         {total > candidates.length &&
           ' ' + t('Showing the first {n} of {total}.', { n: candidates.length, total })}
       </p>
+    </>
+  )
+}
+
+function shortAddress(address: string) {
+  const { hostname, pathname, search } = new URL(address)
+  const path = pathname.length > 44 ? '…' + pathname.slice(-43) : pathname
+  return hostname + path + (search ? '?…' : '')
+}
+/** What only a browser can show: the page as its scripts draw it, and the data it loads. */
+export function PageSources({
+  found,
+  canBrowse,
+  browse,
+  use,
+}: {
+  found: Inspection
+  canBrowse: boolean
+  browse: () => void
+  use: (address: string) => void
+}) {
+  const data = found.data ?? []
+  const isData = found.candidates[0]?.locator.kind === 'json'
+  return (
+    <>
+      {found.via && (
+        <p className="hint" role="status">
+          {t(
+            'Opened in a browser, because this page draws its numbers with scripts. Every refresh opens it the same way.',
+          )}
+        </p>
+      )}
+      {data.length > 0 && (
+        <>
+          <div className="small-title">{t('Data this page loads')}</div>
+          <div className="data-list">
+            {data.map(({ url, numbers }) => (
+              <button type="button" key={url} title={url} onClick={() => use(url)}>
+                <code>{shortAddress(url)}</code>
+                <small>{t('{n} numbers', { n: numbers })}</small>
+                <ArrowRight />
+              </button>
+            ))}
+          </div>
+          <p className="hint">
+            {t(
+              'A table that shows a few rows at a time gets all of them from one of these addresses. Reading the address gives every row, and needs no browser afterwards.',
+            )}
+          </p>
+        </>
+      )}
+      {canBrowse && !found.via && !isData && (
+        <button type="button" className="flat switch-api" onClick={browse}>
+          <AppWindow />
+          {t('Open this page in a browser')}
+        </button>
+      )}
     </>
   )
 }

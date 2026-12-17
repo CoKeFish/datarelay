@@ -79,3 +79,12 @@ test('a link to the page highlights the number after the words before it', () =>
   assert.equal(link, page + '#:~:text=as%20follows%3A-,62.3')
   assert.equal(spotUrl(page, { before: '', text: '-2,4' }), page + '#:~:text=%2D2%2C4')
 })
+test('a recipe says when a browser must open the page, and old sources stay as they were', () => {
+  const recipe = { url: page, locator: locators[2], decimal: '.', divide: 1 } as const
+  const plain = encodeSource(recipe)
+  const browsed = encodeSource({ ...recipe, via: 'browser' })
+  assert.equal(browsed, plain + '&via=browser')
+  assert.deepEqual(decodeSource(browsed), { ...recipe, via: 'browser' })
+  assert.deepEqual(decodeSource(plain), recipe)
+  assert.equal(decodeSource(plain + '&via=phone'), null)
+})

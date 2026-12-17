@@ -1,9 +1,10 @@
 import { t, label } from '../i18n'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUpRight, Globe2, Link2, Plus, RefreshCw, ScanSearch } from 'lucide-react'
-import { fromServer, offline, read, type Feed } from '../engine'
+import { fromServer, offline, read, serviceInfo, type Feed, type ServiceInfo } from '../engine'
 import {
   exampleUrl,
+  parseRowStep,
   publicUrl,
   type Candidate,
   type Inspection,
@@ -13,7 +14,7 @@ import {
 } from '../recipe'
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
-import { FoundNumbers, PresetFields } from './FieldPickers'
+import { FoundNumbers, PageSources, PresetFields } from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
 
 type Edits = { name: string; unit?: string; divide?: number }
@@ -21,24 +22,42 @@ const fieldId = (url: string, locator: Locator) => JSON.stringify([url, locator]
 
 type Found = Inspection & { url: string }
 /** A number chosen on one address, kept while the owner adds others. */
-type Kept = { url: string; decimal: Found['decimal']; candidate: Candidate; hint?: Suggestion }
+type Kept = {
+  url: string
+  decimal: Found['decimal']
+  via: Found['via']
+  candidate: Candidate
+  hint?: Suggestion
+}
 /** An agent can take a minute and a half to answer. */
 const agentWait = 100_000
 /** A composite oracle holds this many numbers at most. */
 const maxFields = 8
 
-async function inspect(input: string): Promise<Found> {
+/** A page waits its turn for the browser, and then the page itself can be slow. */
+const browserWait = 100_000
+async function inspect(input: string, inBrowser: boolean, canBrowse: boolean): Promise<Found> {
   // A fragment only scrolls the browser. The address is the same without it.
   const url = publicUrl(input.trim().split('#')[0])
-  const found = await fromServer<Inspection>('inspect?url=' + encodeURIComponent(url))
-  if (!found.candidates.length)
+  const ask = (deep: boolean) =>
+    fromServer<Inspection>(
+      `inspect?url=${encodeURIComponent(url)}${deep ? '&browser=1' : ''}`,
+      deep ? browserWait : undefined,
+    )
+  let found = await ask(inBrowser)
+  // A page that draws its numbers with scripts has none until a browser opens it.
+  if (!found.candidates.length && !found.via && canBrowse) found = await ask(true)
+  if (!found.candidates.length && !found.data?.length)
     throw Error(
-      t('No numbers found. The page may draw its content with scripts or ask for a login.'),
+      canBrowse
+        ? t('No numbers found, even in a browser. The page may ask for a login.')
+        : t('No numbers found. The page may draw its content with scripts or ask for a login.'),
     )
   return { ...found, url }
 }
-async function askAgent(url: string, request: string) {
+async function askAgent(url: string, request: string, inBrowser: boolean) {
   const query = new URLSearchParams({ url, request })
+  if (inBrowser) query.set('browser', '1')
   const answer = await fromServer<{ suggestion: Suggestion | null }>('suggest?' + query, agentWait)
   return answer.suggestion
 }
@@ -50,22 +69,31 @@ function suggested({ url, candidates }: Found) {
   if (candidates.length === 1) return [0]
   return candidates.flatMap(({ locator }, i) => (exampleRate(url, locator) ? [i] : []))
 }
+/** "XLM price" for a row found by its name, and the whole path otherwise. */
+function jsonName(path: string[]) {
+  const row = path.map(parseRowStep).filter(Boolean).at(-1)
+  return row ? `${row.value} ${path.at(-1)}` : path.join('.')
+}
 function nameFor({ url, locator }: WebField) {
   const rate = exampleRate(url, locator)
   if (rate) return 'USD / ' + rate
   const label =
     locator.kind === 'json'
-      ? locator.path.join('.')
+      ? jsonName(locator.path)
       : locator.kind === 'table'
         ? locator.row
         : locator.before
   return label.slice(-50) || new URL(url).hostname.slice(0, 50)
 }
 /** Write the recipe and read through it, as every later refresh will. */
-async function draftWeb({ url, decimal, candidate, hint }: Kept, saved?: Edits): Promise<Draft> {
+async function draftWeb(
+  { url, decimal, via, candidate, hint }: Kept,
+  saved?: Edits,
+): Promise<Draft> {
   const { locator } = candidate
   const unit = saved?.unit ?? (hint?.unit || candidate.unit)
   const web: WebField = { url, locator, decimal, divide: saved?.divide ?? hint?.divide ?? 1, unit }
+  if (via) web.via = via
   const origin: Origin = { key: 'web', web }
   return {
     origin,
@@ -109,17 +137,15 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [agent, setAgent] = useState(false)
-  useEffect(() => {
-    const known = (service: { agent?: boolean }) => setAgent(Boolean(service.agent))
-    fromServer<{ agent?: boolean }>('service').then(known, () => {})
-  }, [])
+  const [server, setServer] = useState<ServiceInfo>({})
+  useEffect(() => void serviceInfo().then(setServer), [])
 
   const chosen = (): Kept[] =>
     found
       ? selected.map((i) => ({
           url: found.url,
           decimal: found.decimal,
+          via: found.via,
           candidate: found.candidates[i],
           hint: hints[i],
         }))
@@ -143,7 +169,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     open('', true)
   }
   async function ask(found: Found, request: string) {
-    const suggestion = await askAgent(found.url, request)
+    const suggestion = await askAgent(found.url, request, Boolean(found.via))
     if (!suggestion) return null
     setHints((known) => ({ ...known, [suggestion.index]: suggestion }))
     return suggestion.index
@@ -168,23 +194,34 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           ),
         ),
       )
-    } else {
-      const result = await inspect(url)
-      setFound(result)
-      setSelected(suggested(result))
-    }
+    } else await look(url, false)
   }
-  async function submit(e: FormEvent) {
-    e.preventDefault()
+  /** List the numbers of an address: as it is downloaded, or as a browser draws it. */
+  async function look(address: string, inBrowser: boolean) {
+    const result = await inspect(address, inBrowser, Boolean(server.browser))
+    setFound(result)
+    setSelected(suggested(result))
+    setHints({})
+  }
+  async function attempt(work: () => Promise<void>) {
     setError('')
     setBusy(true)
     try {
-      await next()
+      await work()
     } catch (e) {
       setError(e instanceof Error ? e.message : t('Could not read this source.'))
     } finally {
       setBusy(false)
     }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    void attempt(next)
+  }
+  /** Read the address that a page asked for its data, instead of the page. */
+  function useData(address: string) {
+    open(address, true)
+    void attempt(() => look(address, false))
   }
   const steps = (
     <div className="steps">
@@ -280,12 +317,20 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             </p>
           )}
           {found && (
+            <PageSources
+              found={found}
+              canBrowse={Boolean(server.browser)}
+              browse={() => void attempt(() => look(found.url, true))}
+              use={useData}
+            />
+          )}
+          {found && found.candidates.length > 0 && (
             <>
               <FoundNumbers
                 found={found}
                 selected={selected}
                 change={setSelected}
-                ask={agent ? (request) => ask(found, request) : undefined}
+                ask={server.agent ? (request) => ask(found, request) : undefined}
               />
               <button
                 type="button"

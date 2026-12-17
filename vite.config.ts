@@ -3,9 +3,15 @@ import { readFileSync } from 'node:fs'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { authorFrom } from './server/author'
 import { createHandler } from './server/handler'
+import { browseWith } from './server/render'
 import { parserSha } from './server/parser'
 
-const api = createHandler(parserSha, undefined, authorFrom(process.env.DATARELAY_AUTHOR))
+const api = createHandler(
+  parserSha,
+  undefined,
+  authorFrom(process.env.DATARELAY_AUTHOR),
+  browseWith(process.env.DATARELAY_BROWSER),
+)
 const handle: Connect.NextHandleFunction = (req, res, next) => {
   if (req.url?.startsWith('/api/')) void api(req, res)
   else next()

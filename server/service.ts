@@ -18,7 +18,7 @@ import {
 import { decodeSource } from '../src/recipe'
 import { limitsFor, minimumMaxAge, refreshSeconds, rulePreimage, type Origin } from '../src/rule'
 import { keys, type Reading } from '../src/sources'
-import { failureOf, readOrigin, type Failure } from './read'
+import { failureOf, type Failure, type SourceReader } from './read'
 
 const batchSize = 8
 /** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
@@ -38,7 +38,11 @@ function originOf({ category, source, unit }: ChainFeed['rule']): Origin | null 
   return recipe && { key: 'web', web: { ...recipe, unit } }
 }
 
-export function createService(secret: string, parserSha: string) {
+export function createService(
+  secret: string,
+  parserSha: string,
+  readOrigin: SourceReader['readOrigin'],
+) {
   const signer = signerFor(Keypair.fromSecret(secret))
   const address = signer.publicKey
   let connection: Promise<Registry> | undefined

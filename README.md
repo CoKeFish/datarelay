@@ -20,7 +20,7 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 
 ## How it works
 
-1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need, from one address or from several. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
+1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need, from one address or from several. A page that draws its numbers with scripts is opened in a browser on the server, which also lists the data addresses that the page loads. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
 4. Select **Publish to Testnet**. The browser registers the rule. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. A **composite oracle** lets a contract fetch several readings by one group ID. The DataRelay service then reads the pages itself and keeps publishing after the page closes.
@@ -66,13 +66,21 @@ Select **Launch app**, paste an address and select **Create oracle → Find numb
 
 - The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
 - A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](server/page.ts).
-- A page that draws its numbers with scripts shows none. Numbers need at most six decimal places.
+- A page that draws its numbers with scripts gives none to a download. On a server with a browser, DataRelay then opens it in headless Chromium and lists what the scripts drew. The recipe records it as `via=browser`, so every refresh opens the page the same way. Numbers need at most six decimal places.
+- **Data this page loads** lists the JSON addresses that the page requested while it opened. A table that shows a few rows at a time gets all of them from one of these addresses, so reading the address gives every row and needs no browser afterwards.
+- In a JSON list, a row is found by one of its own values, such as `[code=XLM]`, and not by its position. The list can change order or length and the recipe still reads the same row. If that name disappears or repeats, the reading is withheld.
+- **Show where it is on the page** returns a picture of the page as the server's browser shows it, with the number framed.
+- The browser says it is headless Chromium and does not try to pass as a person. A site that refuses automated readers stays unread.
 - Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Scale** turns cents into units.
 - **Largest change accepted** is 25% of the first value unless the owner chooses otherwise. A price in a sale needs **Any change**.
 - **Refresh every** sets the target interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](#publish-the-site) for hosting limits.
 - **See it highlighted on the page** opens the page itself and marks the number that was read, in browsers that support text fragments.
 - A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
 - On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
+
+### A page drawn by scripts
+
+On December 17, 2026, a download of the [asset list of StellarExpert](https://stellar.expert/explorer/public/asset) gave no numbers. The browser gave 61, and four data addresses. From one of them we published the composite oracle "Stellar assets" with the prices of XLM, USDC and AQUA, each found as `$._embedded.records[code=…].price` ([transaction](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9)). From the page as drawn we published "XLM payments", which the service reads again through the browser every 5 minutes.
 
 ### A composite oracle
 
@@ -125,6 +133,8 @@ flowchart LR
     G[Any public page or JSON] --> PR[Guarded reader, numbers by position]
     PR --> C
     PR --> S
+    G -->|Pages drawn by scripts| BR[Headless Chromium, alone in a container behind a gate]
+    BR --> PR
     AG[Optional agent] -.->|Chooses a number| C
     C <--> D[Shared Rust rules via WebAssembly]
     C -->|Test account registers and pays| R[Oracle Registry]
@@ -151,9 +161,12 @@ flowchart LR
 | [server/extract.ts](server/extract.ts) | Reviewed parsers for the fixed publishers. |
 | [src/recipe.ts](src/recipe.ts) | The position of a number in a page, and how it is stored in the rule source. |
 | [server/page.ts](server/page.ts) and [server/public-fetch.ts](server/public-fetch.ts) | Find the numbers of any page, and download it without reaching private networks. |
+| [server/browser.ts](server/browser.ts) and [server/gate.ts](server/gate.ts) | The browser for pages drawn by scripts, and the only way out it has: HTTPS to public addresses. |
+| [server/read.ts](server/read.ts) and [server/render.ts](server/render.ts) | Read an origin by download or by asking the browser, which runs apart from the site. |
 | [server/author.ts](server/author.ts) | Optional agent that chooses a number from a description. |
 | [server/service.ts](server/service.ts) and [server/handler.ts](server/handler.ts) | The publishing service, its guard and its HTTP API. |
 | [scripts](scripts/) | Install, publish, verify and test a project from a template. |
+| [deploy](deploy/) | The two containers of a machine of your own: the site and the browser. |
 
 ## Design decisions
 
@@ -161,6 +174,9 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Open pages drawn by scripts in headless Chromium, with [Playwright](server/browser.ts), in a container apart from the site. | Those pages give nothing to a download. The browser loads content that nobody reviewed, so it holds no key and no volume, keeps Chromium's sandbox, and leaves only through [a gate](server/gate.ts) that connects to public HTTPS addresses it resolved itself. | Self-hosted Firecrawl: its open version has no page actions and brings several more services. A browser inside the process that signs. Turning the sandbox off. |
+| 2026-12-17 | List the data addresses a page loads, and find the rows of a JSON list by name. | A virtualized table draws only the rows on screen, so even a browser sees a few. The address behind it has all of them. A name survives a list that changes order. | Scrolling the table and reading what appears. Rows by position only. |
+| 2026-12-17 | The hosted page forwards its API to one standalone server. | A function host cannot run a browser, and one service with one key is simpler to reason about than two. | Two services publishing side by side. |
 | 2026-12-17 | Localize the interface in English, Spanish and Brazilian Portuguese. | Builders can change language without losing an order or altering source evidence. | Translating source data or requiring a page reload. |
 | 2026-12-17 | Give each demo a fresh order ID and keep the previous receipts. | A returning visitor can run the demo again and deliberately test duplicate protection. | Resetting payment history or reusing a paid order by default. |
 | 2026-12-17 | Derive the refresh interval from how long a reading stays valid: one check in each third of it. | The owner's choice is already on-chain as the maximum age, so the service needs no database to honor it. | One fixed schedule for every oracle. A new field in the rule. |
@@ -220,13 +236,13 @@ npm run testnet:verify
 
 ### Publish the site
 
-`npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. With private Vercel Blob storage connected to the project, the publishing service [creates its own Testnet key](server/key.ts) on its first start and keeps it there. A server without that storage still works: the browser publishes by itself.
+`npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. With private Vercel Blob storage connected to the project, the publishing service [creates its own Testnet key](server/key.ts) on its first start and keeps it there. A server without that storage still works: the browser publishes by itself. Set `DATARELAY_API` to the address of a standalone server before building, and the host serves only the page and forwards `/api` to that server. The live demo runs this way, because a function cannot run a browser.
 
 The [backup GitHub Actions schedule](.github/workflows/update-oracles.yml) requests a check twice an hour and may run late. For five-minute feeds, use the standalone scheduler or another scheduler that calls `POST /api/tick` at least every five minutes.
 
 ### Host it on your own machine
 
-`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing.
+`npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](deploy/compose.yml) runs the site and [the browser](deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
 
 ### Deploy from a template
 
@@ -256,14 +272,17 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 59 passed, including locale handling and repeat payments | `npm test` on December 17, 2026 |
+| TypeScript tests | 65 passed, including locale handling and repeat payments | `npm test` on December 17, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
+| Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
+| Publishing a composite of three numbers | 15 to 18 s from the click to the confirmed transaction | Three runs on the hosted demo on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
-| Numbers of any public page or JSON address, found by position, with evidence checks | Pages that draw their numbers with scripts, ask for a login or block the reader cannot be read. Firecrawl is pending. Initial chart history is illustrative. |
+| Numbers of any public page or JSON address, found by position, with evidence checks | Pages that ask for a login or refuse automated readers cannot be read, and the reader never disguises itself. Initial chart history is illustrative. |
+| Pages drawn by scripts, read through headless Chromium on our server, with the data addresses they load and a picture of the number in place | Content inside frames or shadow DOM is not listed. A data address that needs the page's own cookies or headers cannot be read directly. Nobody is told when a page changes: the owner sees it on the dashboard, and no agent repairs the recipe. |
 | Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. Pages that use a space or an apostrophe between thousands are not read. |
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | The publishing service reads managed sources and submits accepted readings with its own Testnet key. | Updates depend on the scheduler and source availability. The contract rejects readings that exceed the configured maximum age. |
@@ -274,7 +293,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 
 The [product brief](PRODUCT.md) explains the demo and its limits. The [design system](DESIGN.md) covers the [brand assets](BRAND.md), type, interactions and responsive layout. The globe renders [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land geometry bundled with [world-atlas](https://github.com/topojson/world-atlas) and decoded with [topojson-client](https://github.com/topojson/topojson-client).
 
-The registry and freight logic are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). [Reflector](https://github.com/reflector-network/reflector-contract) and [Stellar examples](https://github.com/stellar/soroban-examples) informed the design. The registry exposes a custom data interface. A SEP-40 adapter is a possible future addition.
+[Playwright](https://github.com/microsoft/playwright) (Apache-2.0) drives headless Chromium, from its published container image and with its seccomp profile. The registry and freight logic are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). [Reflector](https://github.com/reflector-network/reflector-contract) and [Stellar examples](https://github.com/stellar/soroban-examples) informed the design. The registry exposes a custom data interface. A SEP-40 adapter is a possible future addition.
 
 ## License
 

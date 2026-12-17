@@ -3,8 +3,10 @@ import { load, type CheerioAPI } from 'cheerio'
 import {
   divided,
   locatorKey,
+  parseRowStep,
   pathText,
   Refusal,
+  rowStep,
   type Candidate,
   type Reader,
   type Recipe,
@@ -78,22 +80,68 @@ function nth(seen: Map<string, number>, key: string) {
   return count
 }
 
+type Row = Record<string, unknown>
+const isRow = (x: unknown): x is Row => Boolean(x) && typeof x === 'object' && !Array.isArray(x)
+/** Names that usually identify a row. Any of them is tried before the other keys. */
+const naming = ['id', 'symbol', 'code', 'ticker', 'key', 'slug', 'name']
+/** A value that can name a row: a word, never a number or a date, which change. */
+function rowName(x: unknown, named: boolean) {
+  if (named && Number.isSafeInteger(x)) return String(x)
+  if (typeof x !== 'string' || !x || x.length > maxLabel) return
+  return named || (numeric(x) === undefined && !/^\d{4}-\d\d/.test(x)) ? x : undefined
+}
+/**
+ * The key whose values tell the rows of a list apart. With it a row is found by what it
+ * is, not by where it is, so a list that changes order still gives the same row.
+ */
+function rowKey(rows: unknown[]) {
+  if (rows.length < 2 || !rows.every(isRow)) return
+  const keys = Object.keys(rows[0]).filter((key) => key.length <= maxLabel && !key.includes('='))
+  const ordered = [...naming.filter((key) => keys.includes(key)), ...keys]
+  return ordered.find((key) => {
+    const names = rows.map((row) => rowName(row[key], naming.includes(key)))
+    return names.every((name) => name !== undefined) && new Set(names).size === rows.length
+  })
+}
+function jsonCandidate(path: string[], x: unknown): Candidate | undefined {
+  const value = numeric(x)
+  if (value === undefined) return
+  const label = pathText(path)
+  const evidence = label + ' = ' + JSON.stringify(x)
+  return { locator: { kind: 'json', path }, label, value, evidence, unit: '' }
+}
 function fromJson(body: unknown) {
   const found: Candidate[] = []
   function visit(x: unknown, path: string[]) {
     if (path.length > maxDepth || found.length >= maxFound) return
-    const value = numeric(x)
-    if (value !== undefined) {
-      const label = pathText(path)
-      const evidence = label + ' = ' + JSON.stringify(x)
-      found.push({ locator: { kind: 'json', path }, label, value, evidence, unit: '' })
-    } else if (x && typeof x === 'object') {
+    const candidate = jsonCandidate(path, x)
+    if (candidate) found.push(candidate)
+    else if (Array.isArray(x)) {
+      const key = rowKey(x)
+      x.forEach((child, i) =>
+        visit(child, [...path, key ? rowStep(key, String(child[key])) : String(i)]),
+      )
+    } else if (isRow(x)) {
       for (const [key, child] of Object.entries(x))
         if (key.length <= maxLabel) visit(child, [...path, key])
     }
   }
   visit(body, [])
   return found
+}
+/** Follow a path. In a list, a step is a position or names exactly one row. */
+function jsonAt(body: unknown, path: string[]) {
+  let node = body
+  for (const step of path) {
+    if (Array.isArray(node)) {
+      const row = parseRowStep(step)
+      const rows = row ? node.filter((x) => isRow(x) && String(x[row.key]) === row.value) : []
+      if (row ? rows.length !== 1 : !/^\d+$/.test(step)) return
+      node = row ? rows[0] : node[Number(step)]
+    } else if (isRow(node) && Object.hasOwn(node, step)) node = node[step]
+    else return
+  }
+  return jsonCandidate(path, node)
 }
 
 function fromTables($: CheerioAPI, decimal: Decimal) {
@@ -211,15 +259,24 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
   const context = clean(title + '. ' + text).slice(0, contextLength)
   return { title, decimal, candidates: [...cells, ...found], context }
 }
+function matching(raw: string, contentType: string, { locator, decimal }: Omit<Recipe, 'url'>) {
+  const json = locator.kind === 'json' ? parseJson(raw, contentType) : undefined
+  if (json && locator.kind === 'json') {
+    // A path is followed directly, so a position still works in a list that now has names.
+    const hit = jsonAt(json.body, locator.path)
+    return hit ? [hit] : []
+  }
+  const key = locatorKey(locator)
+  return findNumbers(raw, contentType, decimal).candidates.filter(
+    (candidate) => locatorKey(candidate.locator) === key,
+  )
+}
 /**
  * Follow a recipe. Listing and reading share one path, so a number offered to the owner
  * is always found the same way afterwards.
  */
 export function pick(raw: string, contentType: string, recipe: Omit<Recipe, 'url'>) {
-  const key = locatorKey(recipe.locator)
-  const found = findNumbers(raw, contentType, recipe.decimal).candidates.filter(
-    (candidate) => locatorKey(candidate.locator) === key,
-  )
+  const found = matching(raw, contentType, recipe)
   if (found.length !== 1)
     throw new Refusal('Source format changed or ambiguous. Reading withheld.', 'changed')
   const value = divided(found[0].value, recipe.divide)

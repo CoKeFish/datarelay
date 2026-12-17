@@ -164,3 +164,39 @@ test('the server never connects to a private address', () => {
   for (const address of ['8.8.8.8', '104.16.0.1', '172.32.0.1'])
     assert.equal(isPublicAddress(address), true, address)
 })
+test('a row of a list is found by its name, wherever the list puts it', () => {
+  const list = (rows: object[]) => JSON.stringify({ data: rows })
+  const btc = { symbol: 'BTC', rank: 1, price: 97000.5 }
+  const xlm = { symbol: 'XLM', rank: 14, price: 0.1147 }
+  const found = find(list([btc, xlm]), 'application/json')
+  assert.deepEqual(
+    found.map((c) => c.label),
+    [
+      '$.data[symbol=BTC].rank',
+      '$.data[symbol=BTC].price',
+      '$.data[symbol=XLM].rank',
+      '$.data[symbol=XLM].price',
+    ],
+  )
+  const { locator } = by(found, 0.1147)
+  const moved = list([{ symbol: 'ETH', rank: 2, price: 3100 }, { ...xlm, price: 0.12 }, btc])
+  assert.equal(follow(moved, 'application/json', locator).value, 0.12)
+  assert.throws(() => follow(list([btc]), 'application/json', locator), /withheld/)
+  assert.throws(() => follow(list([xlm, xlm, btc]), 'application/json', locator), /withheld/)
+  // A recipe written by position still reads the position.
+  const second: Locator = { kind: 'json', path: ['data', '1', 'price'] }
+  assert.equal(follow(moved, 'application/json', second).value, 0.12)
+})
+test('numbers and dates never name a row, because they change', () => {
+  const days = [
+    { date: '2026-12-16', rank: 1, close: '5.01' },
+    { date: '2026-12-17', rank: 2, close: '5.02' },
+  ]
+  const labels = find(JSON.stringify(days), 'application/json').map((c) => c.label)
+  assert.deepEqual(labels.slice(0, 2), ['$["0"].rank', '$["0"].close'])
+  const ids = [
+    { id: 7, v: 1 },
+    { id: 9, v: 2 },
+  ]
+  assert.equal(find(JSON.stringify(ids), 'application/json')[1].label, '$[id=7].v')
+})

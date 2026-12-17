@@ -108,6 +108,16 @@ export function validate(origin: Origin, value: number, check: Check = {}) {
   if (code < 0n) throw Error(reason[Number(-code)])
 }
 /** Ask the DataRelay server. Its refusals are written for people. */
+export type ServiceInfo = { address?: string | null; agent?: boolean; browser?: boolean }
+let info: Promise<ServiceInfo> | undefined
+/** What this server offers besides reading: a publisher, an agent and a browser. Asked once. */
+export function serviceInfo() {
+  info ??= fromServer<ServiceInfo>('service').catch(() => {
+    info = undefined
+    return {}
+  })
+  return info
+}
 export async function fromServer<T>(path: string, wait = 15000): Promise<T> {
   if (offline) throw Error('Live refresh requires the local server.')
   const res = await fetch('/api/' + path, { signal: AbortSignal.timeout(wait) })

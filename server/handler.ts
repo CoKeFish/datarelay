@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import type { Author } from './author'
 import { keys, type Key } from '../src/sources'
-import { examine, failureOf, inspect, readOrigin } from './read'
+import { createReader, failureOf } from './read'
+import type { Browse } from './render'
 import { createService, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
@@ -36,24 +37,36 @@ async function reading(work: () => Promise<unknown>, cache = brief): Promise<Ans
  * The API of the site, for the Vite server and for the hosted function. A caller can
  * name a reviewed source, a public address or a feed number, never a value.
  */
-export function createHandler(parserSha: string, loadKey?: () => Promise<string>, author?: Author) {
+export function createHandler(
+  parserSha: string,
+  loadKey?: () => Promise<string>,
+  author?: Author,
+  browse?: Browse,
+) {
+  const reader = createReader(browse)
+  /** Whether the caller wants the page opened in a browser, which this server may not have. */
+  function inBrowser(asked: string) {
+    if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')
+    return Boolean(asked)
+  }
   let asking = false
   /** One request at a time: every answer of the agent costs its operator. */
-  async function suggest(url: string, request: string) {
+  async function suggest(url: string, request: string, deep: boolean) {
     if (!author) throw new HttpError(503, 'This server has no agent.')
     if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
     if (asking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
     asking = true
     try {
-      const { shown, context } = await examine(url)
+      const { shown, context } = await reader.examine(url, deep)
       return { suggestion: (await author(request, shown.candidates, context)) ?? null }
     } finally {
       asking = false
     }
   }
   let started: Promise<Service> | undefined
+  let round: ReturnType<Service['tick']> | undefined
   async function start(load: () => Promise<string>) {
-    return createService(await load(), parserSha)
+    return createService(await load(), parserSha, reader.readOrigin)
   }
   async function requireService() {
     if (!loadKey) throw new HttpError(503, 'This server has no publishing key.')
@@ -68,19 +81,30 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
     if (method === 'GET' && path.startsWith('read/')) {
       const key = path.slice(5) as Key
       if (!keys.includes(key)) throw new HttpError(404, 'Unknown source.')
-      return reading(() => readOrigin({ key }))
+      return reading(() => reader.readOrigin({ key }))
     }
     if (method === 'GET' && path === 'read') {
       const recipe = decodeSource(param('source'))
       if (!recipe) throw new HttpError(400, 'Invalid source.')
-      return reading(() => readOrigin({ key: 'web', web: { ...recipe, unit: '' } }))
+      return reading(() => reader.readOrigin({ key: 'web', web: { ...recipe, unit: '' } }))
     }
-    if (method === 'GET' && path === 'inspect') return reading(() => inspect(param('url')))
-    if (method === 'GET' && path === 'suggest')
-      return reading(() => suggest(param('url'), param('request')), 'no-store')
+    if (method === 'GET' && path === 'inspect') {
+      const deep = inBrowser(param('browser'))
+      return reading(() => reader.inspect(param('url'), deep))
+    }
+    if (method === 'GET' && path === 'suggest') {
+      const deep = inBrowser(param('browser'))
+      return reading(() => suggest(param('url'), param('request'), deep), 'no-store')
+    }
+    if (method === 'GET' && path === 'picture') {
+      inBrowser('1')
+      if (!param('text')) throw new HttpError(400, 'Name the number to frame.')
+      const mark = { before: param('before'), text: param('text') }
+      return reading(() => reader.picture(param('url'), mark))
+    }
     if (method === 'GET' && path === 'service') {
       const address = loadKey ? (await requireService()).address : null
-      return { body: { address, agent: Boolean(author) } }
+      return { body: { address, agent: Boolean(author), browser: reader.hasBrowser } }
     }
     if (method === 'POST' && path === 'publish') {
       const number = param('group') || param('id')
@@ -91,7 +115,12 @@ export function createHandler(parserSha: string, loadKey?: () => Promise<string>
         body: await (param('group') ? service.publishGroupNow(target) : service.publishNow(target)),
       }
     }
-    if (method === 'POST' && path === 'tick') return { body: await (await requireService()).tick() }
+    if (method === 'POST' && path === 'tick') {
+      const service = await requireService()
+      // Two clocks can call at once. They share one round instead of racing.
+      round ??= service.tick().finally(() => (round = undefined))
+      return { body: await round }
+    }
     throw new HttpError(404, 'Not found.')
   }
   return async (req: IncomingMessage, res: ServerResponse) => {

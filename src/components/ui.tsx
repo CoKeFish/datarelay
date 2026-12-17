@@ -1,9 +1,19 @@
-import { t, label as translate, numberText } from '../i18n'
+import { t, label as translate, numberText, label } from '../i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Copy, ExternalLink, Fuel, Globe2, Sun, Truck, X } from 'lucide-react'
-import type { Feed } from '../engine'
+import {
+  Copy,
+  ExternalLink,
+  Fuel,
+  Globe2,
+  RefreshCw,
+  ScanSearch,
+  Sun,
+  Truck,
+  X,
+} from 'lucide-react'
+import { fromServer, serviceInfo, type Feed } from '../engine'
 import { shortDate, localizedValue as valueText } from '../format'
-import { spotUrl, type WebField } from '../recipe'
+import { spotUrl, type Spot, type WebField } from '../recipe'
 import { isFreight, sources, type Reading } from '../sources'
 
 export function badge(f: Feed) {
@@ -111,6 +121,55 @@ export function ModalBox({
     </dialog>
   )
 }
+type Picture = { image: string; marked: boolean; full?: string }
+/** The page as the server's browser shows it, with the number framed. Asked on demand. */
+function Whereabouts({ url, spot }: { url: string; spot: Spot }) {
+  const [can, setCan] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [picture, setPicture] = useState<Picture>()
+  const [error, setError] = useState('')
+  useEffect(() => void serviceInfo().then((server) => setCan(Boolean(server.browser))), [])
+  if (!can) return null
+  async function show() {
+    setBusy(true)
+    setError('')
+    try {
+      const query = new URLSearchParams({ url, before: spot.before, text: spot.text })
+      const taken = await fromServer<Picture>('picture?' + query, 100_000)
+      // A separate address, so the picture can open at full size in another tab.
+      const full = URL.createObjectURL(await (await fetch(taken.image)).blob())
+      setPicture({ ...taken, full })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not open the page.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (picture)
+    return (
+      <figure className="shot">
+        <a href={picture.full} target="_blank" rel="noreferrer">
+          <img src={picture.image} alt={t('The page, with the number that was read framed')} />
+        </a>
+        <figcaption>
+          {t(
+            picture.marked
+              ? 'The page as DataRelay opened it just now, with the number framed. Select it to enlarge.'
+              : 'The page as DataRelay opened it just now. The number could not be framed.',
+          )}
+        </figcaption>
+      </figure>
+    )
+  return (
+    <>
+      <button type="button" className="flat switch-api" disabled={busy} onClick={show}>
+        {busy ? <RefreshCw className="spin" /> : <ScanSearch />}
+        {t(busy ? 'Opening the page…' : 'Show where it is on the page')}
+      </button>
+      {error && <p role="alert">{label(error)}</p>}
+    </>
+  )
+}
 export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebField }) {
   const info = web
     ? { url: web.url, org: new URL(web.url).hostname }
@@ -132,6 +191,7 @@ export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebF
           {t('See it highlighted on the page')} <ExternalLink size={13} />
         </a>
       )}
+      {web && r.spot && <Whereabouts key={r.time} url={web.url} spot={r.spot} />}
       {r.start && r.end && (
         <p>
           {t('Applies')} {shortDate(r.start)} – {shortDate(r.end)}

@@ -7,6 +7,7 @@ import { authorFrom } from './author'
 import { createHandler } from './handler'
 import { securityHeaders } from './headers'
 import { serviceKey, type KeyStore } from './key'
+import { browseWith } from './render'
 declare const __PARSER_SHA__: string
 
 const port = Number(process.env.PORT ?? 8080)
@@ -27,7 +28,9 @@ const fileStore: KeyStore = {
 const page = readFileSync(join(__dirname, 'index.html'))
 // Optional: a command that starts an agent, such as a Claude or Codex CLI.
 const author = authorFrom(process.env.DATARELAY_AUTHOR)
-const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author)
+// Optional: the address of server/browser.ts, for pages that draw their numbers with scripts.
+const browse = browseWith(process.env.DATARELAY_BROWSER)
+const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author, browse)
 
 const server = createServer((req, res) => {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)
