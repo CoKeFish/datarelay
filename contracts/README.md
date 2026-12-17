@@ -1,6 +1,6 @@
 # DataRelay contracts
 
-The workspace produces two WASM files. The interface crate contains shared Rust types and a read-only client. See the [template deployment guide](DEPLOY.md) for installation, updates and verification from the project root.
+The workspace produces two WASM files. The interface crate contains shared Rust types and a read-only client. The [core crate](../crates/core/src/lib.rs) holds the publication limits and the payment rule, which the browser simulator also runs. See the [template deployment guide](DEPLOY.md) for installation, updates and verification from the project root.
 
 ## Oracle Registry
 
@@ -19,7 +19,7 @@ The workspace produces two WASM files. The interface crate contains shared Rust 
 | `pause_feed(id, caller)`, `resume_feed(id)` | The owner or publisher can pause. Only the owner can resume. A fresh publication is required. |
 | `set_emergency(stopped)`, `emergency()` | The deployment administrator controls OpenZeppelin's global pause. Reads of history remain possible. |
 
-The source URL and rule hash identify the owner-approved extraction rule. The [demo publisher](../scripts/testnet.mjs) hashes a JSON definition containing the source, category, unit, decimals and parser file digest. It separately hashes each excerpt. The contract checks signatures, version, sequence, nonzero hashes, strictly increasing observation times, freshness, configured range and absolute maximum change in scaled units. Rules can differ per feed. Only a new rule version resets the change baseline. A rejected transaction reverts all its changes. If a source fails, the publisher must call `pause_feed` separately to invalidate the last accepted reading before its age limit.
+The source URL and rule hash identify the owner-approved extraction rule. The publishers hash a [JSON definition](../src/rule.ts) containing the source, category, unit, decimals and parser file digest. A rule for a JSON API replaces the digest with the field path and type. It separately hashes each excerpt. The contract checks signatures, version, sequence, nonzero hashes, strictly increasing observation times, freshness, configured range and absolute maximum change in scaled units. Rules can differ per feed. Only a new rule version resets the change baseline. A rejected transaction reverts all its changes. If a source fails, the publisher must call `pause_feed` separately to invalidate the last accepted reading before its age limit.
 
 ## Freight Consumer
 

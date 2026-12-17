@@ -7,9 +7,9 @@ Delete the sections that do not apply.
 
 # DataRelay
 
-> Configure a web oracle without code, inspect its evidence and test whether a freight surcharge applies to an order.
+> Create a web oracle without code, publish it to Stellar Testnet and let a contract decide whether its freight surcharge applies to an order.
 
-**Reusable Soroban oracle template, deployed on Stellar Testnet.** The freight project publishes three readings together and settles a surcharge through an independent consumer. The weather project uses the same registry binary alone. Select **Testnet proof → Templates** to inspect the recorded deployments and export a configuration. The browser playground stays local. Signing happens in the CLI.
+**Reusable Soroban oracle template, deployed on Stellar Testnet.** The freight project publishes three readings together and settles a surcharge through an independent consumer. The weather project uses the same registry binary alone. Select **Testnet proof → Templates** to inspect the recorded deployments and export a configuration. Oracles created in the browser are published to the same freight registry with a disposable Testnet account, without a wallet.
 
 | | |
 |---|---|
@@ -28,7 +28,8 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 1. Choose one or more preset fields or paste a public JSON API URL. [The source catalog](src/sources.ts) includes Old Dominion, EIA, Coinbase, the European Central Bank and Open-Meteo.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. In Playground, Rust calculates the surcharge in cents. The local simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID.
+4. Select **Publish to Testnet**. The browser registers the rule and publishes the reading. Later refreshes publish a new sequence while the page is open.
+5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
 
 ## Try it in 2 minutes
 
@@ -38,6 +39,15 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 4. Try **Wrong category** and **Expired rate**. Press **Simulate payment** for each to log the rejection in **Activity**.
 5. Choose **Valid order**. With the sample rate of 62.30% and a 1,000 USDC base, the surcharge is 623.00 USDC. Simulate it and select **Test duplicate payment**. A second payment is blocked.
 
+### Publish and pay on Testnet
+
+1. Open **Freight rates** again and leave the sample option off. Preview, approve and create the oracle.
+2. Select **Publish to Testnet**. The first time, Friendbot funds a test account and the browser sends two transactions. It took 16 seconds in our check on December 17, 2026.
+3. Select **Test in Playground**, choose **Wrong category** and then **Pay on Testnet with test XLM**. The contract refuses it.
+4. Choose **Valid order** and pay. The result links to the transaction. Paying again shows the duplicate rejection of the contract.
+
+The test account's secret key is stored in this browser's local storage. It controls only worthless Testnet funds. Never send real funds to it.
+
 **Docs → Reset sandbox** restores the five sample oracles and clears local history and payment records.
 
 ### Try a JSON API
@@ -46,7 +56,7 @@ Select **JSON API → Inspect API**. The [exchange rate example](https://api.fra
 
 - Custom APIs require a public HTTPS GET endpoint serving JSON with browser access (CORS). Requests go directly from the browser. Credentials and redirects are disabled. Never paste secret URLs. Approved URLs are stored locally.
 - The picker lists up to 100 numeric fields, including decimal strings, within 12 levels of nesting and a 1 MB response. Select up to eight at once. Values must be within ±9 billion and have at most six decimal places.
-- Each oracle tracks a fixed path. Array positions follow their index even if the API reorders items. Units are user labels. A missing path, changed type or a jump above 25% from a nonzero value blocks that field. The local checks cannot detect changes in the meaning of a field.
+- Each oracle tracks a fixed path. Array positions follow their index even if the API reorders items. Units are user labels, converted to a contract symbol when published. A missing path, changed type or a change above 25% of the first approved value blocks that field. The local checks cannot detect changes in the meaning of a field.
 
 ## Proof on testnet
 
@@ -73,6 +83,7 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 | Tool | What it does here | Where in the code |
 |---|---|---|
 | Soroban SDK | Registry, consumer, typed cross-contract calls and tests | [Rust workspace](contracts/) |
+| JS SDK contract client and Friendbot | Register, publish and settle from the browser | [Testnet module](src/testnet.ts) |
 | OpenZeppelin stellar-access and stellar-contract-utils | Administrator authorization and emergency pause | [Registry](contracts/registry/src/lib.rs) |
 | Stellar Asset Contract | Transfers test XLM with payer authorization | [Freight Consumer](contracts/freight/src/lib.rs) |
 | Stellar CLI and JS SDK | Build, deploy, publish and inspect transactions | [Demo](scripts/testnet.mjs) · [Verifier](scripts/verify-testnet.mjs) |
@@ -90,20 +101,27 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 ```mermaid
 flowchart LR
     A[Public web source] --> B[Node extraction rules]
-    G[Public JSON API] -->|Browser GET| C
     B --> C[React workspace]
-    S[Sample data] --> C
-    C <--> D[Rust via WebAssembly]
-    C <--> E[Browser storage]
-    C --> F[Freight simulator]
-    F <--> D
-    B --> P[Separate Testnet publisher]
+    G[Public JSON API] -->|Browser GET| C
+    C <--> D[Shared Rust rules via WebAssembly]
+    C -->|Test account registers, publishes and pays| R[Oracle Registry]
     M[JSON template] --> CLI[Stellar CLI and JS SDK]
-    CLI -->|Install rules| R
-    P --> R[Oracle Registry]
+    B --> CLI
+    CLI -->|Installs a project and publishes| R
     R -->|Versioned reading| H[Freight Consumer]
     H -->|Authorized surcharge| T[Stellar Asset Contract]
 ```
+
+| Folder | Responsibility |
+|---|---|
+| [crates/core](crates/core/src/lib.rs) | The only copy of the publication limits and the payment rule. Pure Rust. |
+| [contracts](contracts/) | Storage, signatures, time and token transfers around that rule. |
+| [crates/browser](crates/browser/src/lib.rs) | WebAssembly exports of the same rule for the simulator. |
+| [src/rule.ts](src/rule.ts) | Turns a reading and its source into the integers, limits and hash stored on-chain. The browser and the scripts share it. |
+| [src/testnet.ts](src/testnet.ts) | Everything the browser sends to Stellar. |
+| [src/useWorkspace.ts](src/useWorkspace.ts) and [src/components](src/components/) | State and screens. |
+| [server/extract.ts](server/extract.ts) | Reviewed parsers for the fixed publishers. |
+| [scripts](scripts/) | Install, publish, verify and test a project from a template. |
 
 ## Design decisions
 
@@ -111,11 +129,13 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Keep one [payment rule](crates/core/src/lib.rs) for the contract and the simulator, with the same error codes. | The two former copies disagreed on the maximum age of a reading. | Testing two implementations against each other. |
+| 2026-12-17 | Publish from the browser with a disposable Testnet account. | Anyone can create an oracle and see a contract use it without installing a wallet. | Keeping a publisher key on the server. Requiring a wallet extension for a Testnet demo. |
 | 2026-12-17 | Reuse compiled WASM, deterministic per-project addresses and owner-scoped feed names. | A retry recovers the same contracts and history without storing private keys in the application. | Redeploying for every reading or adding a factory contract. |
 | 2026-12-17 | Share one registry across feeds and keep the consumer independent. | A payer pins a specific version, sequence, rule hash and spending cap. | One deployment per feed and a price-only schema. |
 | 2026-12-17 | Pin Soroban SDK 28.0.0 for the two contracts. | The published OpenZeppelin 0.8.0 crates depend on SDK 28. Both binaries ran on protocol 30. | Mixing SDK 30 host types with SDK 28 dependencies. |
 | 2026-12-17 | Inspect [public JSON APIs](src/api.ts) directly in the browser. | A single response can feed independently monitored fields while the server stays restricted to known publishers. | A server proxy for arbitrary URLs. |
-| 2026-12-16 | Run [Rust checks](crates/core/src/lib.rs) as WebAssembly in the browser. | The offline demo exercises the same arithmetic and rejection paths. | A separate mock payment formula. |
+| 2026-12-16 | Run Rust checks as [WebAssembly in the browser](crates/browser/src/lib.rs). | The offline demo exercises the arithmetic and rejection paths. | A separate mock payment formula. |
 | 2026-12-16 | Limit [extraction](server/extract.ts) to fixed publisher URLs and field rules. | Review each parser and avoid sending arbitrary URLs to the server. | Running generated scraper code. |
 
 ## Run it locally
@@ -130,9 +150,10 @@ npm run dev
 
 Open the local URL printed by Vite. No environment variables are required. After editing Rust, restart the dev command to rebuild the embedded module.
 
-Run tests, type-check, build and serve the single-file app with web readings enabled.
+Run the linter and tests, type-check, build and serve the single-file app with web readings enabled.
 
 ```bash
+npm run lint
 npm test
 npm run build
 npm run preview
@@ -163,7 +184,7 @@ npm run oracle:verify
 npm run oracle:publish
 ```
 
-To create a separate market data project, run `npm run oracle:init -- markets xlm eur`, review the new JSON, then use `npm run oracle:deploy -- contracts/templates/markets.json`. CLI deployment supports the seven reviewed fields. Arbitrary JSON API URLs remain browser-only.
+To create a separate market data project, run `npm run oracle:init -- markets xlm eur`, review the new JSON, then use `npm run oracle:deploy -- contracts/templates/markets.json`. CLI deployment supports the seven reviewed fields. Arbitrary JSON API URLs are read and published only from the browser.
 
 `npm run oracle:smoke` tests the installed default freight project with a fresh Friendbot-funded payer. It sends a test XLM payment and an intentionally rejected duplicate. It requires a fresh published rate. Verify its receipt with `npm run testnet:verify -- .stellar/deployments/settlement.json`.
 
@@ -177,15 +198,17 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 
 | What | Result | How it was measured |
 |---|---|---|
-| Integration tests | 10 passed | `npm run contracts:test` on December 17, 2026 |
-| Optimized WASM | 17,891 bytes registry and 10,338 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
+| Rust tests | 11 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
+| TypeScript tests | 23 passed | `npm test` on December 17, 2026 |
+| Optimized WASM | 17,941 bytes registry and 10,313 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
-| Preset HTML, XML and JSON extraction, custom public JSON APIs, evidence checks and a local refresh schedule | Initial chart history is illustrative. AI rule generation, Firecrawl and a hosted scheduler are pending. |
-| Two deployed contracts and a script that reads live pages and transfers test XLM | The dashboard creates local feeds. Playground uses simulated USDC. Wallet approval, unattended publication and real-money settlement are outside this demo. |
+| Preset HTML, XML and JSON extraction, custom public JSON APIs, evidence checks and a local refresh schedule | Initial chart history is illustrative. AI rule generation, Firecrawl and a hosted scheduler are pending. Publication stops when the page closes. |
+| Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
+| Two deployed contracts and scripts that read live pages and transfer test XLM | The recorded contracts were built before the payment rule moved to the shared crate. The current build passed the same test with throwaway accounts, but the recorded addresses still run the previous binary. `oracle:verify` reports that difference after a local build. |
 
 **Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. The freight readings expire for consumption after one hour, and weather readings after 30 minutes. Their history is still available subject to Testnet resets and storage restoration.
 
@@ -195,4 +218,4 @@ The registry and freight logic are original to DataRelay. They use [OpenZeppelin
 
 ## License
 
-TODO
+[MIT](LICENSE)
