@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { ModalBox } from './ui'
 
 export function Confirm({
@@ -17,7 +18,7 @@ export function Confirm({
     <ModalBox title={title} close={cancel}>
       <p>{text}</p>
       <div className="actions">
-        <button onClick={cancel}>Cancel</button>
+        <button onClick={cancel}>{t('Cancel')}</button>
         <button className="danger" onClick={confirm}>
           {action}
         </button>

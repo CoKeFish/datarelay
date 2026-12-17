@@ -1,3 +1,4 @@
+import { t, label, locale, numberText } from '../i18n'
 import { useState } from 'react'
 import { ArrowUpRight, Download } from 'lucide-react'
 import bridge from '../../contracts/deployments/bridge.json'
@@ -5,7 +6,7 @@ import proof from '../../contracts/deployments/settlement.json'
 import weather from '../../contracts/deployments/weather.json'
 import bridgeTemplate from '../../contracts/templates/bridge.json'
 import weatherTemplate from '../../contracts/templates/weather.json'
-import { contractUrl, txUrl } from '../format'
+import { contractUrl, txUrl, shortDate } from '../format'
 import { sources } from '../sources'
 import { parseTemplate, type Template } from '../template'
 import { Val } from './ui'
@@ -21,7 +22,7 @@ export function DownloadTemplate({ template }: { template: Template }) {
       }
     >
       <Download />
-      Download Testnet template
+      {t('Download Testnet template')}
     </a>
   )
 }
@@ -33,23 +34,23 @@ function TemplateProof() {
   return (
     <div className="proof">
       <label>
-        Deployed template
+        {t('Deployed template')}
         <select value={project} onChange={(e) => choose(e.target.value)}>
-          <option value="bridge">Freight · Registry and consumer</option>
-          <option value="weather">Weather · Registry only</option>
+          <option value="bridge">{t('Freight · Registry and consumer')}</option>
+          <option value="weather">{t('Weather · Registry only')}</option>
         </select>
       </label>
       <div className="metric">
-        <div className="small-title">Published readings · Ledger {tx.ledger}</div>
+        <div className="small-title">
+          {t('Published readings · Ledger')} {tx.ledger}
+        </div>
         {template.feeds.map((f) => {
           const r = Object.values(deployment.fields).find((row) => row.source === f.source)!
           return (
             <div className="between template-field" key={f.name}>
               <span>
-                {sources[f.source].name}
-                <small>
-                  Feed #{r.id} · Sequence {r.seq}
-                </small>
+                {label(sources[f.source].name)}
+                <small>{t('Feed #{id} · Sequence {seq}', { id: r.id, seq: r.seq })}</small>
               </span>
               <Val k={f.source} n={Number(r.value) / 10 ** r.decimals} />
             </div>
@@ -59,7 +60,7 @@ function TemplateProof() {
       <div className="chain-links">
         {Object.entries(deployment.contracts).map(([key, c]) => (
           <a key={key} target="_blank" rel="noreferrer" href={contractUrl(c.id)}>
-            <strong>{key === 'registry' ? 'Oracle Registry' : 'Freight Consumer'}</strong>
+            <strong>{key === 'registry' ? t('Oracle Registry') : t('Freight Consumer')}</strong>
             <small>
               {c.id.slice(0, 6)}…{c.id.slice(-5)}
             </small>
@@ -67,15 +68,16 @@ function TemplateProof() {
           </a>
         ))}
         <a target="_blank" rel="noreferrer" href={txUrl(tx.hash)}>
-          <strong>Publication</strong>
-          <small>View transaction</small>
+          <strong>{t('Publication')}</strong>
+          <small>{t('View transaction')}</small>
           <ArrowUpRight />
         </a>
       </div>
       <DownloadTemplate template={template} />
       <p className="hint">
-        Recorded Testnet snapshot. Deploy the template with the local CLI. Signing keys stay outside
-        this browser.
+        {t(
+          'Recorded Testnet snapshot. Deploy the template with the local CLI. Signing keys stay outside this browser.',
+        )}
       </p>
       <code className="deploy-command">
         npm run oracle:deploy -- contracts/templates/{project}.json
@@ -89,10 +91,10 @@ export function Proof() {
     <>
       <div className="source-mode proof-switch">
         <button aria-pressed={!templates} onClick={() => setTemplates(false)}>
-          Payment receipt
+          {t('Payment receipt')}
         </button>
         <button aria-pressed={templates} onClick={() => setTemplates(true)}>
-          Templates
+          {t('Templates')}
         </button>
       </div>
       {templates ? <TemplateProof /> : <PaymentProof />}
@@ -102,25 +104,29 @@ export function Proof() {
 function PaymentProof() {
   const { contracts, transactions: tx, payment, fields } = proof
   const xlm = (amount: string) =>
-    (Number(amount) / 1e7).toLocaleString('en-US', { maximumFractionDigits: 7 })
+    (Number(amount) / 1e7).toLocaleString(locale(), { maximumFractionDigits: 7 })
   const rows = [
-    ['Oracle Registry', contracts.registry.id, 'Contract'],
-    ['Freight Consumer', contracts.freight.id, 'Contract'],
-    ['Three readings published', tx.publish.hash, 'Ledger ' + tx.publish.ledger],
-    ['Surcharge transferred', tx.settle.hash, '+' + xlm(payment.amount) + ' XLM'],
-    ['Duplicate rejected', tx.duplicate.hash, 'Error ' + tx.duplicate.contractError],
+    [t('Oracle Registry'), contracts.registry.id, t('Contract')],
+    [t('Freight Consumer'), contracts.freight.id, t('Contract')],
+    [t('Three readings published'), tx.publish.hash, 'Ledger ' + tx.publish.ledger],
+    [t('Surcharge transferred'), tx.settle.hash, '+' + xlm(payment.amount) + ' XLM'],
+    [t('Duplicate rejected'), tx.duplicate.hash, t('Error ') + tx.duplicate.contractError],
   ]
   return (
     <div className="proof">
       <p>
-        Recorded on {new Date(Number(payment.settledAt) * 1000).toISOString().slice(0, 10)} ·
-        Stellar Testnet
+        {t('Recorded on')}{' '}
+        {shortDate(new Date(Number(payment.settledAt) * 1000).toISOString().slice(0, 10))} · Stellar
+        Testnet
       </p>
       <div className="metric">
-        <div className="small-title">Order #{payment.orderId} · Container freight</div>
+        <div className="small-title">
+          {t('Order #{id} · Container freight', { id: payment.orderId })}
+        </div>
         <div className="large">{xlm(payment.amount)} XLM</div>
         <p>
-          {xlm(payment.base)} XLM × {fields.container.value.toFixed(2)}% · Test funds
+          {xlm(payment.base)} XLM × {numberText(fields.container.value, 2)}
+          {t('% · Test funds')}
         </p>
       </div>
       <div className="chain-links">
@@ -138,11 +144,13 @@ function PaymentProof() {
         ))}
       </div>
       <div className="notice">
-        The recipient balance stayed at {xlm(payment.afterDuplicate)} XLM after the second attempt.
+        {t('The recipient balance stayed at')} {xlm(payment.afterDuplicate)}{' '}
+        {t('XLM after the second attempt.')}
       </div>
       <p className="hint">
-        This receipt comes from a separate Testnet run. Playground simulations and new dashboard
-        oracles stay local.
+        {t(
+          'This receipt comes from a separate Testnet run. Playground simulations and new dashboard oracles stay local.',
+        )}
       </p>
     </div>
   )

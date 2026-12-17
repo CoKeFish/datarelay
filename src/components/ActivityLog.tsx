@@ -1,6 +1,7 @@
 import { Activity, CheckCircle2, TriangleAlert } from 'lucide-react'
 import type { Log } from '../engine'
-import { stamp } from '../format'
+import { label } from '../i18n'
+import { stamp, activityDetail } from '../format'
 
 const icons = { ok: CheckCircle2, warn: TriangleAlert, info: Activity }
 
@@ -13,8 +14,8 @@ export function ActivityLog({ logs }: { logs: Log[] }) {
           <div className={'log ' + log.kind} key={i}>
             <Icon />
             <div>
-              <strong>{log.title}</strong>
-              <small>{log.detail}</small>
+              <strong>{label(log.title)}</strong>
+              <small>{activityDetail(log)}</small>
             </div>
             <time>{stamp(log.time)}</time>
           </div>

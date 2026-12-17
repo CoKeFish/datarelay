@@ -1,4 +1,7 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { t, getLanguage, subscribe, locales } from './i18n'
+import { LanguagePicker } from './components/LanguagePicker'
+import { displayName } from './format'
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity,
@@ -79,6 +82,17 @@ function useNow(milliseconds: number) {
 }
 
 function App() {
+  const language = useSyncExternalStore(subscribe, getLanguage)
+  useEffect(() => {
+    document.documentElement.lang = locales[language]
+    document.title = t('DataRelay — Web data, delivered')
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute(
+        'content',
+        t('Build no-code oracles from websites and public APIs for smart contracts on Stellar.'),
+      )
+  }, [language])
   const workspace = useWorkspace()
   const { data, busy, temporary } = workspace
   const now = useNow(10000)
@@ -86,6 +100,7 @@ function App() {
   const [page, go] = usePage(() => show(null))
   const [id, select] = useState('')
   const [url, setUrl] = useState('')
+  const [lastCreatedId, setLastCreatedId] = useState('')
   const [toast, message] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => message(''), 3000)
@@ -104,11 +119,12 @@ function App() {
   }
   function add(feeds: Feed[]) {
     workspace.add(feeds)
+    setLastCreatedId(feeds[0].id)
     setUrl('')
     go('Oracles')
     if (feeds.length === 1) return details(feeds[0])
     close()
-    message(feeds.length + ' oracles created')
+    message(t('{n} oracles created', { n: feeds.length }))
   }
 
   return (
@@ -125,7 +141,11 @@ function App() {
         <>
           <header>
             <div className="wrap bar">
-              <button className="logo" aria-label="DataRelay home" onClick={() => go('Overview')}>
+              <button
+                className="logo"
+                aria-label={t('DataRelay home')}
+                onClick={() => go('Overview')}
+              >
                 <Brand size={34} />
                 DataRelay
               </button>
@@ -137,18 +157,19 @@ function App() {
                     onClick={() => go(label)}
                   >
                     <Icon />
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </nav>
               <div className="right">
+                <LanguagePicker />
                 <button className="flat" onClick={() => show('docs')}>
                   <BookOpen />
-                  Docs
+                  {t('Docs')}
                 </button>
                 <span className="environment">
                   <i />
-                  {offline ? 'Offline' : 'Local sandbox'}
+                  {t(offline ? 'Offline' : 'Local sandbox')}
                 </span>
               </div>
             </div>
@@ -156,7 +177,7 @@ function App() {
           <main className="wrap">
             {temporary && (
               <div className="notice error">
-                Browser storage is unavailable. Changes may be lost on reload.
+                {t('Browser storage is unavailable. Changes may be lost on reload.')}
               </div>
             )}
             {page === 'Oracles' ? (
@@ -165,9 +186,10 @@ function App() {
                   <img className="relay-art" alt="" src={courier} />
                   <div className="hero-text">
                     <h1>
-                      Your oracle desk<span>.</span>
+                      {t('Your oracle desk')}
+                      <span>.</span>
                     </h1>
-                    <p>Choose a website or API to send a reading to Stellar.</p>
+                    <p>{t('Choose a website or API to send a reading to Stellar.')}</p>
                     <form
                       className="url"
                       onSubmit={(e) => {
@@ -177,56 +199,63 @@ function App() {
                     >
                       <Link2 size={21} />
                       <input
-                        aria-label="Source URL"
-                        placeholder="Paste a URL..."
+                        aria-label={t('Source URL')}
+                        placeholder={t('Paste a URL...')}
                         value={url}
                         onChange={(e) => setUrl(e.target.value)}
                       />
                       <button className="primary">
                         <Plus size={18} />
-                        Create oracle
+                        {t('Create oracle')}
                       </button>
                     </form>
                     <div className="examples">
-                      <span>Try a source</span>
+                      <span>{t('Try a source')}</span>
                       <button onClick={() => start(ODFL)}>
-                        Freight rates
+                        {t('Freight rates')}
                         <ArrowUpRight />
                       </button>
                       <button onClick={() => start(EIA)}>
-                        Fuel prices
+                        {t('Fuel prices')}
                         <ArrowUpRight />
                       </button>
                       <button onClick={() => start(exampleUrl)}>
-                        Exchange rates
+                        {t('Exchange rates')}
                         <ArrowUpRight />
                       </button>
                     </div>
                   </div>
                 </section>
-                <OracleTable feeds={data.feeds} busy={busy} now={now} open={details} />
+                {/* Reset search and status only after a successful creation. */}
+                <OracleTable
+                  key={lastCreatedId}
+                  feeds={data.feeds}
+                  busy={busy}
+                  now={now}
+                  open={details}
+                />
                 <footer>
                   <Info />
-                  Initial values and trends are examples.{' '}
+                  {t('Initial values and trends are examples.')}{' '}
                   <button className="flat" onClick={() => show('docs')}>
-                    How it works <ArrowUpRight />
+                    {t('How it works')} <ArrowUpRight />
                   </button>
                   <button className="flat proof-btn" onClick={() => show('proof')}>
                     <ShieldCheck />
-                    Testnet proof
+                    {t('Testnet proof')}
                   </button>
                 </footer>
               </>
             ) : page === 'Activity' ? (
               <>
-                <h1>Activity</h1>
-                <p>Recent checks, publications and payments from this browser.</p>
+                <h1>{t('Activity')}</h1>
+                <p>{t('Recent checks, publications and payments from this browser.')}</p>
                 <ActivityLog logs={data.logs} />
               </>
             ) : (
               <>
-                <h1>Playground</h1>
-                <p>Test how a freight payment responds to a published fuel surcharge.</p>
+                <h1>{t('Playground')}</h1>
+                <p>{t('Test how a freight payment responds to a published fuel surcharge.')}</p>
                 <Playground
                   workspace={workspace}
                   now={now}
@@ -245,29 +274,31 @@ function App() {
         </div>
       )}
       {modal === 'new' && (
-        <ModalBox title="Create oracle" close={close}>
+        <ModalBox title={t('Create oracle')} close={close}>
           <Builder initial={url} add={add} />
         </ModalBox>
       )}
       {modal === 'proof' && (
-        <ModalBox title="Testnet proof" close={close}>
+        <ModalBox title={t('Testnet proof')} close={close}>
           <Proof />
         </ModalBox>
       )}
       {modal === 'docs' && (
-        <ModalBox title="About DataRelay" close={close}>
+        <ModalBox title={t('About DataRelay')} close={close}>
           <Docs />
           <button className="wide" onClick={() => show('reset')}>
             <RotateCcw />
-            Reset sandbox
+            {t('Reset sandbox')}
           </button>
         </ModalBox>
       )}
       {modal === 'reset' && (
         <Confirm
-          title="Reset sandbox?"
-          text="Replace your local oracles, history and payment records with the five examples? Anything already published stays on Testnet."
-          action="Reset sandbox"
+          title={t('Reset sandbox?')}
+          text={t(
+            'Replace your local oracles, history and payment records with the five examples? Anything already published stays on Testnet.',
+          )}
+          action={t('Reset sandbox')}
           cancel={close}
           confirm={() => {
             workspace.reset()
@@ -275,20 +306,23 @@ function App() {
             go('Oracles')
             setUrl('')
             close()
-            message('Samples restored')
+            message(t('Samples restored'))
           }}
         />
       )}
       {modal === 'delete' && current && (
         <Confirm
-          title="Delete oracle?"
-          text={`Remove ${current.name} and its readings from this browser? Activity, payment records and published readings will remain.`}
-          action="Delete oracle"
+          title={t('Delete oracle?')}
+          text={t(
+            'Remove {name} and its readings from this browser? Activity, payment records and published readings will remain.',
+            { name: displayName(current) },
+          )}
+          action={t('Delete oracle')}
           cancel={() => show('detail')}
           confirm={() => {
             workspace.remove(current)
             close()
-            message('Oracle deleted')
+            message(t('Oracle deleted'))
           }}
         />
       )}

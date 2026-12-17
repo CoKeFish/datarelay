@@ -1,3 +1,4 @@
+import { t, label } from '../i18n'
 import { useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import { makeFeed, meta, type Feed } from '../engine'
@@ -11,7 +12,7 @@ export type Draft = { origin: Origin; reading: Reading; name: string }
 const scaleNames: Record<number, string> = {
   1: 'As written',
   10: '÷ 10',
-  100: '÷ 100 (cents)',
+  100: t('÷ 100 (cents)'),
   1000: '÷ 1,000',
   1000000: '÷ 1,000,000',
 }
@@ -43,29 +44,29 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
     <div className="review-row">
       <div className="metric between">
         <div>
-          <div className="small-title">{info.field}</div>
+          <div className="small-title">{origin.web ? info.field : label(info.field)}</div>
           <Val k={origin.key} n={reading.value} unit={info.unit} />
         </div>
         <span className="passed">
           <ShieldCheck />
-          Checks passed
+          {t('Checks passed')}
         </span>
       </div>
       <Evidence k={origin.key} r={reading} web={origin.web} />
       <div className={origin.key === 'web' ? 'two-field' : ''}>
         <label>
-          Oracle name
+          {t('Oracle name')}
           <input
             maxLength={50}
             required
-            value={name}
+            value={label(name)}
             onChange={(e) => edit({ name: e.target.value })}
           />
         </label>
         {origin.key === 'web' && (
           <>
             <label>
-              Unit (optional)
+              {t('Unit (optional)')}
               <input
                 maxLength={10}
                 placeholder="USD, %, °C"
@@ -76,14 +77,14 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
               />
             </label>
             <label>
-              Scale
+              {t('Scale')}
               <select
                 value={origin.web.divide}
                 onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
               >
                 {scales.map((scale) => (
                   <option key={scale} value={scale} disabled={!rescale(draft, scale)}>
-                    {scaleNames[scale]}
+                    {label(scaleNames[scale])}
                   </option>
                 ))}
               </select>
@@ -95,12 +96,22 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
   )
 }
 function hint(valid: boolean, sample: boolean) {
-  if (!valid) return 'Give each oracle a distinct name, and the composite a name too.'
-  if (sample) return 'Samples replay the same example and stay in this browser.'
-  return 'Scheduled checks run while this dashboard is open. Publish to Testnet from the next screen.'
+  if (!valid) return t('Give each oracle a distinct name, and the composite a name too.')
+  if (sample) return t('Samples replay the same example and stay in this browser.')
+  return t(
+    'Scheduled checks run while this dashboard is open. Publish to Testnet from the next screen.',
+  )
+}
+
+export type ReviewOptions = {
+  frequency: number
+  change: number
+  composite: boolean
+  groupName: string
 }
 
 export function Review({
+  saved,
   initial,
   minutes,
   back,
@@ -108,14 +119,15 @@ export function Review({
 }: {
   initial: Draft[]
   minutes: number
-  back: () => void
+  saved?: ReviewOptions
+  back: (rows: Draft[], options: ReviewOptions) => void
   add: (feeds: Feed[]) => void
 }) {
   const [drafts, setDrafts] = useState(initial)
-  const [frequency, setFrequency] = useState(minutes)
-  const [change, setChange] = useState(0)
-  const [composite, setComposite] = useState(false)
-  const [groupName, setGroupName] = useState('')
+  const [frequency, setFrequency] = useState(saved?.frequency ?? minutes)
+  const [change, setChange] = useState(saved?.change ?? 0)
+  const [composite, setComposite] = useState(Boolean(saved?.composite && initial.length > 1))
+  const [groupName, setGroupName] = useState(saved?.groupName ?? '')
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
   const valid = distinct && (!composite || Boolean(groupName.trim()))
@@ -151,22 +163,22 @@ export function Review({
       ))}
       <div className={hasFree ? 'two-field' : ''}>
         <label>
-          Refresh every
+          {t('Refresh every')}
           <select value={frequency} onChange={(e) => setFrequency(Number(e.target.value))}>
             {Object.entries(periods).map(([value, name]) => (
               <option key={value} value={value}>
-                {name === 'hour' ? '1 hour' : name === 'day' ? '24 hours' : name}
+                {name === 'hour' ? t('1 hour') : name === 'day' ? t('24 hours') : label(name)}
               </option>
             ))}
           </select>
         </label>
         {hasFree && (
           <label>
-            Largest change accepted
+            {t('Largest change accepted')}
             <select value={change} onChange={(e) => setChange(Number(e.target.value))}>
               {changes.map(([name], i) => (
                 <option key={name} value={i}>
-                  {name}
+                  {label(name)}
                 </option>
               ))}
             </select>
@@ -181,15 +193,15 @@ export function Review({
               checked={composite}
               onChange={(e) => setComposite(e.target.checked)}
             />
-            Keep them in one composite oracle
+            {t('Keep them in one composite oracle')}
           </label>
           {composite && (
             <label>
-              Composite name
+              {t('Composite name')}
               <input
                 maxLength={32}
                 required
-                placeholder="Game prices"
+                placeholder={t('Game prices')}
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
               />
@@ -199,17 +211,20 @@ export function Review({
       )}
       <p className="hint">{hint(valid, drafts[0].reading.sample)}</p>
       <div className="actions">
-        <button type="button" onClick={back}>
+        <button
+          type="button"
+          onClick={() => back(drafts, { frequency, change, composite, groupName })}
+        >
           <ArrowLeft />
-          Back
+          {t('Back')}
         </button>
         <button className="primary" disabled={!valid}>
           <Check />
           {composite
-            ? 'Create composite oracle'
+            ? t('Create composite oracle')
             : drafts.length === 1
-              ? 'Approve & create'
-              : 'Create ' + drafts.length + ' oracles'}
+              ? t('Approve & create')
+              : t('Create {n} oracles', { n: drafts.length })}
         </button>
       </div>
     </form>

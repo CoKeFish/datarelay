@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { t, label } from '../i18n'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ArrowUpRight, Globe2, Link2, Plus, RefreshCw, ScanSearch } from 'lucide-react'
 import { fromServer, offline, read, type Feed } from '../engine'
 import {
@@ -13,7 +14,10 @@ import {
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PresetFields } from './FieldPickers'
-import { Review, type Draft } from './Review'
+import { Review, type Draft, type ReviewOptions } from './Review'
+
+type Edits = { name: string; unit?: string; divide?: number }
+const fieldId = (url: string, locator: Locator) => JSON.stringify([url, locator])
 
 type Found = Inspection & { url: string }
 /** A number chosen on one address, kept while the owner adds others. */
@@ -28,7 +32,9 @@ async function inspect(input: string): Promise<Found> {
   const url = publicUrl(input.trim().split('#')[0])
   const found = await fromServer<Inspection>('inspect?url=' + encodeURIComponent(url))
   if (!found.candidates.length)
-    throw Error('No numbers found. The page may draw its content with scripts or ask for a login.')
+    throw Error(
+      t('No numbers found. The page may draw its content with scripts or ask for a login.'),
+    )
   return { ...found, url }
 }
 async function askAgent(url: string, request: string) {
@@ -56,15 +62,23 @@ function nameFor({ url, locator }: WebField) {
   return label.slice(-50) || new URL(url).hostname.slice(0, 50)
 }
 /** Write the recipe and read through it, as every later refresh will. */
-async function draftWeb({ url, decimal, candidate, hint }: Kept): Promise<Draft> {
+async function draftWeb({ url, decimal, candidate, hint }: Kept, saved?: Edits): Promise<Draft> {
   const { locator } = candidate
-  const unit = hint?.unit || candidate.unit
-  const web: WebField = { url, locator, decimal, divide: hint?.divide ?? 1, unit }
+  const unit = saved?.unit ?? (hint?.unit || candidate.unit)
+  const web: WebField = { url, locator, decimal, divide: saved?.divide ?? hint?.divide ?? 1, unit }
   const origin: Origin = { key: 'web', web }
-  return { origin, reading: await read(origin, false), name: hint?.name || nameFor(web) }
+  return {
+    origin,
+    reading: await read(origin, false),
+    name: saved?.name ?? (hint?.name || nameFor(web)),
+  }
 }
-async function draftPreset(key: Key, sample: boolean): Promise<Draft> {
-  return { origin: { key }, reading: await read({ key }, sample), name: sources[key].name }
+async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Draft> {
+  return {
+    origin: { key },
+    reading: await read({ key }, sample),
+    name: saved?.name ?? label(sources[key].name),
+  }
 }
 
 export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]) => void }) {
@@ -78,6 +92,21 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   const [basket, setBasket] = useState<Kept[]>([])
   const [sampleMode, setSampleMode] = useState(offline)
   const [drafts, setDrafts] = useState<Draft[]>([])
+  const edits = useRef(new Map<string, Edits>())
+  const [options, setOptions] = useState<ReviewOptions>()
+  const addressCount = new Set(basket.map((item) => item.url)).size
+  function back(rows: Draft[], preferences: ReviewOptions) {
+    for (const { origin, name } of rows) {
+      const web = origin.web
+      edits.current.set(web ? fieldId(web.url, web.locator) : origin.key, {
+        name,
+        unit: web?.unit,
+        divide: web?.divide,
+      })
+    }
+    setOptions(preferences)
+    setDrafts([])
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [agent, setAgent] = useState(false)
@@ -99,6 +128,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   const onlyBasket = custom && !found && !url.trim() && basket.length > 0
 
   function open(text: string, any = custom) {
+    if (custom !== any || (!custom && url !== text)) setOptions(undefined)
     setUrl(text)
     setFields(choices(text).slice(0, 1))
     setCustom(any)
@@ -106,7 +136,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     setFound(undefined)
     setSelected([])
     setHints({})
-    setSampleMode(offline)
+    if (any) setSampleMode(offline)
   }
   function addAnother() {
     setBasket([...basket, ...chosen()])
@@ -121,12 +151,23 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   async function next() {
     if (!custom) {
       if (!fields.length)
-        throw Error('Choose a preset and at least one field, or switch to Any address.')
-      setDrafts(await Promise.all(fields.map((key) => draftPreset(key, sampleMode))))
+        throw Error(t('Choose a preset and at least one field, or switch to Any address.'))
+      setDrafts(
+        await Promise.all(
+          fields.map((key) => draftPreset(key, sampleMode, edits.current.get(key))),
+        ),
+      )
     } else if (found || onlyBasket) {
       const all = [...basket, ...chosen()]
-      if (all.length > maxFields) throw Error(`Choose up to ${maxFields} numbers in total.`)
-      setDrafts(await Promise.all(all.map(draftWeb)))
+      if (all.length > maxFields)
+        throw Error(t('Choose up to {n} numbers in total.', { n: maxFields }))
+      setDrafts(
+        await Promise.all(
+          all.map((item) =>
+            draftWeb(item, edits.current.get(fieldId(item.url, item.candidate.locator))),
+          ),
+        ),
+      )
     } else {
       const result = await inspect(url)
       setFound(result)
@@ -140,16 +181,16 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     try {
       await next()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read this source.')
+      setError(e instanceof Error ? e.message : t('Could not read this source.'))
     } finally {
       setBusy(false)
     }
   }
   const steps = (
     <div className="steps">
-      <span className="current">{'01　Source'}</span>
+      <span className="current">{t('01　Source')}</span>
       <b />
-      <span className={drafts.length ? 'current' : ''}>{'02　Review & create'}</span>
+      <span className={drafts.length ? 'current' : ''}>{t('02　Review & create')}</span>
     </div>
   )
   if (drafts.length)
@@ -159,7 +200,8 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
         <Review
           initial={drafts}
           minutes={custom ? 60 : sources[fields[0]].interval}
-          back={() => setDrafts([])}
+          saved={options}
+          back={back}
           add={add}
         />
       </>
@@ -177,7 +219,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               onClick={() => open(custom ? '' : url, false)}
             >
               <Globe2 />
-              Presets
+              {t('Presets')}
             </button>
             <button
               type="button"
@@ -185,18 +227,22 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               onClick={() => open(!custom && matched.length ? '' : url, true)}
             >
               <ScanSearch />
-              Any address
+              {t('Any address')}
             </button>
           </div>
           {custom && basket.length > 0 && (
             <div className="notice kept">
               <div className="between">
                 <strong>
-                  {basket.length} kept from {new Set(basket.map((kept) => kept.url)).size} address
-                  {new Set(basket.map((kept) => kept.url)).size > 1 ? 'es' : ''}
+                  {t(
+                    addressCount === 1
+                      ? '{n} kept from {count} address'
+                      : '{n} kept from {count} addresses',
+                    { n: basket.length, count: addressCount },
+                  )}
                 </strong>
                 <button type="button" className="flat" onClick={() => setBasket([])}>
-                  Clear
+                  {t('Clear')}
                 </button>
               </div>
               <small>
@@ -205,7 +251,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             </div>
           )}
           <label>
-            {custom ? 'Public page or JSON address' : 'Public URL'}
+            {custom ? t('Public page or JSON address') : t('Public URL')}
             <div className="input-wrap">
               <Link2 />
               <input
@@ -221,16 +267,16 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           {custom && (
             <div className="api-caption between">
               <button type="button" className="flat" onClick={() => open(exampleUrl, true)}>
-                Try exchange rates <ArrowUpRight />
+                {t('Try exchange rates')} <ArrowUpRight />
               </button>
               <small>HTML · JSON</small>
             </div>
           )}
           {custom && !found && !basket.length && (
             <p className="hint">
-              Public HTTPS pages and JSON, without a login. DataRelay opens the address from its
-              server and lists the numbers it finds. Never paste credentials. The address becomes
-              public if you publish the oracle.
+              {t(
+                'Public HTTPS pages and JSON, without a login. DataRelay opens the address from its server and lists the numbers it finds. Never paste credentials. The address becomes public if you publish the oracle.',
+              )}
             </p>
           )}
           {found && (
@@ -248,7 +294,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
                 onClick={addAnother}
               >
                 <Plus />
-                Add numbers from another address
+                {t('Add numbers from another address')}
               </button>
             </>
           )}
@@ -273,18 +319,21 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
                   setSampleMode(e.target.checked)
                 }}
               />
-              Use a built-in sample{offline ? ' · Offline mode' : ''}
+              {t('Use a built-in sample')}
+              {offline ? t(' · Offline mode') : ''}
             </label>
           )}
-          {unavailable && <p className="hint">Offline mode only has the preset samples.</p>}
+          {unavailable && <p className="hint">{t('Offline mode only has the preset samples.')}</p>}
           {!custom && (
             <p className="hint">
-              Choose one or more fields from a supported page. Each field becomes a separate oracle.
+              {t(
+                'Choose one or more fields from a supported page. Each field becomes a separate oracle.',
+              )}
             </p>
           )}
           {error && (
             <div className="notice error" role="alert">
-              {error}
+              {label(error)}
             </div>
           )}
           <button
@@ -293,10 +342,10 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           >
             {busy && <RefreshCw className="spin" />}
             {busy
-              ? 'Reading source…'
+              ? t('Reading source…')
               : custom && !found && !onlyBasket
-                ? 'Find numbers'
-                : 'Preview reading'}
+                ? t('Find numbers')
+                : t('Preview reading')}
             {!busy && <ArrowRight />}
           </button>
         </fieldset>

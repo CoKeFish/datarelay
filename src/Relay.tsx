@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useId } from 'react'
 import mark from './brand.svg?inline'
 
@@ -30,7 +31,7 @@ export function Chart({
   return (
     <svg
       className={large ? 'bigchart' : 'spark'}
-      aria-label={points.length + ' observations'}
+      aria-label={t('{n} observations', { n: points.length })}
       role="img"
       viewBox={'0 0 ' + w + ' ' + h}
       preserveAspectRatio="none"

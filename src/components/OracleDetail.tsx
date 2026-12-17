@@ -1,6 +1,7 @@
+import { t, label } from '../i18n'
 import { ArrowRight, FlaskConical, Pause, Play, RefreshCw, ScanSearch, Trash2 } from 'lucide-react'
 import { meta, offline, type Feed } from '../engine'
-import { stamp } from '../format'
+import { stamp, displayName } from '../format'
 import { Chart } from '../Relay'
 import { intervalName, isFreight } from '../sources'
 import { makeTemplate } from '../template'
@@ -21,9 +22,9 @@ type Props = {
   test: () => void
 }
 function refreshLabel(feed: Feed, busy: boolean) {
-  if (busy) return 'Checking…'
-  if (offline) return 'Replay sample'
-  return feed.readings[0].sample ? 'Fetch live' : 'Refresh'
+  if (busy) return t('Checking…')
+  if (offline) return t('Replay sample')
+  return feed.readings[0].sample ? t('Fetch live') : t('Refresh')
 }
 
 export function OracleDetail({
@@ -40,39 +41,44 @@ export function OracleDetail({
   const reading = feed.readings[0]
   const info = meta(feed)
   return (
-    <ModalBox title={feed.name} close={close}>
+    <ModalBox title={displayName(feed)} close={close}>
       <div className="between">
         <Status feed={feed} />
         <small>
-          Every {intervalName(feed.interval)} · {stamp(reading.time)}
+          {t('Every')} {intervalName(feed.interval)} · {stamp(reading.time)}
         </small>
       </div>
       <div className="metric">
-        <div className="small-title">{feed.error ? 'Last accepted value' : info.field}</div>
+        <div className="small-title">
+          {feed.error ? t('Last accepted value') : feed.web ? info.field : label(info.field)}
+        </div>
         <Val unit={info.unit} k={feed.key} n={reading.value} />
         {feed.points.length > 1 && (
           <>
             <Chart points={feed.points} color={info.color} large />
             <small>
-              {reading.sample ? 'Illustrative trend' : feed.points.length + ' recent readings'}
+              {reading.sample
+                ? t('Illustrative trend')
+                : t('{n} recent readings', { n: feed.points.length })}
             </small>
           </>
         )}
       </div>
       {feed.error && (
         <div className="notice error" role="alert">
-          {feed.error}
+          {label(feed.error)}
         </div>
       )}
       {feed.problem === 'changed' && feed.web && (
         <>
           <p className="hint">
-            The page no longer has the number where the recipe looks, so nothing is published.
-            Finding it again creates a new oracle. This one keeps its history.
+            {t(
+              'The page no longer has the number where the recipe looks, so nothing is published. Finding it again creates a new oracle. This one keeps its history.',
+            )}
           </p>
           <button className="wide" onClick={repair}>
             <ScanSearch />
-            Find the number again
+            {t('Find the number again')}
           </button>
         </>
       )}
@@ -81,16 +87,18 @@ export function OracleDetail({
       <LocalId key={feed.id} id={feed.id} />
       {feed.key !== 'web' && (
         <details className="template-details">
-          <summary>Deploy a separate registry</summary>
+          <summary>{t('Deploy a separate registry')}</summary>
           <p className="hint">
-            Export this preset with default limits to install your own contracts from the CLI.
+            {t(
+              'Export this preset with default limits to install your own contracts from the CLI.',
+            )}
           </p>
           <DownloadTemplate template={makeTemplate('oracle-' + feed.key, [feed.key])} />
         </details>
       )}
       <div className="actions">
         <button
-          aria-label="Delete oracle"
+          aria-label={t('Delete oracle')}
           className="icon-btn red"
           disabled={busy}
           onClick={remove}
@@ -99,7 +107,7 @@ export function OracleDetail({
         </button>
         <button disabled={busy} onClick={togglePause}>
           {feed.paused ? <Play /> : <Pause />}
-          {feed.paused ? 'Resume' : 'Pause'}
+          {feed.paused ? t('Resume') : t('Pause')}
         </button>
         <button className="primary" disabled={feed.paused || busy} onClick={refresh}>
           <RefreshCw className={busy ? 'spin' : ''} />
@@ -109,7 +117,7 @@ export function OracleDetail({
       {isFreight(feed.key) && (
         <button className="wide" onClick={test}>
           <FlaskConical />
-          Test in Playground
+          {t('Test in Playground')}
           <ArrowRight />
         </button>
       )}

@@ -33,7 +33,7 @@ The registry can serve other applications. The freight contract is one independe
 | Task | Where to start | Outcome |
 | --- | --- | --- |
 | Review the example | How it works | Trace the container rate through to the recorded Testnet receipt. |
-| Create an oracle | Create oracle or Launch app | Choose a supported source or public JSON endpoint, preview one or more fields, then approve the readings and interval. Each field becomes its own oracle. |
+| Create an oracle | Create oracle or Launch app | Choose a preset or a public HTML or JSON address, review the readings and interval, then create separate oracles or group their values under one ID. |
 | Inspect a reading | Oracles | Review evidence, freshness, units and publication state. A live reading can be published to Testnet. |
 | Test a decision | Playground | Try a wrong category, an expired rate, a valid order and a duplicate. Activity records the local results. |
 | Verify delivery | Testnet proof | Inspect recorded contract IDs and transactions, or open Templates to inspect the deployments. |
@@ -44,9 +44,9 @@ The registry can serve other applications. The freight contract is one independe
 | --- | --- | --- |
 | Built-in sample | Browser | Replays an example locally. Samples cannot be published. |
 | Reviewed source | Browser and configured publishing service | Once registered with the service, the service reads the source independently and can keep publishing after the browser closes. Without a service publisher the browser handles updates. |
-| Custom public JSON API | Browser | Requires a public HTTPS GET response with CORS access. Updates run while the page is open. |
+| Custom public HTML or JSON | DataRelay server | The server reads the chosen location on the page. The publishing service can keep managed oracles updated after the browser closes. |
 
-- Supported pages use [reviewed extraction rules](server/extract.ts). Automatic scraper generation and Firecrawl are future work. Avoid promising arbitrary website support.
+- Presets use [reviewed extraction rules](server/extract.ts). The [page reader](server/page.ts) can locate numbers in public HTML or JSON responses. It cannot log in or render JavaScript. An optional agent suggests fields on configured servers.
 - The [service schedule](.github/workflows/update-oracles.yml) requests checks twice an hour. Execution can be late. A requested interval is not a delivery guarantee.
 - A failed refresh retains the previous reading and exposes the error. The contract also checks authorization, limits and freshness. A designated publisher attests to the observation. An evidence hash identifies the retained text but cannot establish that the source was accurate.
 - Browser state includes local history and a disposable Testnet account. Never use real funds or paste API credentials. Published source metadata is public.
@@ -55,7 +55,7 @@ The registry can serve other applications. The freight contract is one independe
 
 ## Brand Commitments
 
-Use the name **DataRelay** and the line **Web data, delivered.** Keep the courier and postal identity recognizable. Public product text is in English. Explain the action in everyday language before introducing implementation details.
+Use the name **DataRelay** and the English line **Web data, delivered.** Keep the courier and postal identity recognizable. The interface supports English, Spanish and Brazilian Portuguese. Follow the browser's preferred supported language on first visit, default to English and remember explicit choices locally. Format numbers and dates for the selected language. Preserve user-defined names, source evidence, JSON paths, contract identifiers and units. Explain the action in everyday language before introducing implementation details.
 
 ## Evidence on Hand
 

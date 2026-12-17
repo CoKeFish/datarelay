@@ -1,21 +1,16 @@
-<!--
-Keep this file current: update it in the same commit as any major change or design decision.
-TODO marks what is still unwritten. When a section is done, delete its TODO and its comment.
-Describe only what works today. Anything else goes under "What is real and what is not".
-Delete the sections that do not apply.
--->
-
 # DataRelay
 
-> Create a web oracle without code, publish it to Stellar Testnet and let a contract decide whether its freight surcharge applies to an order.
+**Turn numbers from public web pages and JSON APIs into oracles for Stellar smart contracts, without writing code.**
 
-**Reusable Soroban oracle template, deployed on Stellar Testnet.** The freight project publishes three readings together and settles a surcharge through an independent consumer. The weather project uses the same registry binary alone. Select **Testnet proof → Templates** to inspect the recorded deployments and export a configuration. Oracles created in the browser are published to the same freight registry with a disposable Testnet account, without a wallet.
+[Open DataRelay](https://datarelay-stellar.vercel.app) · [Try the simulator](https://datarelay-stellar.vercel.app/#playground) · [Verify the Testnet payment](#proof-on-testnet) · [Run locally](#run-it-locally)
 
-| | |
-|---|---|
-| Live demo | [datarelay-stellar.vercel.app](https://datarelay-stellar.vercel.app) |
-| Demo video | TODO |
-| Testnet deployment | [Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Consumer](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4) |
+[![DataRelay home screen with Create oracle, Try demo and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
+
+Pick a number, inspect the source excerpt and set how often to check it. Publish one field or [combine up to eight](#a-composite-oracle) under a single ID. A Soroban contract can then read the values and decide when to act.
+
+**In the recorded freight demo**, the contract applied a 62.30% surcharge to a 1,000 XLM order, transferred [623 test XLM](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) and [rejected a second charge](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b). The same registry code also powers a weather oracle. Open **Testnet proof → Templates** to inspect both deployments or [deploy your own](contracts/DEPLOY.md).
+
+**Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Freight Consumer](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
 
 Built for the [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon) hackathon on Stellar.
 
@@ -28,18 +23,31 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need, from one address or from several. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. Select **Publish to Testnet**. The browser registers the rule. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. Several numbers can share one **composite oracle**, whose single number returns all their values. The DataRelay service then reads the pages itself and keeps publishing after the page closes.
+4. Select **Publish to Testnet**. The browser registers the rule. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. A **composite oracle** lets a contract fetch several readings by one group ID. The DataRelay service then reads the pages itself and keeps publishing after the page closes.
 5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
 
 ## Try it in 2 minutes
 
-Select a sample feed on the home page to open its source. The Stellar postmark opens the recorded Testnet proof. **How it works** illustrates the journey of a reading. Select **See the calculation** to inspect the recorded freight order or **Build this oracle** to use its source. **Try demo** opens the payment playground. **Launch app** opens the workspace. Bookmark `#oracles`, `#activity` or `#playground` to return directly.
+DataRelay starts in your browser’s preferred supported language and falls back to English. Choose **EN / ES / PT** on the home page or in the workspace. Your choice stays in this browser. Dates and numbers follow your language. Source excerpts, custom names and contract IDs stay as entered.
+
+| English | Español | Português (Brasil) |
+|---|---|---|
+| Try demo | Probar demo | Ver demo |
+| Create oracle | Crear oráculo | Criar oráculo |
+| Simulate payment | Simular pago | Simular pagamento |
+| Testnet proof | Prueba en Testnet | Prova na Testnet |
+
+**Fastest route.** Open [Playground](https://datarelay-stellar.vercel.app/#playground), select **Simulate payment**, then **Test duplicate payment**. This runs the contract’s Rust rules locally in WebAssembly. No funds move. **Try demo** starts with the next unused order ID, so you can repeat the walkthrough without clearing your history.
+
+**Build the freight oracle yourself**
 
 1. Open the [live demo](https://datarelay-stellar.vercel.app), or [start the app locally](#run-it-locally), and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
 2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
 3. Select **Preview reading**, **Approve & create**, then **Test in Playground**.
 4. Try **Wrong category** and **Expired rate**. Press **Simulate payment** for each to log the rejection in **Activity**.
-5. Choose **Valid order**. With the sample rate of 62.30% and a 1,000 USDC base, the surcharge is 623.00 USDC. Simulate it and select **Test duplicate payment**. A second payment is blocked.
+5. Choose **Valid order**. With the sample rate of 62.30% and a 1,000 USDC base, the surcharge is 623.00 simulated USDC. Enter decimals with a point or comma, without thousands separators. Simulate it and select **Test duplicate payment**. A second payment is blocked.
+
+The simulator uses **USDC** as its example unit. **Testnet proof** shows a separate recorded run in **test XLM**. There is no currency conversion.
 
 ### Publish and pay on Testnet
 
@@ -61,7 +69,7 @@ Select **Launch app**, paste an address and select **Create oracle → Find numb
 - A page that draws its numbers with scripts shows none. Numbers need at most six decimal places.
 - Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Scale** turns cents into units.
 - **Largest change accepted** is 25% of the first value unless the owner chooses otherwise. A price in a sale needs **Any change**.
-- **Refresh every** is honored by the service: it checks each oracle at the interval its owner chose, from 5 minutes to 24 hours. A reading stays valid for three intervals.
+- **Refresh every** sets the target interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](#publish-the-site) for hosting limits.
 - **See it highlighted on the page** opens the page itself and marks the number that was read, in browsers that support text fragments.
 - A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
 - On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
@@ -120,7 +128,8 @@ flowchart LR
     AG[Optional agent] -.->|Chooses a number| C
     C <--> D[Shared Rust rules via WebAssembly]
     C -->|Test account registers and pays| R[Oracle Registry]
-    GH[GitHub Actions, every 30 minutes] -->|Wakes| S[Publishing service]
+    GH[GitHub Actions backup, every 30 minutes] -->|Wakes| S[Publishing service]
+    Watch[Standalone scheduler, every 5 minutes] -->|Wakes| S
     B --> S
     S -->|Publishes with its own key| R
     M[JSON template] --> CLI[Stellar CLI and JS SDK]
@@ -138,6 +147,7 @@ flowchart LR
 | [src/rule.ts](src/rule.ts) | Turns a reading and its source into the integers, limits and hash stored on-chain. The browser and the scripts share it. |
 | [src/testnet.ts](src/testnet.ts) | Everything the browser sends to Stellar. |
 | [src/useWorkspace.ts](src/useWorkspace.ts) and [src/components](src/components/) | State and screens. |
+| [src/i18n.ts](src/i18n.ts), [messages](src/messages.json) and [formatters](src/format.ts) | Language selection, translations, dates, amounts and activity labels. |
 | [server/extract.ts](server/extract.ts) | Reviewed parsers for the fixed publishers. |
 | [src/recipe.ts](src/recipe.ts) | The position of a number in a page, and how it is stored in the rule source. |
 | [server/page.ts](server/page.ts) and [server/public-fetch.ts](server/public-fetch.ts) | Find the numbers of any page, and download it without reaching private networks. |
@@ -151,6 +161,8 @@ flowchart LR
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-17 | Localize the interface in English, Spanish and Brazilian Portuguese. | Builders can change language without losing an order or altering source evidence. | Translating source data or requiring a page reload. |
+| 2026-12-17 | Give each demo a fresh order ID and keep the previous receipts. | A returning visitor can run the demo again and deliberately test duplicate protection. | Resetting payment history or reusing a paid order by default. |
 | 2026-12-17 | Derive the refresh interval from how long a reading stays valid: one check in each third of it. | The owner's choice is already on-chain as the maximum age, so the service needs no database to honor it. | One fixed schedule for every oracle. A new field in the rule. |
 | 2026-12-17 | Add [composite oracles](contracts/registry/src/lib.rs): a group of feeds created in one transaction and read with one number. | A price list or a basket is one thing for its consumer. Members keep their own rule, limits and history, and a silent one leaves a gap instead of a stale value. | One reading holding a list of values, which would share one limit and one freshness. |
 | 2026-12-17 | Make the recipe say how to read the number: its decimal mark and its scale. | `89.900` and cents are properties of each page. Whoever writes the recipe, a person or an agent, decides them once, and the reader only follows. | Guessing the format again at every reading. Fixing a 25% limit for every field. |
@@ -210,9 +222,11 @@ npm run testnet:verify
 
 `npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. With private Vercel Blob storage connected to the project, the publishing service [creates its own Testnet key](server/key.ts) on its first start and keeps it there. A server without that storage still works: the browser publishes by itself.
 
+The [backup GitHub Actions schedule](.github/workflows/update-oracles.yml) requests a check twice an hour and may run late. For five-minute feeds, use the standalone scheduler or another scheduler that calls `POST /api/tick` at least every five minutes.
+
 ### Host it on your own machine
 
-`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` on any machine with Node 22. It serves the site, creates its own publishing key on the first start and updates the oracles every 30 minutes without an external schedule. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing.
+`npm run server:build` writes the page and a single `server.cjs` file to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing.
 
 ### Deploy from a template
 
@@ -242,7 +256,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 |---|---|---|
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 51 passed | `npm test` on December 17, 2026 |
+| TypeScript tests | 59 passed, including locale handling and repeat payments | `npm test` on December 17, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
@@ -252,7 +266,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | Numbers of any public page or JSON address, found by position, with evidence checks | Pages that draw their numbers with scripts, ask for a login or block the reader cannot be read. Firecrawl is pending. Initial chart history is illustrative. |
 | Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. Pages that use a space or an apostrophe between thousands are not read. |
 | Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
-| A hosted service with its own Testnet key reads the reviewed sources and publishes them | GitHub Actions wakes it and can run late. A reading expires after three hours without a check, and then the contract stops paying. |
+| The publishing service reads managed sources and submits accepted readings with its own Testnet key. | Updates depend on the scheduler and source availability. The contract rejects readings that exceed the configured maximum age. |
 
 **Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. A reading expires for consumption after three refresh intervals without a new check. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.
 

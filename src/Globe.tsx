@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { feature } from 'topojson-client'
@@ -311,7 +312,7 @@ export function Globe() {
       </div>
       <button
         className="motion"
-        aria-label={paused ? 'Resume globe animation' : 'Pause globe animation'}
+        aria-label={paused ? t('Resume globe animation') : t('Pause globe animation')}
         onClick={() => {
           pause.current = !paused
           setPaused(!paused)

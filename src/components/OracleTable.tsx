@@ -1,7 +1,8 @@
+import { t, label } from '../i18n'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Clock3, Layers3, Search, SlidersHorizontal } from 'lucide-react'
 import { meta, type Feed } from '../engine'
-import { relative, stamp } from '../format'
+import { relative, stamp, displayName } from '../format'
 import { Chart } from '../Relay'
 import { intervalName } from '../sources'
 import { host } from '../useWorkspace'
@@ -16,7 +17,7 @@ function Row({ feed, busy, now, open }: RowProps) {
       <span className="identity">
         <Mark k={feed.key} />
         <span>
-          <strong>{feed.name}</strong>
+          <strong>{displayName(feed)}</strong>
           <small>
             {host(feed)}
             {!reading.sample && <em>{feed.chain ? 'Testnet' : 'Web'}</em>}
@@ -32,14 +33,14 @@ function Row({ feed, busy, now, open }: RowProps) {
         {feed.points.length > 1 ? (
           <Chart points={feed.points} color={feed.paused ? '#8692a0' : info.color} />
         ) : (
-          <small>First reading</small>
+          <small>{t('First reading')}</small>
         )}
       </span>
       <span>
         <Clock3 size={15} />
-        Every {intervalName(feed.interval)}
+        {t('Every')} {intervalName(feed.interval)}
       </span>
-      <span title={stamp(reading.time)}>{busy ? 'Checking…' : relative(reading.time, now)}</span>
+      <span title={stamp(reading.time)}>{busy ? t('Checking…') : relative(reading.time, now)}</span>
       <ChevronRight size={17} />
     </button>
   )
@@ -62,37 +63,40 @@ export function OracleTable({
   const list = feeds.filter(
     (f) =>
       (filter === 'All' || badge(f) === filter) &&
-      [f.name, host(f), meta(f).org, meta(f).field].join(' ').toLowerCase().includes(words),
+      [displayName(f), f.name, host(f), meta(f).org, meta(f).field, label(meta(f).field)]
+        .join(' ')
+        .toLowerCase()
+        .includes(words),
   )
   return (
     <>
       <div className="toolbar">
         <h2>
-          My oracles <span className="count">{feeds.length}</span>
+          {t('My oracles')} <span className="count">{feeds.length}</span>
         </h2>
         <div className="tools">
           <div className="input-wrap">
             <Search />
             <input
               type="search"
-              placeholder="Search oracles..."
-              aria-label="Search oracles"
+              placeholder={t('Search oracles...')}
+              aria-label={t('Search oracles')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
           <div className="filter">
             <SlidersHorizontal />
-            {filter === 'All' ? 'Filter' : filter}
+            {filter === 'All' ? t('Filter') : label(filter)}
             <ChevronDown size={14} />
             <select
-              aria-label="Filter by status"
+              aria-label={t('Filter by status')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             >
               {['All', 'Active', 'Paused', 'Blocked'].map((s) => (
                 <option key={s} value={s}>
-                  {s === 'All' ? 'All statuses' : s}
+                  {s === 'All' ? t('All statuses') : label(s)}
                 </option>
               ))}
             </select>
@@ -102,7 +106,7 @@ export function OracleTable({
       <div className="table">
         <div className="row headings">
           {['Oracle', 'Status', 'Latest value', 'Trend', 'Frequency', 'Updated', ''].map((h) => (
-            <span key={h}>{h}</span>
+            <span key={h}>{label(h)}</span>
           ))}
         </div>
         {list.map((f) => (
@@ -111,7 +115,7 @@ export function OracleTable({
         {!list.length && (
           <div className="empty">
             <Layers3 />
-            {feeds.length ? 'No oracles match your search.' : 'Create your first oracle above.'}
+            {t(feeds.length ? 'No oracles match your search.' : 'Create your first oracle above.')}
             {feeds.length > 0 && (
               <button
                 onClick={() => {
@@ -119,7 +123,7 @@ export function OracleTable({
                   setQuery('')
                 }}
               >
-                Clear filters
+                {t('Clear filters')}
               </button>
             )}
           </div>

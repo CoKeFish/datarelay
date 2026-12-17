@@ -1178,6 +1178,100 @@ a:focus-visible {
 .simulated-seal:not(.impressed) {
   visibility: hidden;
 }
+
+.language-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  height: 40px;
+  min-width: 48px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.language-picker:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.language-picker:hover {
+  color: var(--accent);
+}
+.masthead .language-picker {
+  margin-left: auto;
+  margin-right: clamp(10px, 2vw, 30px);
+}
+.masthead nav {
+  margin-left: auto;
+}
+.masthead > .portal {
+  margin-left: 0;
+  white-space: nowrap;
+}
+.right {
+  gap: clamp(8px, 1.4vw, 22px);
+}
+.examples,
+.actions,
+.steps {
+  flex-wrap: wrap;
+}
+@media (max-width: 960px) {
+  .masthead .language-picker {
+    margin-right: 0;
+  }
+  .bar {
+    gap: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .masthead > .portal svg,
+  .right button svg {
+    display: none;
+  }
+  .right {
+    gap: 6px;
+  }
+  .bar {
+    gap: 0;
+  }
+  .language-picker {
+    min-width: 42px;
+  }
+  .environment {
+    padding-inline: 5px;
+  }
+  .options {
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  }
+}
+@media (max-width: 405px) {
+  .language-picker svg {
+    width: 14px;
+  }
+  .language-picker {
+    min-width: 34px;
+  }
+  .masthead > .portal {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .language-picker svg {
+    display: none;
+  }
+}
 .play-grid .metric + .notice {
   min-height: calc(2lh + 36px);
   display: grid;

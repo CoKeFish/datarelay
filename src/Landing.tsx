@@ -1,3 +1,6 @@
+import { LanguagePicker } from './components/LanguagePicker'
+import { localizedValue as valueText } from './format'
+import { t, label, locale } from './i18n'
 import { useState } from 'react'
 import {
   ArrowRight,
@@ -14,11 +17,11 @@ import { Globe } from './Globe'
 import courier from './courier.png'
 import { Brand } from './Relay'
 import receipt from '../contracts/deployments/settlement.json'
-import { sources, valueText, ODFL } from './sources'
+import { sources, ODFL } from './sources'
 
 function Postmark({ open }: { open: () => void }) {
   return (
-    <button className="postmark" onClick={open} aria-label="View Stellar Testnet proof">
+    <button className="postmark" onClick={open} aria-label={t('View Stellar Testnet proof')}>
       <svg viewBox="0 0 180 112" fill="none" aria-hidden="true">
         <circle cx="55" cy="56" r="52" stroke="currentColor" strokeWidth="2.5" />
         <circle cx="55" cy="56" r="33" stroke="currentColor" strokeWidth="1.5" />
@@ -70,8 +73,7 @@ function Stellar() {
 }
 
 const { payment, fields } = receipt
-const testAmount = (amount: string) => (Number(amount) / 1e7).toLocaleString('en-US') + ' XLM'
-const rate = valueText('container', fields.container.value) + '%'
+const testAmount = (amount: string) => (Number(amount) / 1e7).toLocaleString(locale()) + ' XLM'
 const metrics = [
   ['xlm', 'XLM / USD', Stellar],
   ['container', 'Freight', Truck],
@@ -100,35 +102,42 @@ function Trail({ loop }: { loop?: boolean }) {
 }
 
 function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
+  const rate = valueText('container', fields.container.value) + '%'
   const [detail, setDetail] = useState(false)
   return (
     <section id="process" aria-labelledby="process-title" className="frame">
       <h2 id="process-title">
-        From source to <em>Stellar.</em>
+        {t('From source to')} <em>Stellar.</em>
       </h2>
       <ol className="journey">
         <li>
           <div className="print" aria-hidden="true" />
           <Trail loop />
           <div>
-            <h3>Pick a source</h3>
-            <p>Paste any public page or API address. Select the numbers your contract needs.</p>
+            <h3>{t('Pick a source')}</h3>
+            <p>
+              {t('Paste any public page or API address. Select the numbers your contract needs.')}
+            </p>
           </div>
         </li>
         <li>
           <div className="print" aria-hidden="true" />
           <Trail />
           <div>
-            <h3>Check the reading</h3>
-            <p>Review the value, unit and source evidence. Set how often to check for changes.</p>
+            <h3>{t('Check the reading')}</h3>
+            <p>
+              {t('Review the value, unit and source evidence. Set how often to check for changes.')}
+            </p>
           </div>
         </li>
         <li>
           <div className="print" aria-hidden="true" />
           <div>
-            <h3>Publish on Stellar</h3>
+            <h3>{t('Publish on Stellar')}</h3>
             <p>
-              Publish your oracle to Testnet so a smart contract can read it and act on the result.
+              {t(
+                'Publish your oracle to Testnet so a smart contract can read it and act on the result.',
+              )}
             </p>
           </div>
         </li>
@@ -138,10 +147,10 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
           <Globe />
         </div>
         <div className="order">
-          <h3>Freight order #{payment.orderId}</h3>
+          <h3>{t('Freight order #{id}', { id: payment.orderId })}</h3>
           <p>
-            A <strong>{rate}</strong> container surcharge triggered a{' '}
-            <strong>{testAmount(payment.amount)}</strong> payment on Stellar Testnet.
+            {t('A')} <strong>{rate}</strong> {t('container surcharge triggered a')}{' '}
+            <strong>{testAmount(payment.amount)}</strong> {t('payment on Stellar Testnet.')}
           </p>
           <button
             className="trace"
@@ -149,22 +158,23 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
             aria-controls="receipt-detail"
             onClick={() => setDetail(!detail)}
           >
-            {detail ? 'Hide calculation' : 'See the calculation'} <ChevronDown />
+            {t(detail ? 'Hide calculation' : 'See the calculation')} <ChevronDown />
           </button>
         </div>
         <div className="stub">
           <button className="portal" onClick={proof}>
-            View Testnet proof <ArrowUpRight />
+            {t('View Testnet proof')} <ArrowUpRight />
           </button>
           <button className="trace" onClick={() => create(ODFL)}>
-            Build this oracle <ArrowRight />
+            {t('Build this oracle')} <ArrowRight />
           </button>
         </div>
         <div hidden={!detail} id="receipt-detail">
           <p>
-            Old Dominion listed two rates for the same week. The container order used{' '}
-            <strong>ODFL 705 ({rate})</strong>. The less-than-truckload rate of{' '}
-            {valueText('ltl', fields.ltl.value)}% applied to a different shipment type.
+            {t('Old Dominion listed two rates on the same page. The container order used')}{' '}
+            <strong>ODFL 705 ({rate})</strong>
+            {t('. The less-than-truckload rate of')} {valueText('ltl', fields.ltl.value)}
+            {t('% applied to a different shipment type.')}
           </p>
           <p>
             <strong>
@@ -172,8 +182,10 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
             </strong>
           </p>
           <p>
-            The contract checked the service date and rejected a second payment for order #
-            {payment.orderId}.
+            {t(
+              'The contract checked the service date and rejected a second payment for order #{id}.',
+              { id: payment.orderId },
+            )}
           </p>
         </div>
       </div>
@@ -219,7 +231,7 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
           </div>
           <button
             className="menu-toggle"
-            aria-label="Toggle menu"
+            aria-label={t('Toggle menu')}
             aria-expanded={menu}
             aria-controls="site-nav"
             onClick={() => setMenu(!menu)}
@@ -227,42 +239,45 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
             {menu ? <X /> : <Menu />}
           </button>
           <nav
-            aria-label="Main"
+            aria-label={t('Main')}
             className={menu ? 'expanded' : ''}
             id="site-nav"
             onClick={() => setMenu(false)}
           >
-            <button onClick={explain}>How it works</button>
-            <button onClick={demo}>Playground</button>
-            <button onClick={proof}>Testnet proof</button>
+            <button onClick={explain}>{t('How it works')}</button>
+            <button onClick={demo}>{t('Playground')}</button>
+            <button onClick={proof}>{t('Testnet proof')}</button>
             <button onClick={docs}>
-              Docs <ArrowUpRight />
+              {t('Docs')} <ArrowUpRight />
             </button>
           </nav>
+          <LanguagePicker />
           <button className="portal" onClick={launch}>
-            Launch app <ArrowUpRight />
+            {t('Launch app')} <ArrowUpRight />
           </button>
         </header>
         <main onClick={() => setMenu(false)}>
           <section className="intro frame">
             <div className="pitch">
               <h1>
-                Web data,
+                {t('Web data,')}
                 <br />
-                <em>delivered.</em>
+                <em>{t('delivered.')}</em>
               </h1>
               <p>
-                Turn websites and APIs into oracles for Stellar smart contracts. No code required.
+                {t(
+                  'Turn websites and APIs into oracles for Stellar smart contracts. No code required.',
+                )}
               </p>
               <div className="hero-actions">
                 <button className="create" onClick={() => create('')}>
-                  Create oracle <ArrowRight />
+                  {t('Create oracle')} <ArrowRight />
                 </button>
                 <button className="try" onClick={demo}>
                   <span>
                     <Play />
                   </span>
-                  Try demo
+                  {t('Try demo')}
                 </button>
               </div>
             </div>
@@ -271,15 +286,19 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
               <Postmark open={proof} />
             </div>
           </section>
-          <section className="strip" aria-label="Example feeds">
+          <section className="strip" aria-label={t('Example feeds')}>
             <div className="market frame">
-              <h2>Sample feeds</h2>
+              <h2>{t('Sample feeds')}</h2>
               {metrics.map(([key, title, Icon]) => {
                 const src = sources[key]
                 return (
-                  <button key={key} onClick={() => create(src.url)} title={'Build from ' + src.org}>
+                  <button
+                    key={key}
+                    onClick={() => create(src.url)}
+                    title={t('Build from {name}', { name: src.org })}
+                  >
                     <Icon />
-                    {title}
+                    {label(title)}
                     <strong>
                       {valueText(key, src.value)}
                       {key === 'temp' || key === 'container' ? src.unit : ''}
@@ -296,10 +315,10 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
               DataRelay
             </div>
             <button onClick={launch}>
-              View workspace <ArrowUpRight />
+              {t('View workspace')} <ArrowUpRight />
             </button>
             <button onClick={docs}>
-              Docs <ArrowUpRight />
+              {t('Docs')} <ArrowUpRight />
             </button>
           </footer>
         </main>

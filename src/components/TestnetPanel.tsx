@@ -1,17 +1,23 @@
+import { t, label } from '../i18n'
 import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import { canPublish, isManaged, isPublished, offline, type Feed } from '../engine'
 import { contractUrl, txUrl } from '../format'
 
 function explain(feed: Feed) {
-  if (offline) return 'Publishing needs the local server and a connection.'
-  if (feed.readings[0].sample) return 'Samples stay local. Fetch a live reading to publish it.'
-  if (!canPublish(feed)) return 'Resolve the pause or the blocked reading before publishing.'
+  if (offline) return t('Publishing needs the local server and a connection.')
+  if (feed.readings[0].sample) return t('Samples stay local. Fetch a live reading to publish it.')
+  if (!canPublish(feed)) return t('Resolve the pause or the blocked reading before publishing.')
   if (isManaged(feed))
-    return 'The DataRelay service keeps this oracle updated, even after you close this page.'
-  if (feed.chain) return 'Each accepted refresh is published while this page is open.'
+    return t('The DataRelay service keeps this oracle updated, even after you close this page.')
+  if (feed.chain) return t('Each accepted refresh is published while this page is open.')
   if (feed.group)
-    return `Publishes the composite oracle "${feed.group.name}" as a whole. One number on Testnet then returns all its values together.`
-  return 'Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.'
+    return t(
+      'Publish the entire composite oracle “{name}”. A single ID on Testnet returns all its values together.',
+      { name: feed.group.name },
+    )
+  return t(
+    'Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.',
+  )
 }
 
 export function TestnetPanel({
@@ -30,20 +36,21 @@ export function TestnetPanel({
       <div className="between">
         <strong>Stellar Testnet</strong>
         <span className={'tag ' + (current ? 'teal' : '')}>
-          {current ? 'Published' : chain ? 'Update pending' : 'Local only'}
+          {current ? t('Published') : chain ? t('Update pending') : t('Local only')}
         </span>
       </div>
       {chain && (
         <p>
-          {chain.group && `Composite #${chain.group} · `}Feed #{chain.id} · Sequence {chain.seq} ·{' '}
+          {chain.group && t('Composite #{id}', { id: chain.group }) + ' · '}
+          {t('Feed #{id} · Sequence {seq}', { id: chain.id, seq: chain.seq })} ·{' '}
           <a href={contractUrl(chain.registry)} target="_blank" rel="noreferrer">
-            Registry <ArrowUpRight size={13} />
+            {t('Registry')} <ArrowUpRight size={13} />
           </a>
           {chain.tx && (
             <>
               {' · '}
               <a href={txUrl(chain.tx)} target="_blank" rel="noreferrer">
-                Transaction <ArrowUpRight size={13} />
+                {t('Transaction')} <ArrowUpRight size={13} />
               </a>
             </>
           )}
@@ -52,19 +59,19 @@ export function TestnetPanel({
       <p className="hint">{explain(feed)}</p>
       {feed.chainError && (
         <div className="notice error" role="alert">
-          {feed.chainError}
+          {label(feed.chainError)}
         </div>
       )}
       {!current && (
         <button className="wide" disabled={busy || offline || !canPublish(feed)} onClick={publish}>
           {busy ? <RefreshCw className="spin" /> : <ShieldCheck />}
           {busy
-            ? 'Publishing…'
+            ? t('Publishing…')
             : chain
-              ? 'Publish this reading'
+              ? t('Publish this reading')
               : feed.group
-                ? 'Publish composite to Testnet'
-                : 'Publish to Testnet'}
+                ? t('Publish composite to Testnet')
+                : t('Publish to Testnet')}
         </button>
       )}
     </div>

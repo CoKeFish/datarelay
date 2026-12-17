@@ -1,3 +1,4 @@
+import { t, label as translate, numberText } from '../i18n'
 import { useState } from 'react'
 import { ArrowRight, RefreshCw, Sparkles } from 'lucide-react'
 import type { Inspection } from '../recipe'
@@ -42,12 +43,12 @@ export function FoundNumbers({
     setNote('')
     try {
       const index = await askAgent(query)
-      if (index === null) return setNote('The agent found no match. Pick the number yourself.')
+      if (index === null) return setNote(t('The agent found no match. Pick the number yourself.'))
       change([index])
       setQuery('')
-      setNote('The agent selected one number. Check it before you continue.')
+      setNote(t('The agent selected one number. Check it before you continue.'))
     } catch (e) {
-      setNote(e instanceof Error ? e.message : 'The agent did not answer.')
+      setNote(e instanceof Error ? e.message : t('The agent did not answer.'))
     } finally {
       setAsking(false)
     }
@@ -55,31 +56,29 @@ export function FoundNumbers({
   return (
     <>
       <div className="between picker-title">
-        <strong>{found.title || 'Numbers found'}</strong>
-        <small>
-          {selected.length} of {maxFields} selected
-        </small>
+        <strong>{found.title || t('Numbers found')}</strong>
+        <small>{t('{n} of {max} selected', { n: selected.length, max: maxFields })}</small>
       </div>
       {(candidates.length > 6 || ask) && (
         <div className="find-row">
           <input
             type="search"
-            aria-label={ask ? 'Find or describe a number' : 'Find a number'}
-            placeholder={ask ? 'Find or describe the number you need...' : 'Find a number...'}
+            aria-label={ask ? t('Find or describe a number') : t('Find a number')}
+            placeholder={ask ? t('Find or describe the number you need...') : t('Find a number...')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           {ask && (
             <button type="button" disabled={asking || !query.trim()} onClick={() => choose(ask)}>
               {asking ? <RefreshCw className="spin" /> : <Sparkles />}
-              Ask the agent
+              {t('Ask the agent')}
             </button>
           )}
         </div>
       )}
       {note && (
         <p className="hint" role="status">
-          {note}
+          {translate(note)}
         </p>
       )}
       <div className="field-pick">
@@ -92,14 +91,15 @@ export function FoundNumbers({
               onChange={(e) => change(toggle(selected, i, e.target.checked))}
             />
             <code>{label}</code>
-            <strong>{value}</strong>
+            <strong>{numberText(value)}</strong>
           </label>
         ))}
-        {!rows.length && <p className="hint">No matching numbers.</p>}
+        {!rows.length && <p className="hint">{t('No matching numbers.')}</p>}
       </div>
       <p className="hint">
-        One oracle per selected number, with up to six decimal places.
-        {total > candidates.length && ` Showing the first ${candidates.length} of ${total}.`}
+        {t('One oracle per selected number, with up to six decimal places.')}
+        {total > candidates.length &&
+          ' ' + t('Showing the first {n} of {total}.', { n: candidates.length, total })}
       </p>
     </>
   )
@@ -122,7 +122,7 @@ export function PresetFields({
 }) {
   return (
     <>
-      <div className="small-title">Supported sources</div>
+      <div className="small-title">{t('Supported sources')}</div>
       <div className="options">
         {keys
           .filter((k) => presetNames[k])
@@ -134,13 +134,13 @@ export function PresetFields({
               onClick={() => open(sources[k].url)}
             >
               <Mark k={k} />
-              {presetNames[k]}
+              {translate(presetNames[k]!)}
             </button>
           ))}
       </div>
       {matched.length > 0 && (
         <>
-          <div className="small-title">Data to extract</div>
+          <div className="small-title">{t('Data to extract')}</div>
           <div className="field-pick">
             {matched.map((k) => (
               <label className="check-label" key={k}>
@@ -149,7 +149,7 @@ export function PresetFields({
                   checked={fields.includes(k)}
                   onChange={(e) => change(toggle(fields, k, e.target.checked))}
                 />
-                {sources[k].field} ({sources[k].unit})
+                {translate(sources[k].field)} ({sources[k].unit})
               </label>
             ))}
           </div>
@@ -157,7 +157,7 @@ export function PresetFields({
       )}
       {url.trim() && !matched.length && (
         <button type="button" className="flat switch-api" onClick={readAnyway}>
-          Find the numbers of this address <ArrowRight />
+          {t('Find the numbers of this address')} <ArrowRight />
         </button>
       )}
     </>

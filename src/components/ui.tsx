@@ -1,9 +1,10 @@
+import { t, label as translate, numberText } from '../i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Copy, ExternalLink, Fuel, Globe2, Sun, Truck, X } from 'lucide-react'
 import type { Feed } from '../engine'
-import { shortDate } from '../format'
+import { shortDate, localizedValue as valueText } from '../format'
 import { spotUrl, type WebField } from '../recipe'
-import { isFreight, sources, valueText, type Reading } from '../sources'
+import { isFreight, sources, type Reading } from '../sources'
 
 export function badge(f: Feed) {
   return f.error ? 'Blocked' : f.paused ? 'Paused' : 'Active'
@@ -15,7 +16,7 @@ export function Status({ feed }: { feed: Feed }) {
   return (
     <span className={'status ' + state}>
       <i />
-      {(state === 'Blocked' && known) || state}
+      {translate((state === 'Blocked' && known) || state)}
     </span>
   )
 }
@@ -52,8 +53,8 @@ export function Mark({ k }: { k: Feed['key'] }) {
 export function Val({ k, n, unit }: { k: Feed['key']; n: number; unit?: string }) {
   if (k === 'web')
     return (
-      <span className="val json-value" title={String(n)}>
-        {n}
+      <span className="val json-value" title={numberText(n)}>
+        {numberText(n)}
         {unit && <small>{unit}</small>}
       </span>
     )
@@ -101,7 +102,7 @@ export function ModalBox({
       <div className="dialog-body">
         <div className="dialog-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={close} aria-label="Close">
+          <button className="icon-btn" onClick={close} aria-label={t('Close')}>
             <X size={19} />
           </button>
         </div>
@@ -117,9 +118,9 @@ export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebF
   return (
     <div className="evidence">
       <div className="between">
-        <strong>Source evidence</strong>
+        <strong>{t('Source evidence')}</strong>
         <span className={'tag ' + (r.sample ? '' : 'teal')}>
-          {r.sample ? 'Sample' : 'Web reading'}
+          {t(r.sample ? 'Sample' : 'Web reading')}
         </span>
       </div>
       <a className="source-link" href={info.url} target="_blank" rel="noreferrer">
@@ -128,18 +129,22 @@ export function Evidence({ r, k, web }: { r: Reading; k: Feed['key']; web?: WebF
       <code>{r.evidence}</code>
       {web && r.spot && (
         <a className="source-link" href={spotUrl(web.url, r.spot)} target="_blank" rel="noreferrer">
-          See it highlighted on the page <ExternalLink size={13} />
+          {t('See it highlighted on the page')} <ExternalLink size={13} />
         </a>
       )}
       {r.start && r.end && (
         <p>
-          Applies {shortDate(r.start)} – {shortDate(r.end)}
+          {t('Applies')} {shortDate(r.start)} – {shortDate(r.end)}
         </p>
       )}
-      {r.sourceDate && <p>Source date · {shortDate(r.sourceDate)}</p>}
+      {r.sourceDate && (
+        <p>
+          {t('Source date ·')} {shortDate(r.sourceDate)}
+        </p>
+      )}
       {r.hash && (
         <details>
-          <summary>Evidence hash · SHA-256</summary>
+          <summary>{t('Evidence hash · SHA-256')}</summary>
           <code>{r.hash}</code>
         </details>
       )}
@@ -159,11 +164,11 @@ export function LocalId({ id }: { id: string }) {
   return (
     <div className="local-id between">
       <small>
-        Local oracle ID · <code>{id}</code>
+        {t('Local oracle ID ·')} <code>{id}</code>
       </small>
       <button className="flat" onClick={copy}>
         <Copy />
-        {label}
+        {translate(label)}
       </button>
     </div>
   )

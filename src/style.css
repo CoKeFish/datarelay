@@ -1064,6 +1064,9 @@ main > p {
 .panel .two-field {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.panel .notice.error {
+  overflow-wrap: anywhere;
+}
 .panel .examples {
   margin: 22px 0 8px;
   gap: 13px;

@@ -1,11 +1,13 @@
+import { t, label } from '../i18n'
 import { ArrowUpRight, Database, FlaskConical, Globe2, RefreshCw, ShieldCheck } from 'lucide-react'
 
 export function Docs() {
   return (
     <div className="docs">
       <p>
-        DataRelay turns public web data into readings for Stellar applications. Create an oracle
-        here, then publish it to the shared registry on Testnet.
+        {t(
+          'DataRelay turns public web data into readings for Stellar applications. Create an oracle here, then publish it to the shared registry on Testnet.',
+        )}
       </p>
       {[
         [
@@ -21,7 +23,7 @@ export function Docs() {
         [
           RefreshCw,
           'Keep it current',
-          'Web readings refresh while this page is open. A failed check blocks the oracle until a successful retry. Sample oracles replay their fixed value.',
+          'Local checks run while the page is open. The publishing service continues to update managed oracles after you close it. Samples keep a fixed value.',
         ],
         [
           FlaskConical,
@@ -39,8 +41,8 @@ export function Docs() {
           <div key={String(title)}>
             <Symbol />
             <section>
-              <strong>{String(title)}</strong>
-              <p>{String(copy)}</p>
+              <strong>{label(String(title))}</strong>
+              <p>{label(String(copy))}</p>
             </section>
           </div>
         )
@@ -51,7 +53,7 @@ export function Docs() {
         target="_blank"
         rel="noreferrer"
       >
-        GitHub repository <ArrowUpRight />
+        {t('GitHub repository')} <ArrowUpRight />
       </a>
     </div>
   )

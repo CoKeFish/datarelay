@@ -1,0 +1,717 @@
+{
+  "Language": ["Idioma", "Idioma"],
+  "DataRelay — Web data, delivered": [
+    "DataRelay — Datos web en Stellar",
+    "DataRelay — Dados da web na Stellar"
+  ],
+  "Build no-code oracles from websites and public APIs for smart contracts on Stellar.": [
+    "Crea oráculos sin código con sitios web y APIs públicas para contratos inteligentes en Stellar.",
+    "Crie oráculos sem programar com sites e APIs públicas para contratos inteligentes na Stellar."
+  ],
+  "View Stellar Testnet proof": [
+    "Ver comprobante de Stellar Testnet",
+    "Ver comprovante da Stellar Testnet"
+  ],
+  "From source to": ["De la fuente a", "Da fonte à"],
+  "Pick a source": ["Elige una fuente", "Escolha uma fonte"],
+  "Check the reading": ["Verifica la lectura", "Confira a leitura"],
+  "Review the value, unit and source evidence. Set how often to check for changes.": [
+    "Revisa el valor, la unidad y la evidencia de origen. Decide cada cuánto buscar cambios.",
+    "Confira o valor, a unidade e a evidência da fonte. Defina a frequência das atualizações."
+  ],
+  "Publish on Stellar": ["Publica en Stellar", "Publique na Stellar"],
+  "Publish your oracle to Testnet so a smart contract can read it and act on the result.": [
+    "Publica el oráculo en Testnet para que un contrato inteligente lo consulte y actúe según el resultado.",
+    "Publique o oráculo na Testnet para que um contrato inteligente consulte o dado e aja de acordo com o resultado."
+  ],
+  "A": ["Un recargo del", "Um adicional de"],
+  "container surcharge triggered a": [
+    "por contenedor generó un pago de",
+    "por contêiner gerou um pagamento de"
+  ],
+  "payment on Stellar Testnet.": ["en Stellar Testnet.", "na Stellar Testnet."],
+  "View Testnet proof": ["Ver comprobante", "Ver comprovante"],
+  "Build this oracle": ["Crear este oráculo", "Criar este oráculo"],
+  "Old Dominion listed two rates on the same page. The container order used": [
+    "Old Dominion publicó dos tarifas en la misma página. Para el contenedor se usó",
+    "A Old Dominion publicou duas tarifas na mesma página. Para o contêiner foi usada a tarifa"
+  ],
+  ". The less-than-truckload rate of": [
+    ". La tarifa de carga parcial del",
+    ". A tarifa de carga fracionada de"
+  ],
+  "% applied to a different shipment type.": [
+    "% correspondía a otro tipo de envío.",
+    "% era para outro tipo de envio."
+  ],
+  "Toggle menu": ["Abrir o cerrar menú", "Abrir ou fechar menu"],
+  "Main": ["Principal", "Principal"],
+  "How it works": ["Cómo funciona", "Como funciona"],
+  "Playground": ["Simulador", "Simulador"],
+  "Testnet proof": ["Prueba en Testnet", "Prova na Testnet"],
+  "Docs": ["Guía", "Guia"],
+  "Launch app": ["Abrir app", "Abrir app"],
+  "Web data,": ["Datos web", "Dados web"],
+  "delivered.": ["en Stellar.", "na Stellar."],
+  "Turn websites and APIs into oracles for Stellar smart contracts. No code required.": [
+    "Convierte sitios web y APIs en oráculos para contratos inteligentes de Stellar. Sin programar.",
+    "Transforme sites e APIs em oráculos para contratos inteligentes na Stellar. Sem programar."
+  ],
+  "Create oracle": ["Crear oráculo", "Criar oráculo"],
+  "Try demo": ["Probar demo", "Ver demo"],
+  "Example feeds": ["Fuentes de ejemplo", "Fontes de exemplo"],
+  "Sample feeds": ["Ejemplos", "Exemplos"],
+  "View workspace": ["Ver panel", "Ver painel"],
+  "Freight": ["Flete", "Frete"],
+  "NYC weather": ["Clima de NY", "Clima de NY"],
+  "Hide calculation": ["Ocultar cálculo", "Ocultar cálculo"],
+  "See the calculation": ["Ver el cálculo", "Ver o cálculo"],
+  "Build from {name}": ["Crear a partir de {name}", "Criar a partir de {name}"],
+  "Resume globe animation": ["Reanudar animación del globo", "Retomar animação do globo"],
+  "Pause globe animation": ["Pausar animación del globo", "Pausar animação do globo"],
+  "{n} observations": ["{n} observaciones", "{n} observações"],
+  "DataRelay home": ["Inicio de DataRelay", "Início do DataRelay"],
+  "Browser storage is unavailable. Changes may be lost on reload.": [
+    "El navegador no permite guardar datos. Al recargar podrías perder los cambios.",
+    "O armazenamento do navegador está indisponível. As alterações podem ser perdidas ao recarregar."
+  ],
+  "Your oracle desk": ["Tus oráculos", "Seus oráculos"],
+  "Choose a website or API to send a reading to Stellar.": [
+    "Elige un sitio web o una API para enviar una lectura a Stellar.",
+    "Escolha um site ou uma API para enviar uma leitura à Stellar."
+  ],
+  "Source URL": ["URL de origen", "URL da fonte"],
+  "Paste a URL...": ["Pega una URL…", "Cole uma URL…"],
+  "Try a source": ["Prueba una fuente", "Teste uma fonte"],
+  "Freight rates": ["Tarifas de flete", "Tarifas de frete"],
+  "Fuel prices": ["Combustibles", "Combustíveis"],
+  "Initial values and trends are examples.": [
+    "Los valores y las tendencias iniciales son ejemplos.",
+    "Os valores e as tendências iniciais são exemplos."
+  ],
+  "Activity": ["Actividad", "Atividade"],
+  "Recent checks, publications and payments from this browser.": [
+    "Verificaciones, publicaciones y pagos recientes en este navegador.",
+    "Verificações, publicações e pagamentos recentes neste navegador."
+  ],
+  "Test how a freight payment responds to a published fuel surcharge.": [
+    "Prueba cómo afecta el recargo de combustible al pago de un flete.",
+    "Veja como o adicional de combustível afeta o pagamento do frete."
+  ],
+  "About DataRelay": ["Acerca de DataRelay", "Sobre o DataRelay"],
+  "Reset sandbox": ["Restablecer entorno", "Redefinir ambiente"],
+  "Reset sandbox?": ["¿Restablecer el entorno?", "Redefinir o ambiente?"],
+  "Replace your local oracles, history and payment records with the five examples? Anything already published stays on Testnet.": [
+    "¿Reemplazar tus oráculos locales, el historial y los registros de pago por los cinco ejemplos? Lo publicado seguirá en Testnet.",
+    "Substituir os oráculos locais, o histórico e os registros de pagamento pelos cinco exemplos? O que já foi publicado continua na Testnet."
+  ],
+  "Delete oracle?": ["¿Eliminar el oráculo?", "Excluir oráculo?"],
+  "Delete oracle": ["Eliminar oráculo", "Excluir oráculo"],
+  "Remove {name} and its readings from this browser? Activity, payment records and published readings will remain.": [
+    "¿Eliminar {name} y sus lecturas de este navegador? Se conservarán la actividad, los pagos y las lecturas publicadas.",
+    "Excluir {name} e suas leituras deste navegador? A atividade, os pagamentos e as leituras publicadas serão mantidos."
+  ],
+  "Oracles": ["Oráculos", "Oráculos"],
+  "{n} oracles created": ["Se crearon {n} oráculos", "{n} oráculos criados"],
+  "Offline": ["Sin conexión", "Offline"],
+  "Local sandbox": ["Entorno local", "Ambiente local"],
+  "Samples restored": ["Ejemplos restaurados", "Exemplos restaurados"],
+  "Oracle deleted": ["Oráculo eliminado", "Oráculo excluído"],
+  "Cancel": ["Cancelar", "Cancelar"],
+  "First reading": ["Primera lectura", "Primeira leitura"],
+  "Every": ["Cada", "A cada"],
+  "My oracles": ["Mis oráculos", "Meus oráculos"],
+  "Search oracles...": ["Buscar oráculos…", "Buscar oráculos…"],
+  "Search oracles": ["Buscar oráculos", "Buscar oráculos"],
+  "Filter by status": ["Filtrar por estado", "Filtrar por status"],
+  "Clear filters": ["Quitar filtros", "Limpar filtros"],
+  "Checking…": ["Verificando…", "Verificando…"],
+  "Filter": ["Filtrar", "Filtrar"],
+  "Active": ["Activo", "Ativo"],
+  "Paused": ["En pausa", "Pausado"],
+  "Blocked": ["Bloqueado", "Bloqueado"],
+  "All statuses": ["Todos los estados", "Todos os status"],
+  "Oracle": ["Oráculo", "Oráculo"],
+  "Status": ["Estado", "Status"],
+  "Latest value": ["Último valor", "Último valor"],
+  "Trend": ["Tendencia", "Tendência"],
+  "Frequency": ["Frecuencia", "Frequência"],
+  "Updated": ["Actualizado", "Atualizado"],
+  "No oracles match your search.": [
+    "No hay oráculos que coincidan con tu búsqueda.",
+    "Nenhum oráculo corresponde à busca."
+  ],
+  "Create your first oracle above.": [
+    "Crea tu primer oráculo arriba.",
+    "Crie seu primeiro oráculo acima."
+  ],
+  "Just now": ["Ahora", "Agora"],
+  "Presets": ["Fuentes", "Fontes"],
+  "Try exchange rates": ["Probar tipos de cambio", "Testar taxas de câmbio"],
+  "Use a built-in sample": ["Usar datos de ejemplo", "Usar dados de exemplo"],
+  "Choose one or more fields from a supported page. Each field becomes a separate oracle.": [
+    "Elige uno o varios campos de una página compatible. Cada campo se convierte en un oráculo independiente.",
+    "Escolha um ou mais campos de uma página compatível. Cada campo se torna um oráculo independente."
+  ],
+  "Could not read this source.": ["No se pudo leer la fuente.", "Não foi possível ler a fonte."],
+  "01　Source": ["01　Fuente", "01　Fonte"],
+  "02　Review & create": ["02　Revisar y crear", "02　Revisar e criar"],
+  "Public URL": ["URL pública", "URL pública"],
+  " · Offline mode": [" · Sin conexión", " · Offline"],
+  "Reading source…": ["Leyendo fuente…", "Lendo fonte…"],
+  "Preview reading": ["Ver lectura", "Ver leitura"],
+  "Supported sources": ["Fuentes compatibles", "Fontes compatíveis"],
+  "Data to extract": ["Datos que se extraerán", "Dados a extrair"],
+  "Fuel": ["Combustible", "Combustível"],
+  "FX": ["Divisas", "Câmbio"],
+  "Crypto": ["Cripto", "Cripto"],
+  "Weather": ["Clima", "Clima"],
+  "Checks passed": ["Verificado", "Verificado"],
+  "Oracle name": ["Nombre del oráculo", "Nome do oráculo"],
+  "Unit (optional)": ["Unidad (opcional)", "Unidade (opcional)"],
+  "Refresh every": ["Actualizar cada", "Atualizar a cada"],
+  "Back": ["Volver", "Voltar"],
+  "Sample": ["Ejemplo", "Exemplo"],
+  "API response": ["Respuesta de la API", "Resposta da API"],
+  "Samples replay the same example and stay in this browser.": [
+    "Los ejemplos repiten el mismo valor y se quedan en este navegador.",
+    "Os exemplos repetem o mesmo valor e ficam neste navegador."
+  ],
+  "Scheduled checks run while this dashboard is open. Publish to Testnet from the next screen.": [
+    "Las verificaciones se ejecutan mientras el panel está abierto. Publica en Testnet desde la siguiente pantalla.",
+    "As verificações são feitas enquanto o painel está aberto. Publique na Testnet na próxima tela."
+  ],
+  "1 hour": ["1 hora", "1 hora"],
+  "24 hours": ["24 horas", "24 horas"],
+  "5 minutes": ["5 minutos", "5 minutos"],
+  "15 minutes": ["15 minutos", "15 minutos"],
+  "6 hours": ["6 horas", "6 horas"],
+  "Approve & create": ["Aprobar y crear", "Aprovar e criar"],
+  "Create {n} oracles": ["Crear {n} oráculos", "Criar {n} oráculos"],
+  "Close": ["Cerrar", "Fechar"],
+  "Source evidence": ["Evidencia de origen", "Evidência da fonte"],
+  "Applies": ["Vigencia", "Vigência"],
+  "Source date ·": ["Fecha de origen ·", "Data da fonte ·"],
+  "Evidence hash · SHA-256": ["Hash de la evidencia · SHA-256", "Hash da evidência · SHA-256"],
+  "Local oracle ID ·": ["ID local del oráculo ·", "ID local do oráculo ·"],
+  "Web reading": ["Lectura web", "Leitura da web"],
+  "Copy": ["Copiar", "Copiar"],
+  "Copied": ["Copiado", "Copiado"],
+  "Select ID manually": ["Selecciona el ID manualmente", "Selecione o ID manualmente"],
+  "Deploy a separate registry": [
+    "Desplegar un registro independiente",
+    "Implantar um registro separado"
+  ],
+  "Export this preset with default limits to install your own contracts from the CLI.": [
+    "Exporta esta configuración con los límites predeterminados para instalar tus contratos desde la terminal.",
+    "Exporte esta configuração com os limites padrão para instalar seus contratos pelo terminal."
+  ],
+  "Test in Playground": ["Probar en el simulador", "Testar no simulador"],
+  "Replay sample": ["Repetir ejemplo", "Repetir exemplo"],
+  "Fetch live": ["Leer en vivo", "Buscar dados atuais"],
+  "Refresh": ["Actualizar", "Atualizar"],
+  "Last accepted value": ["Último valor aceptado", "Último valor aceito"],
+  "Illustrative trend": ["Tendencia de ejemplo", "Tendência de exemplo"],
+  "Resume": ["Reanudar", "Retomar"],
+  "Pause": ["Pausar", "Pausar"],
+  "Stellar price": ["Precio de Stellar", "Preço da Stellar"],
+  "Container surcharge": ["Recargo por contenedor", "Adicional por contêiner"],
+  "Container · ODFL 705": ["Contenedor · ODFL 705", "Contêiner · ODFL 705"],
+  "EUR / USD rate": ["Cambio EUR / USD", "Câmbio EUR / USD"],
+  "US diesel price": ["Diésel en EE. UU.", "Diesel nos EUA"],
+  "US on-highway diesel": ["Diésel de carretera en EE. UU.", "Diesel rodoviário nos EUA"],
+  "New York temperature": ["Temperatura en Nueva York", "Temperatura em Nova York"],
+  "Current temperature": ["Temperatura actual", "Temperatura atual"],
+  "LTL fuel surcharge": ["Recargo por combustible LTL", "Adicional de combustível LTL"],
+  "Less than truckload · LTL": ["Carga parcial · LTL", "Carga fracionada · LTL"],
+  "US gasoline price": ["Gasolina en EE. UU.", "Gasolina nos EUA"],
+  "US regular gasoline": ["Gasolina regular en EE. UU.", "Gasolina comum nos EUA"],
+  "Registry": ["Registro", "Registro"],
+  "Transaction": ["Transacción", "Transação"],
+  "Publishing needs the local server and a connection.": [
+    "Para publicar necesitas el servidor local y conexión a internet.",
+    "Para publicar, você precisa do servidor local e de conexão à internet."
+  ],
+  "Samples stay local. Fetch a live reading to publish it.": [
+    "Los ejemplos son locales. Obtén una lectura en vivo para publicarla.",
+    "Os exemplos ficam no navegador. Busque dados atuais para publicar."
+  ],
+  "Resolve the pause or the blocked reading before publishing.": [
+    "Reanuda el oráculo o resuelve el bloqueo antes de publicar.",
+    "Retome o oráculo ou resolva o bloqueio antes de publicar."
+  ],
+  "The DataRelay service keeps this oracle updated, even after you close this page.": [
+    "DataRelay mantiene este oráculo actualizado incluso si cierras la página.",
+    "O DataRelay mantém este oráculo atualizado mesmo quando você fecha a página."
+  ],
+  "Each accepted refresh is published while this page is open.": [
+    "Se publica cada actualización aceptada mientras esta página esté abierta.",
+    "Cada atualização aceita é publicada enquanto esta página estiver aberta."
+  ],
+  "Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.": [
+    "Guarda la regla y la lectura en el registro compartido. Una cuenta de prueba temporal de este navegador será la propietaria. No necesitas billetera ni fondos reales.",
+    "Salve a regra e a leitura no registro compartilhado. Uma conta de teste temporária neste navegador será a proprietária. Não é preciso ter carteira nem fundos reais."
+  ],
+  "Published": ["Publicado", "Publicado"],
+  "Update pending": ["Actualización pendiente", "Atualização pendente"],
+  "Local only": ["Solo local", "Apenas local"],
+  "Publishing…": ["Publicando…", "Publicando…"],
+  "Publish this reading": ["Publicar esta lectura", "Publicar esta leitura"],
+  "Publish to Testnet": ["Publicar en Testnet", "Publicar na Testnet"],
+  "Publish this oracle to Testnet from its detail view to settle the order in the real contract.": [
+    "Para liquidar el pedido en el contrato, publica el oráculo en Testnet desde su ficha.",
+    "Para liquidar o pedido no contrato, publique o oráculo na Testnet pela tela de detalhes."
+  ],
+  "Contract:": ["Contrato ·", "Contrato ·"],
+  "Paid": ["Pago de", "Pagamento de"],
+  "test XLM.": ["XLM de prueba.", "XLM de teste."],
+  "View transaction": ["Ver transacción", "Ver transação"],
+  "Create a freight oracle to simulate a payment.": [
+    "Crea un oráculo de flete para simular un pago.",
+    "Crie um oráculo de frete para simular um pagamento."
+  ],
+  "Freight order": ["Pedido de transporte", "Pedido de frete"],
+  "Rate oracle": ["Oráculo de tarifas", "Oráculo de tarifas"],
+  "Order ID": ["ID del pedido", "ID do pedido"],
+  "Enter an order ID": ["Escribe el ID", "Digite o ID"],
+  "Base amount (USDC)": ["Importe base (USDC)", "Valor base (USDC)"],
+  "Shipment type": ["Tipo de envío", "Tipo de envio"],
+  "Container · 705": ["Contenedor · 705", "Contêiner · 705"],
+  "Service date": ["Fecha del servicio", "Data do serviço"],
+  "Try": ["Probar", "Testar"],
+  "Wrong category": ["Categoría errónea", "Categoria errada"],
+  "Expired rate": ["Tarifa vencida", "Tarifa vencida"],
+  "Valid order": ["Pedido válido", "Pedido válido"],
+  "Consumer checks": ["Verificación del contrato", "Verificação do contrato"],
+  "Simulated": ["Simulado", "Simulado"],
+  "The simulation runs the same Rust rules as the contract, in your browser and without funds.": [
+    "La simulación usa las mismas reglas de Rust que el contrato. Se ejecuta en tu navegador sin mover fondos.",
+    "A simulação usa as mesmas regras em Rust do contrato. Ela roda no navegador sem movimentar fundos."
+  ],
+  "Paid on Testnet": ["Pago en Testnet", "Pagamento na Testnet"],
+  "Payment failed.": ["El pago falló.", "Falha no pagamento."],
+  "Testnet refused payment": ["Testnet rechazó el pago", "A Testnet recusou o pagamento"],
+  "Waiting for Testnet…": ["Esperando a Testnet…", "Aguardando a Testnet…"],
+  "Pay on Testnet with test XLM": [
+    "Pagar en Testnet con XLM de prueba",
+    "Pagar na Testnet com XLM de teste"
+  ],
+  "Payment blocked": ["Pago bloqueado", "Pagamento bloqueado"],
+  "Payment simulated": ["Pago simulado", "Pagamento simulado"],
+  "Test duplicate payment": ["Probar pago duplicado", "Testar pagamento duplicado"],
+  "Simulate payment": ["Simular pago", "Simular pagamento"],
+  "Order ID required": ["Falta el ID del pedido", "Falta o ID do pedido"],
+  "Enter an order ID to simulate a payment.": [
+    "Escribe el ID del pedido para simular el pago.",
+    "Digite o ID do pedido para simular o pagamento."
+  ],
+  "Simulated surcharge": ["Recargo simulado", "Adicional simulado"],
+  "Simulation blocked": ["Simulación bloqueada", "Simulação bloqueada"],
+  "Eligible surcharge": ["Recargo aplicable", "Adicional aplicável"],
+  "Ready to simulate. The rate applies to this order.": [
+    "Todo listo para simular. La tarifa se aplica a este pedido.",
+    "Tudo pronto para simular. A tarifa se aplica a este pedido."
+  ],
+  "Payment simulated for {id}. Try paying again to test duplicate protection.": [
+    "Pago simulado para {id}. Repite el pago para comprobar el bloqueo de duplicados.",
+    "Pagamento simulado para {id}. Tente pagar de novo para verificar a proteção contra duplicatas."
+  ],
+  "Order {id} blocked.": ["Pedido {id} bloqueado.", "Pedido {id} bloqueado."],
+  "Download Testnet template": ["Descargar plantilla de Testnet", "Baixar modelo da Testnet"],
+  "Deployed template": ["Plantilla desplegada", "Modelo implantado"],
+  "Freight · Registry and consumer": [
+    "Flete · Registro y consumidor",
+    "Frete · Registro e consumidor"
+  ],
+  "Weather · Registry only": ["Clima · Solo registro", "Clima · Apenas registro"],
+  "Published readings · Ledger": ["Lecturas publicadas · Ledger", "Leituras publicadas · Ledger"],
+  "Publication": ["Publicación", "Publicação"],
+  "Recorded Testnet snapshot. Deploy the template with the local CLI. Signing keys stay outside this browser.": [
+    "Registro de una ejecución en Testnet. Despliega la plantilla desde la terminal local. Las claves de firma quedan fuera del navegador.",
+    "Registro de uma execução na Testnet. Implante o modelo pelo terminal local. As chaves de assinatura ficam fora do navegador."
+  ],
+  "Payment receipt": ["Comprobante de pago", "Comprovante de pagamento"],
+  "Templates": ["Plantillas", "Modelos"],
+  "Recorded on": ["Registrado el", "Registrado em"],
+  "% · Test funds": ["% · Fondos de prueba", "% · Fundos de teste"],
+  "The recipient balance stayed at": [
+    "El saldo del destinatario se mantuvo en",
+    "O saldo do destinatário permaneceu em"
+  ],
+  "XLM after the second attempt.": [
+    "XLM tras el segundo intento.",
+    "XLM após a segunda tentativa."
+  ],
+  "This receipt comes from a separate Testnet run. Playground simulations and new dashboard oracles stay local.": [
+    "Este comprobante corresponde a otra ejecución en Testnet. Las simulaciones son locales y los oráculos nuevos solo se publican si lo solicitas.",
+    "Este comprovante é de outra execução na Testnet. As simulações são locais e os novos oráculos só são publicados quando você solicita."
+  ],
+  "Oracle Registry": ["Registro de oráculos", "Registro de oráculos"],
+  "Freight Consumer": ["Contrato de flete", "Contrato de frete"],
+  "Contract": ["Contrato", "Contrato"],
+  "Three readings published": ["Tres lecturas publicadas", "Três leituras publicadas"],
+  "Surcharge transferred": ["Recargo transferido", "Adicional transferido"],
+  "Duplicate rejected": ["Pago duplicado rechazado", "Pagamento duplicado recusado"],
+  "Error ": ["Error ", "Erro "],
+  "DataRelay turns public web data into readings for Stellar applications. Create an oracle here, then publish it to the shared registry on Testnet.": [
+    "DataRelay convierte datos públicos de la web en lecturas para aplicaciones de Stellar. Crea un oráculo y publícalo en el registro compartido de Testnet.",
+    "O DataRelay transforma dados públicos da web em leituras para aplicativos da Stellar. Crie um oráculo e publique no registro compartilhado da Testnet."
+  ],
+  "GitHub repository": ["Repositorio de GitHub", "Repositório no GitHub"],
+  "Choose a source": ["Elige una fuente", "Escolha uma fonte"],
+  "Check the evidence": ["Comprueba la evidencia", "Confira a evidência"],
+  "Review the extracted number, unit and source excerpt. Rust checks the range and pauses large changes. Evidence hashes identify the stored text, not the publisher.": [
+    "Revisa el valor, la unidad y el fragmento de la fuente. Rust valida el rango y detiene cambios excesivos. El hash identifica el texto guardado sin autenticar al autor.",
+    "Confira o valor, a unidade e o trecho da fonte. O Rust valida o intervalo e bloqueia grandes mudanças. O hash identifica o texto armazenado sem autenticar o autor."
+  ],
+  "Keep it current": ["Mantén los datos al día", "Mantenha os dados atualizados"],
+  "Try a payment": ["Prueba un pago", "Teste um pagamento"],
+  "In Playground, test a freight order with the wrong category, an expired rate or a repeated order ID. If its oracle is published, the same order can be settled by the contract with test XLM.": [
+    "Prueba un pedido con una categoría incorrecta, una tarifa vencida o un ID repetido. Si el oráculo está publicado, el contrato puede pagar el pedido con XLM de prueba.",
+    "Teste um pedido com categoria errada, tarifa vencida ou ID repetido. Se o oráculo estiver publicado, o contrato poderá pagar o pedido com XLM de teste."
+  ],
+  "What is local": ["Qué se guarda localmente", "O que fica no navegador"],
+  "Feeds, history and simulated payments stay in this browser until you publish. Publishing uses a disposable Testnet account whose key is stored here. Never send it real funds. Initial trends are illustrative.": [
+    "Las fuentes, el historial y los pagos simulados se guardan en este navegador. Para publicar se usa una cuenta temporal de Testnet cuya clave se guarda aquí. Nunca le envíes fondos reales. Las tendencias iniciales son ejemplos.",
+    "As fontes, o histórico e os pagamentos simulados ficam neste navegador. A publicação usa uma conta temporária da Testnet cuja chave fica aqui. Nunca envie fundos reais a ela. As tendências iniciais são exemplos."
+  ],
+  "This oracle is published by another account.": [
+    "Otra cuenta publica este oráculo.",
+    "Outra conta publica este oráculo."
+  ],
+  "The oracle is paused on Testnet.": [
+    "El oráculo está en pausa en Testnet.",
+    "O oráculo está pausado na Testnet."
+  ],
+  "Another reading was published first. Try again.": [
+    "Se publicó otra lectura primero. Inténtalo de nuevo.",
+    "Outra leitura foi publicada antes. Tente novamente."
+  ],
+  "Testnet already has this reading or it is too old. Refresh it first.": [
+    "Esta lectura ya está en Testnet o es demasiado antigua. Actualízala primero.",
+    "A leitura já está na Testnet ou é antiga demais. Atualize primeiro."
+  ],
+  "Value outside the allowed range.": [
+    "Valor fuera del rango permitido.",
+    "Valor fora do intervalo permitido."
+  ],
+  "The change exceeded the safety limit. Review the source.": [
+    "El cambio superó el límite de seguridad. Revisa la fuente.",
+    "A alteração excedeu o limite de segurança. Confira a fonte."
+  ],
+  "This order was already paid. Duplicate payment blocked.": [
+    "Este pedido ya se pagó. Se bloqueó el pago duplicado.",
+    "Este pedido já foi pago. O pagamento duplicado foi bloqueado."
+  ],
+  "Enter a base amount between 0.01 and 1,000,000.": [
+    "Introduce un importe entre 0,01 y 1.000.000 sin separadores de miles y con hasta dos decimales.",
+    "Digite um valor entre 0,01 e 1.000.000 sem separadores de milhar e com até duas casas decimais."
+  ],
+  "The order expired before it was settled.": [
+    "El pedido venció antes de liquidarse.",
+    "O pedido venceu antes da liquidação."
+  ],
+  "The oracle rule changed after this order was prepared.": [
+    "La regla del oráculo cambió después de preparar el pedido.",
+    "A regra do oráculo mudou após a criação do pedido."
+  ],
+  "Shipment type does not match the selected oracle.": [
+    "El tipo de envío no coincide con el oráculo seleccionado.",
+    "O tipo de envio não corresponde ao oráculo selecionado."
+  ],
+  "The oracle does not publish a percentage.": [
+    "El oráculo no publica un porcentaje.",
+    "O oráculo não publica uma porcentagem."
+  ],
+  "The oracle is paused or unavailable.": [
+    "El oráculo está en pausa o no está disponible.",
+    "O oráculo está pausado ou indisponível."
+  ],
+  "A newer reading replaced the one in this order. Try again.": [
+    "Una lectura más reciente reemplazó la de este pedido. Inténtalo de nuevo.",
+    "Uma nova leitura substituiu a deste pedido. Tente novamente."
+  ],
+  "The reading is stale. Refresh the oracle and try again.": [
+    "La lectura está desactualizada. Actualiza el oráculo e inténtalo de nuevo.",
+    "A leitura está desatualizada. Atualize o oráculo e tente novamente."
+  ],
+  "No published rate covers the service date.": [
+    "Ninguna tarifa publicada cubre la fecha del servicio.",
+    "Nenhuma tarifa publicada cobre a data do serviço."
+  ],
+  "The surcharge is zero or the rate is not a valid percentage.": [
+    "El recargo es cero o la tarifa no es un porcentaje válido.",
+    "O adicional é zero ou a tarifa não é uma porcentagem válida."
+  ],
+  "The surcharge exceeds the spending cap of the order.": [
+    "El recargo supera el límite de gasto del pedido.",
+    "O adicional excede o limite de gastos do pedido."
+  ],
+  "The base amount is too large.": [
+    "El importe base es demasiado alto.",
+    "O valor base é alto demais."
+  ],
+  "Live refresh requires the local server.": [
+    "La actualización en vivo requiere el servidor local.",
+    "A atualização ao vivo requer o servidor local."
+  ],
+  "Live source service unavailable. Try the sample.": [
+    "El servicio de datos en vivo no está disponible. Prueba el ejemplo.",
+    "O serviço de dados ao vivo está indisponível. Teste o exemplo."
+  ],
+  "Source unavailable.": ["Fuente no disponible.", "Fonte indisponível."],
+  "The publishing service is unavailable.": [
+    "El servicio de publicación no está disponible.",
+    "O serviço de publicação está indisponível."
+  ],
+  "Fetch a live reading before publishing.": [
+    "Obtén una lectura en vivo antes de publicar.",
+    "Busque dados atuais antes de publicar."
+  ],
+  "Publish this oracle to Testnet first.": [
+    "Primero publica el oráculo en Testnet.",
+    "Publique o oráculo na Testnet primeiro."
+  ],
+  "Friendbot could not fund the test account. Try again.": [
+    "Friendbot no pudo financiar la cuenta de prueba. Inténtalo de nuevo.",
+    "O Friendbot não conseguiu enviar fundos à conta de teste. Tente novamente."
+  ],
+  "The test account is not ready yet. Try again.": [
+    "La cuenta de prueba aún no está lista. Inténtalo de nuevo.",
+    "A conta de teste ainda não está pronta. Tente novamente."
+  ],
+  "No transaction hash was returned.": [
+    "No se recibió el hash de la transacción.",
+    "O hash da transação não foi retornado."
+  ],
+  "This device clock is ahead of Testnet. Correct it and refresh the reading.": [
+    "El reloj del dispositivo está adelantado respecto a Testnet. Corrígelo y actualiza la lectura.",
+    "O relógio do dispositivo está adiantado em relação à Testnet. Ajuste a hora e atualize a leitura."
+  ],
+  "Sample loaded": ["Ejemplo cargado", "Exemplo carregado"],
+  "Published to Testnet": ["Publicado en Testnet", "Publicado na Testnet"],
+  "Publication failed": ["Publicación fallida", "Falha na publicação"],
+  "Publication failed.": ["Falló la publicación.", "Falha na publicação."],
+  "Sample replayed": ["Ejemplo repetido", "Exemplo repetido"],
+  "Web reading accepted": ["Lectura web aceptada", "Leitura da web aceita"],
+  "Reading failed.": ["Falló la lectura.", "Falha na leitura."],
+  "Reading blocked": ["Lectura bloqueada", "Leitura bloqueada"],
+  "Oracle created": ["Oráculo creado", "Oráculo criado"],
+  "Oracle resumed": ["Oráculo reanudado", "Oráculo retomado"],
+  "Oracle paused": ["Oráculo en pausa", "Oráculo pausado"],
+  "Feed #{id} · sequence {seq}": [
+    "Fuente n.º {id} · secuencia {seq}",
+    "Fonte nº {id} · sequência {seq}"
+  ],
+  "Unknown source.": ["Fuente desconocida.", "Fonte desconhecida."],
+  "Could not reach the publisher. Try again or use a sample.": [
+    "No se pudo consultar la fuente. Inténtalo de nuevo o usa un ejemplo.",
+    "Não foi possível consultar a fonte. Tente novamente ou use um exemplo."
+  ],
+  "Source format changed or ambiguous. Reading withheld.": [
+    "El formato de la fuente cambió o es ambiguo. Se bloqueó la lectura.",
+    "O formato da fonte mudou ou é ambíguo. A leitura foi bloqueada."
+  ],
+  "This server has no publishing key.": [
+    "El servidor no tiene una clave de publicación.",
+    "O servidor não tem uma chave de publicação."
+  ],
+  "Invalid oracle number.": ["Número de oráculo inválido.", "Número de oráculo inválido."],
+  "This oracle is not published by the DataRelay service.": [
+    "El servicio de DataRelay no publica este oráculo.",
+    "O serviço do DataRelay não publica este oráculo."
+  ],
+  "This oracle was updated less than a minute ago. Try again shortly.": [
+    "Este oráculo se actualizó hace menos de un minuto. Inténtalo de nuevo en breve.",
+    "Este oráculo foi atualizado há menos de um minuto. Tente novamente em breve."
+  ],
+  "Unexpected error.": ["Error inesperado.", "Erro inesperado."],
+  "Testnet rejected the transaction.": [
+    "Testnet rechazó la transacción.",
+    "A Testnet recusou a transação."
+  ],
+  "Freight order #{id}": ["Pedido de transporte n.º {id}", "Pedido de frete nº {id}"],
+  "The contract checked the service date and rejected a second payment for order #{id}.": [
+    "El contrato verificó la fecha del servicio y rechazó el segundo pago del pedido n.º {id}.",
+    "O contrato verificou a data do serviço e recusou o segundo pagamento do pedido nº {id}."
+  ],
+  "Order #{id} · Container freight": [
+    "Pedido n.º {id} · Flete de contenedor",
+    "Pedido nº {id} · Frete de contêiner"
+  ],
+  "Feed #{id} · Sequence {seq}": [
+    "Fuente n.º {id} · Secuencia {seq}",
+    "Fonte nº {id} · Sequência {seq}"
+  ],
+  "{n} recent readings": ["{n} lecturas recientes", "{n} leituras recentes"],
+  "{n} of {max} selected": ["{n} de {max} seleccionados", "{n} de {max} selecionados"],
+  "Exchange rates": ["Divisas", "Câmbio"],
+  "Paste any public page or API address. Select the numbers your contract needs.": [
+    "Pega la URL de una página o API pública y elige los datos que necesita tu contrato.",
+    "Cole a URL de uma página ou API pública e escolha os dados de que seu contrato precisa."
+  ],
+  "Paste any public HTTPS page or JSON address, or choose a preset. DataRelay lists the numbers it finds in tables, text and JSON. Each one you select becomes an oracle. Units are labels you supply.": [
+    "Pega una URL HTTPS pública o elige una fuente. DataRelay encuentra cifras en tablas, texto y JSON. Define las unidades y crea oráculos independientes o uno compuesto.",
+    "Cole uma URL HTTPS pública ou escolha uma fonte. O DataRelay encontra números em tabelas, texto e JSON. Defina as unidades e crie oráculos separados ou um oráculo composto."
+  ],
+  "Local checks run while the page is open. The publishing service continues to update managed oracles after you close it. Samples keep a fixed value.": [
+    "Las verificaciones locales se ejecutan con la página abierta. El servicio sigue actualizando los oráculos que gestiona al cerrar la página. Los ejemplos repiten su valor.",
+    "As verificações locais são feitas com a página aberta. O serviço continua atualizando os oráculos que gerencia depois que você fecha a página. Os exemplos repetem o mesmo valor."
+  ],
+  "Composite published to Testnet": [
+    "Oráculo compuesto publicado en Testnet",
+    "Oráculo composto publicado na Testnet"
+  ],
+  "composite #{id} · {n} values": [
+    "compuesto n.º {id} · {n} valores",
+    "composto nº {id} · {n} valores"
+  ],
+  "No numbers found. The page may draw its content with scripts or ask for a login.": [
+    "No se encontraron cifras. La página podría usar scripts o pedir que inicies sesión.",
+    "Nenhum número encontrado. A página pode usar scripts ou exigir login."
+  ],
+  "Choose a preset and at least one field, or switch to Any address.": [
+    "Elige una fuente y al menos un campo o cambia a Otra URL.",
+    "Escolha uma fonte e pelo menos um campo ou mude para Outra URL."
+  ],
+  "Choose up to {n} numbers in total.": [
+    "Elige hasta {n} cifras en total.",
+    "Escolha até {n} números no total."
+  ],
+  "Any address": ["Otra URL", "Outra URL"],
+  "{n} kept from {count} address": [
+    "{n} valores de {count} fuente",
+    "{n} valores de {count} fonte"
+  ],
+  "{n} kept from {count} addresses": [
+    "{n} valores de {count} fuentes",
+    "{n} valores de {count} fontes"
+  ],
+  "Clear": ["Limpiar", "Limpar"],
+  "Public page or JSON address": [
+    "URL pública de una página o de un JSON",
+    "URL pública de página ou JSON"
+  ],
+  "Public HTTPS pages and JSON, without a login. DataRelay opens the address from its server and lists the numbers it finds. Never paste credentials. The address becomes public if you publish the oracle.": [
+    "Usa una página HTTPS pública o JSON sin inicio de sesión. El servidor de DataRelay consulta la URL y muestra las cifras que encuentra. No pegues credenciales. La URL se hace pública al publicar el oráculo.",
+    "Use uma página HTTPS pública ou JSON sem login. O servidor do DataRelay consulta a URL e lista os números encontrados. Nunca cole credenciais. A URL se torna pública ao publicar o oráculo."
+  ],
+  "Add numbers from another address": ["Añadir datos de otra URL", "Adicionar dados de outra URL"],
+  "Offline mode only has the preset samples.": [
+    "Sin conexión solo están disponibles los ejemplos de las fuentes predefinidas.",
+    "Sem conexão, apenas os exemplos das fontes predefinidas estão disponíveis."
+  ],
+  "Find numbers": ["Buscar cifras", "Buscar números"],
+  "The agent found no match. Pick the number yourself.": [
+    "El agente no encontró coincidencias. Elige la cifra manualmente.",
+    "O agente não encontrou resultados. Escolha o número manualmente."
+  ],
+  "The agent selected one number. Check it before you continue.": [
+    "El agente seleccionó una cifra. Revísala antes de continuar.",
+    "O agente selecionou um número. Confira antes de continuar."
+  ],
+  "The agent did not answer.": ["El agente no respondió.", "O agente não respondeu."],
+  "Numbers found": ["Cifras encontradas", "Números encontrados"],
+  "Find or describe a number": ["Busca o describe una cifra", "Busque ou descreva um número"],
+  "Find a number": ["Busca una cifra", "Busque um número"],
+  "Find or describe the number you need...": [
+    "Busca o describe la cifra…",
+    "Busque ou descreva o número…"
+  ],
+  "Find a number...": ["Buscar cifra…", "Buscar número…"],
+  "Ask the agent": ["Preguntar al agente", "Pedir ao agente"],
+  "No matching numbers.": ["No hay cifras que coincidan.", "Nenhum número correspondente."],
+  "One oracle per selected number, with up to six decimal places.": [
+    "Un oráculo por cifra seleccionada, con hasta seis decimales.",
+    "Um oráculo por número selecionado, com até seis casas decimais."
+  ],
+  "Showing the first {n} of {total}.": [
+    "Se muestran los primeros {n} de {total}.",
+    "Mostrando os primeiros {n} de {total}."
+  ],
+  "Find the numbers of this address": ["Buscar cifras en esta URL", "Buscar números nesta URL"],
+  "As written": ["Sin cambios", "Como está"],
+  "÷ 100 (cents)": ["÷ 100 (centavos)", "÷ 100 (centavos)"],
+  "÷ 1,000": ["÷ 1.000", "÷ 1.000"],
+  "÷ 1,000,000": ["÷ 1.000.000", "÷ 1.000.000"],
+  "Any change": ["Cualquier cambio", "Qualquer alteração"],
+  "Scale": ["Escala", "Escala"],
+  "Give each oracle a distinct name, and the composite a name too.": [
+    "Asigna un nombre distinto a cada oráculo y nombra el compuesto si lo activaste.",
+    "Dê um nome diferente a cada oráculo e nomeie o composto se você o ativou."
+  ],
+  "Largest change accepted": ["Cambio máximo aceptado", "Variação máxima aceita"],
+  "Keep them in one composite oracle": [
+    "Agrupar en un oráculo compuesto",
+    "Agrupar em um oráculo composto"
+  ],
+  "Composite name": ["Nombre del oráculo compuesto", "Nome do oráculo composto"],
+  "Game prices": ["Precios de juegos", "Preços de jogos"],
+  "Create composite oracle": ["Crear oráculo compuesto", "Criar oráculo composto"],
+  "Publish composite to Testnet": ["Publicar compuesto en Testnet", "Publicar composto na Testnet"],
+  "Composite #{id}": ["Compuesto n.º {id}", "Composto nº {id}"],
+  "Publish the entire composite oracle “{name}”. A single ID on Testnet returns all its values together.": [
+    "Publica todo el oráculo compuesto «{name}». Un único ID en Testnet devuelve todos sus valores.",
+    "Publique todo o oráculo composto “{name}”. Um único ID na Testnet retorna todos os valores."
+  ],
+  "Page changed": ["Cambió la página", "Página alterada"],
+  "Site blocked": ["Acceso bloqueado", "Acesso bloqueado"],
+  "No answer": ["Sin respuesta", "Sem resposta"],
+  "See it highlighted on the page": [
+    "Ver el dato resaltado en la página",
+    "Ver o dado destacado na página"
+  ],
+  "Find the number again": ["Volver a buscar la cifra", "Buscar o número novamente"],
+  "The page no longer has the number where the recipe looks, so nothing is published. Finding it again creates a new oracle. This one keeps its history.": [
+    "El dato ya no está en la ubicación prevista. Se detuvo la publicación. Buscarlo de nuevo crea otro oráculo y conserva el historial de este.",
+    "O número não está mais no local previsto. A publicação foi interrompida. Uma nova busca cria outro oráculo e mantém o histórico deste."
+  ],
+  "Fetch a live reading of every member first.": [
+    "Obtén una lectura en vivo de cada componente antes de publicar.",
+    "Busque dados atuais de cada componente antes de publicar."
+  ],
+  "Enter a full HTTPS address.": [
+    "Introduce una URL HTTPS completa.",
+    "Digite uma URL HTTPS completa."
+  ],
+  "Use a public HTTPS address with no port or fragment.": [
+    "Usa una URL HTTPS pública sin puerto ni fragmento.",
+    "Use uma URL HTTPS pública sem porta ou fragmento."
+  ],
+  "Use a public address without API keys or credentials.": [
+    "Usa una URL pública sin claves de API ni credenciales.",
+    "Use uma URL pública sem chaves de API ou credenciais."
+  ],
+  "This address and field are too long to store. Try a shorter address.": [
+    "La URL y el campo son demasiado largos. Prueba con una URL más corta.",
+    "A URL e o campo são longos demais. Tente uma URL menor."
+  ],
+  "The page is larger than 2 MB.": ["La página supera los 2 MB.", "A página tem mais de 2 MB."],
+  "The address redirects too many times.": [
+    "La URL tiene demasiadas redirecciones.",
+    "A URL tem redirecionamentos demais."
+  ],
+  "The value needs more than six decimal places after dividing.": [
+    "El resultado de la división requiere más de seis decimales.",
+    "O resultado da divisão exige mais de seis casas decimais."
+  ],
+  "Could not read the source.": ["No se pudo leer la fuente.", "Não foi possível ler a fonte."],
+  "This server has no agent.": ["Este servidor no tiene agente.", "Este servidor não tem agente."],
+  "Describe the number you need.": [
+    "Describe la cifra que necesitas.",
+    "Descreva o número de que precisa."
+  ],
+  "The agent is busy. Try again shortly.": [
+    "El agente está ocupado. Inténtalo en unos instantes.",
+    "O agente está ocupado. Tente em instantes."
+  ],
+  "Invalid source.": ["Fuente inválida.", "Fonte inválida."],
+  "The site refused the request with status {code}.": [
+    "El sitio rechazó la consulta con el código {code}.",
+    "O site recusou a solicitação com o código {code}."
+  ],
+  "The address answered with status {code}.": [
+    "La URL respondió con el código {code}.",
+    "A URL respondeu com o código {code}."
+  ]
+}
