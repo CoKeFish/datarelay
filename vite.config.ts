@@ -4,7 +4,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 import { createHandler } from './server/handler'
 import { parserSha } from './server/parser'
 
-const api = createHandler(parserSha, process.env.DATARELAY_SERVICE_SECRET)
+const api = createHandler(parserSha)
 const handle: Connect.NextHandleFunction = (req, res, next) => {
   if (req.url?.startsWith('/api/')) void api(req, res)
   else next()

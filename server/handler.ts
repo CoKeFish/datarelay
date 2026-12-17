@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { keys, type Key } from '../src/sources'
 import { extract } from './extract'
-import { createService } from './service'
+import { createService, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
 class HttpError extends Error {
@@ -31,23 +31,29 @@ async function readSource(key: string): Promise<Answer> {
  * The API of the site, for the Vite server and for the hosted function. A caller can
  * name a reviewed source or a feed number, never a URL or a value.
  */
-export function createHandler(parserSha: string, secret?: string) {
-  const service = secret ? createService(secret, parserSha) : null
-  function requireService() {
-    if (!service) throw new HttpError(503, 'This server has no publishing key.')
-    return service
+export function createHandler(parserSha: string, loadKey?: () => Promise<string>) {
+  let started: Promise<Service> | undefined
+  async function start(load: () => Promise<string>) {
+    return createService(await load(), parserSha)
+  }
+  async function requireService() {
+    if (!loadKey) throw new HttpError(503, 'This server has no publishing key.')
+    started ??= start(loadKey)
+    // A failed start must not be remembered.
+    started.catch(() => (started = undefined))
+    return started
   }
   async function route(method: string, url: URL): Promise<Answer> {
     const path = url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
     if (method === 'GET' && path.startsWith('read/')) return readSource(path.slice(5))
     if (method === 'GET' && path === 'service')
-      return { body: { address: service?.address ?? null } }
+      return { body: { address: loadKey ? (await requireService()).address : null } }
     if (method === 'POST' && path === 'publish') {
       const id = url.searchParams.get('id') ?? ''
       if (!/^[1-9]\d{0,9}$/.test(id)) throw new HttpError(400, 'Invalid oracle number.')
-      return { body: await requireService().publishNow(BigInt(id)) }
+      return { body: await (await requireService()).publishNow(BigInt(id)) }
     }
-    if (method === 'POST' && path === 'tick') return { body: await requireService().tick() }
+    if (method === 'POST' && path === 'tick') return { body: await (await requireService()).tick() }
     throw new HttpError(404, 'Not found.')
   }
   return async (req: IncomingMessage, res: ServerResponse) => {

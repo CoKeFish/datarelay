@@ -137,3 +137,4 @@ export function createService(secret: string, parserSha: string) {
     },
   }
 }
+export type Service = ReturnType<typeof createService>

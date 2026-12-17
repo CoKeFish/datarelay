@@ -136,7 +136,7 @@ flowchart LR
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
 | 2026-12-17 | Find the rate by the service day, in an [index of the last 12 periods](contracts/registry/src/lib.rs). | The LTL page announces the following week. With only the latest reading, a rate could not be used during its own week. | Asking the payer to settle before the service. Keeping one feed per week. |
-| 2026-12-17 | Give the service its own key and let anyone wake it. | A caller chooses a feed number, never a value or a URL. The schedule needs no secret. | Storing a signing key in the CI provider. |
+| 2026-12-17 | Let the service create its own key and let anyone wake it. | No person or build handles the key. A caller chooses a feed number, never a value or a URL, so the schedule needs no secret. | Storing a signing key in the CI provider or in an environment variable. |
 | 2026-12-17 | Renew contract data on every write, for 30 days. | Stellar archives what nobody renews. The first version would have expired during the judging period. | A separate renewal job. |
 | 2026-12-17 | Keep one [payment rule](crates/core/src/lib.rs) for the contract and the simulator, with the same error codes. | The two former copies disagreed on the maximum age of a reading. | Testing two implementations against each other. |
 | 2026-12-17 | Publish from the browser with a disposable Testnet account. | Anyone can create an oracle and see a contract use it without installing a wallet. | Keeping a publisher key on the server. Requiring a wallet extension for a Testnet demo. |
@@ -186,7 +186,7 @@ npm run testnet:verify
 
 ### Publish the site
 
-`npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. `npm run service:key` creates the key of the publishing service there once, without printing it. A server without that key still works: the browser publishes by itself.
+`npm run site:deploy` builds the page and its API and uploads them to the linked Vercel project. With private Vercel Blob storage connected to the project, the publishing service [creates its own Testnet key](server/key.ts) on its first start and keeps it there. A server without that storage still works: the browser publishes by itself.
 
 ### Deploy from a template
 
