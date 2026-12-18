@@ -911,5 +911,32 @@
   "Every reading is published, however much it changes. Use it for prices that go on sale.": [
     "Se publica toda lectura, cambie lo que cambie. Úsalo para precios con rebajas.",
     "Toda leitura é publicada, por mais que mude. Use para preços em promoção."
-  ]
+  ],
+  "Prepare": ["Preparar", "Preparar"],
+  "Register": ["Registrar", "Registrar"],
+  "Preparing the oracle and its test account…": [
+    "Preparando el oráculo y la cuenta de prueba…",
+    "Preparando o oráculo e a conta de teste…"
+  ],
+  "Registering the oracle in the Stellar contract…": [
+    "Registrando el oráculo en el contrato de Stellar…",
+    "Registrando o oráculo no contrato da Stellar…"
+  ],
+  "Sending the first reading to the contract…": [
+    "Enviando la primera lectura al contrato…",
+    "Enviando a primeira leitura ao contrato…"
+  ],
+  "Reading confirmed.": ["Lectura confirmada.", "Leitura confirmada."],
+  "Registration not confirmed.": ["Registro sin confirmar.", "Registro sem confirmação."],
+  "Oracle {n} of {total}": ["Oráculo {n} de {total}", "Oráculo {n} de {total}"],
+  "Checks every {interval}.": [
+    "Consulta la fuente cada {interval}.",
+    "Consulta a fonte a cada {interval}."
+  ],
+  "Checks every {interval} while this tab is open.": [
+    "Consulta la fuente cada {interval} con esta pestaña abierta.",
+    "Consulta a fonte a cada {interval} com esta aba aberta."
+  ],
+  "Minimize": ["Minimizar", "Minimizar"],
+  "Preparation interrupted.": ["Preparación interrumpida.", "Preparação interrompida."]
 }

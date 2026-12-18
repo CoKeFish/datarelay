@@ -43,7 +43,7 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Launch app**. Paste `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` and select **Suggest data**. DataRelay reads the reference rates of the European Central Bank and shows their table under **Tables and lists**: **Euro foreign exchange reference rates · Spot · 29 rows** on December 18, 2026.
 2. Tick the **JPY** row and select **Review data**. To reach another currency, select **Show all 29 rows** or type its code in **What do you want to track?**. The review shows the value, **Checks passed** and the excerpt of the page under **Source evidence**.
-3. Select **Create and publish**. The first time, Friendbot funds a test account. Keep the tab open until the dialog says **Published on Stellar Testnet**, with the number of the oracle and **View transaction**. **View oracle** opens its detail. From then on the DataRelay service refreshes it.
+3. Select **Create and publish**. The first time, Friendbot funds a test account. The dialog follows the three steps, **Prepare**, **Register** and **First reading**. Keep the tab open until it says **Published on Stellar Testnet**, with the number of the oracle and **View transaction**. **View oracle** opens its detail. From then on the DataRelay service refreshes it.
 
 ### 2. Watch a contract refuse a bad order
 
