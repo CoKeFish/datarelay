@@ -22,6 +22,7 @@ services:
       DATARELAY_AI_URL: ${DATARELAY_AI_URL:-}
       DATARELAY_AI_KEY: ${DATARELAY_AI_KEY:-}
       DATARELAY_AI_MODEL: ${DATARELAY_AI_MODEL:-}
+      DATARELAY_KEYS: ${DATARELAY_KEYS:-}
     volumes:
       - ../build:/app:ro
       # Holds the key that the service creates for itself. Testnet only.

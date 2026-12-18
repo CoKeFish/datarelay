@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { configuredAuthor } from './author'
 import { createHandler } from './handler'
+import { parseKeys } from './keys'
 import { securityHeaders } from './headers'
 import { serviceKey, type KeyStore } from './key'
 import { browseWith } from './render'
@@ -30,7 +31,9 @@ const page = readFileSync(join(__dirname, 'index.html'))
 const author = configuredAuthor()
 // Optional: the address of server/browser.ts, for pages that draw their numbers with scripts.
 const browse = browseWith(process.env.DATARELAY_BROWSER)
-const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author, browse)
+// Optional: keys for the APIs that ask for one. A mistake stops the start and names the entry.
+const apiKeys = parseKeys(process.env.DATARELAY_KEYS)
+const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author, browse, apiKeys)
 
 const server = createServer((req, res) => {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)

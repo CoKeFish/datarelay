@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
+import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
 import type { Browse } from './render'
@@ -43,8 +44,9 @@ export function createHandler(
   loadKey?: () => Promise<string>,
   author?: Author,
   browse?: Browse,
+  apiKeys: ApiKey[] = [],
 ) {
-  const reader = createReader(browse)
+  const reader = createReader(browse, apiKeys)
   /** Whether the caller wants the page opened in a browser, which this server may not have. */
   function inBrowser(asked: string) {
     if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')

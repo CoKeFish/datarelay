@@ -71,6 +71,8 @@ export type Inspection = {
   decimal: Reader['decimal']
   total: number
   candidates: Candidate[]
+  /** Set when the address was read with a key of the server. The recipe never holds it. */
+  keyed?: true
   /** Set when a browser opened the page. The recipe then says so too. */
   via?: 'browser'
   /** What the page loaded while it opened. Only a browser sees it. */

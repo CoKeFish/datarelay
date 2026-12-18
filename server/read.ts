@@ -5,6 +5,7 @@ import type { Origin } from '../src/rule'
 import type { Reading } from '../src/sources'
 import { extract } from './extract'
 import { findNumbers, pick } from './page'
+import { keyFor, type ApiKey } from './keys'
 import { fetchPublic } from './public-fetch'
 import type { Browse, Opened } from './render'
 
@@ -18,9 +19,10 @@ const maxKept = 20
 
 /**
  * The readers of a server. `browse` is present when the server has a browser for the
- * pages that draw their numbers with scripts.
+ * pages that draw their numbers with scripts. `keys` are for the APIs that ask for one.
+ * A key goes with a download only: the browser loads what a page tells it to.
  */
-export function createReader(browse?: Browse) {
+export function createReader(browse?: Browse, keys: ApiKey[] = []) {
   const kept = new Map<string, { time: number; page: Promise<Opened> }>()
   function opened(url: string, maxAge: number) {
     if (!browse) throw new Refusal('This page needs a browser, and this server has none.')
@@ -36,7 +38,7 @@ export function createReader(browse?: Browse) {
   }
   /** The text of an address and its kind, through the browser when the recipe says so. */
   async function textOf(url: string, inBrowser: boolean, maxAge: number) {
-    if (!inBrowser) return { ...(await fetchPublic(url)), data: undefined }
+    if (!inBrowser) return { ...(await fetchPublic(url, keys)), data: undefined }
     const { html, data } = await opened(url, maxAge)
     return { body: html, contentType: 'text/html', time: Date.now(), data }
   }
@@ -54,6 +56,7 @@ export function createReader(browse?: Browse) {
     }
     if ('baseCurrency' in result && result.baseCurrency) shown.baseCurrency = result.baseCurrency
     if (inBrowser) Object.assign(shown, { via: 'browser', data: page.data })
+    else if (keyFor(keys, url)) shown.keyed = true
     return { shown, context }
   }
 

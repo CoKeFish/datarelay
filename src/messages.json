@@ -933,5 +933,9 @@
   "A new reading that differs from the previous one by more than this share of the first value is not published. It guards against a broken page. Use No limit for prices that go on sale.": [
     "Una lectura nueva que difiera de la anterior en más que este porcentaje del primer valor no se publica. Protege contra una página rota. Usa Sin límite para precios con rebajas.",
     "Uma leitura nova que difira da anterior em mais do que esta porcentagem do primeiro valor não é publicada. Protege contra uma página quebrada. Use Sem limite para preços em promoção."
+  ],
+  "Read with a key that this server keeps. The key is not part of the oracle, so another server needs its own to repeat the reading.": [
+    "Leído con una llave que guarda este servidor. La llave no forma parte del oráculo: otro servidor necesita la suya para repetir la lectura.",
+    "Lido com uma chave que este servidor guarda. A chave não faz parte do oráculo: outro servidor precisa da sua para repetir a leitura."
   ]
 }
