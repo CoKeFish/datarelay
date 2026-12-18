@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Clock3 } from 'lucide-react'
 import { isPublished, isManaged, meta, type Feed } from '../engine'
 import { displayName, txUrl } from '../format'
@@ -14,6 +15,24 @@ type Props = {
   retry: (feed: Feed) => void
   open: (feed: Feed) => void
   close: () => void
+}
+
+function ElapsedTime() {
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const start = performance.now()
+    const clock = setInterval(
+      () => setElapsed(Math.round((performance.now() - start) / 1000)),
+      1000,
+    )
+    return () => clearInterval(clock)
+  }, [])
+  return (
+    <span role="timer" aria-live="off" aria-label={t('Elapsed time')}>
+      <Clock3 aria-hidden="true" />
+      {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
+    </span>
+  )
 }
 
 export function Publication({ feeds, busy, stages, retry, open, close }: Props) {
@@ -46,42 +65,48 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
     <ModalBox title={title} close={close}>
       <Delivery phase={phase} failed={failed} receipt={feeds.map((f) => f.chain?.tx).join(',')} />
       <div className="delivery-summary">
-        <div role="status" aria-live="polite" aria-atomic="true" className="delivery-status">
-          {failed ? (
-            <strong>
-              {phase === 'prepare'
-                ? t('Preparation interrupted.')
-                : active.chain
-                  ? t('Registered · awaiting first reading')
-                  : t('Registration not confirmed.')}
-            </strong>
-          ) : (
-            <>
+        <div className="delivery-status">
+          <div role="status" aria-live="polite" aria-atomic="true">
+            {failed ? (
               <strong>
-                {active &&
-                  running &&
-                  feeds.length > 1 &&
-                  !group &&
-                  t('Oracle {n} of {total}', {
-                    n: feeds.indexOf(active) + 1,
-                    total: feeds.length,
-                  }) + ' · '}
-                {progress}
+                {phase === 'prepare'
+                  ? t('Preparation interrupted.')
+                  : active.chain
+                    ? t('Registered · awaiting first reading')
+                    : t('Registration not confirmed.')}
               </strong>
-              {phase === 'complete' ? (
-                <div>
-                  <Clock3 />
-                  {t(
-                    feeds.every(isManaged)
-                      ? 'Checks every {interval}.'
-                      : 'Checks every {interval} while this tab is open.',
-                    { interval: intervalName(feeds[0].interval) },
-                  )}
-                </div>
-              ) : (
-                <div>{t('Keep this tab open until Stellar confirms the transaction.')}</div>
-              )}
-            </>
+            ) : (
+              <>
+                <strong>
+                  {active &&
+                    running &&
+                    feeds.length > 1 &&
+                    !group &&
+                    t('Oracle {n} of {total}', {
+                      n: feeds.indexOf(active) + 1,
+                      total: feeds.length,
+                    }) + ' · '}
+                  {progress}
+                </strong>
+                {phase === 'complete' && (
+                  <div>
+                    <Clock3 />
+                    {t(
+                      feeds.every(isManaged)
+                        ? 'Checks every {interval}.'
+                        : 'Checks every {interval} while this tab is open.',
+                      { interval: intervalName(feeds[0].interval) },
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+          {active && running && (
+            <div>
+              <ElapsedTime />
+              {t('Keep this tab open.')}
+            </div>
           )}
         </div>
         {group && (

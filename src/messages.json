@@ -790,10 +790,8 @@
     "Publicando na Stellar Testnet…"
   ],
   "Publication incomplete": ["Publicación incompleta", "Publicação incompleta"],
-  "Keep this tab open until Stellar confirms the transaction.": [
-    "Mantén esta pestaña abierta hasta que Stellar confirme la transacción.",
-    "Mantenha esta aba aberta até a Stellar confirmar a transação."
-  ],
+  "Keep this tab open.": ["Mantén esta pestaña abierta.", "Mantenha esta aba aberta."],
+  "Elapsed time": ["Tiempo transcurrido", "Tempo decorrido"],
   "Registered · awaiting first reading": [
     "Registrado · falta la primera lectura",
     "Registrado · aguardando a primeira leitura"

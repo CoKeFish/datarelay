@@ -1,12 +1,23 @@
 .delivery {
   --arrive: cubic-bezier(0.16, 1, 0.3, 1);
-  background: #ede8ff;
-  border-radius: 14px;
+  border-block: 1px dashed var(--line);
   padding: 0 0 16px;
   overflow: hidden;
   margin-bottom: 16px;
 }
+.delivery-route {
+  position: relative;
+}
+/* Use the same print as the landing guide, aligned to the 480 × 148 route. */
+.delivery-route .print {
+  position: absolute;
+  left: calc(100% * 15 / 480);
+  top: calc(100% * 6 / 148);
+  width: calc(100% * 128 / 480);
+  margin: 0;
+}
 .delivery-art {
+  position: relative;
   width: 100%;
   display: block;
   overflow: hidden;
@@ -22,15 +33,16 @@
   font-size: 14px;
   font-weight: 620;
   display: flex;
-  gap: 6px;
+  gap: 9px;
   align-items: center;
   justify-content: center;
-  color: #635779;
+  color: var(--dim);
 }
 .delivery li span {
   font-size: 12px;
-  width: 21px;
-  height: 21px;
+  position: relative;
+  width: 22px;
+  height: 22px;
   border: 1px solid currentColor;
   display: grid;
   place-items: center;
@@ -50,29 +62,50 @@
   border-color: #075e40;
 }
 .delivery .active-step {
-  color: #4124be;
+  color: var(--ink);
+  font-weight: 800;
 }
 .delivery .active-step span {
-  background: #5132e8;
-  color: white;
-  border-color: #5132e8;
+  background: var(--mail);
+  border-color: transparent;
+}
+.delivery[data-failed='false'] .active-step span::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--ink);
+  border-right-color: transparent;
+  border-radius: 50%;
 }
 .delivery[data-failed='true'] .active-step {
   color: #ad2919;
 }
 .delivery[data-failed='true'] .active-step span {
+  color: white;
   background: #ad2919;
   border-color: #ad2919;
 }
-.delivery .route-dots,
-.data-letter {
+.delivery-art .data-letter {
   opacity: 0;
+  transform: translate(90px, 65px) scale(0.4);
 }
-.delivery[data-phase='prepare'] .registry {
-  opacity: 0.35;
-}
-.delivery[data-phase='complete'] .route-dots {
+.delivery[data-phase='register'] .data-letter {
   opacity: 1;
+  transform: translate(160px, 53px);
+}
+.delivery[data-phase='publish'] .data-letter {
+  opacity: 1;
+  transform: translate(320px, 83px);
+}
+.delivery[data-phase='complete'] .data-letter {
+  transform: translate(400px, 67px) scale(0.5);
+}
+.delivery[data-phase='prepare'] :is(.oracle, .to-oracle),
+.delivery:is([data-phase='prepare'], [data-phase='register']) :is(.registry, .to-stellar) {
+  opacity: 0.32;
+}
+.delivery[data-failed='true'] .data-letter {
+  opacity: 0;
 }
 .delivery-status {
   min-height: 3em;
@@ -81,6 +114,13 @@
   font-size: 14px;
   overflow-wrap: anywhere;
   text-wrap: pretty;
+}
+.delivery-status [role='timer'] {
+  font:
+    500 12px Plex,
+    monospace;
+  margin-right: 8px;
+  white-space: nowrap;
 }
 .delivery-status strong {
   color: var(--ink);
@@ -112,7 +152,7 @@
     flex-direction: column;
     justify-content: flex-start;
     text-align: center;
-    gap: 4px;
+    gap: 7px;
   }
   dialog:has(.delivery) .dialog-head h2 {
     min-height: 2.6em;
@@ -147,33 +187,45 @@
   .oracle-stack > g:nth-child(3) .layer {
     animation-delay: 0.19s;
   }
-  .delivery .registry {
+  .delivery-art :is(.oracle, .registry, .to-oracle, .to-stellar) {
+    transition: opacity 0.32s ease-out;
+  }
+  .delivery-art .data-letter {
+    transition:
+      transform 0.65s ease-in-out,
+      opacity 0.26s ease-out;
+  }
+  .delivery[data-phase='complete'] .data-letter {
+    transition:
+      transform 0.47s ease-in,
+      opacity 0.16s 0.31s ease-in;
+  }
+  .delivery[data-failed='false'] .active-step span::after {
+    animation: awaiting-response 1.2s linear infinite;
+  }
+  .delivery .data-letter image {
+    animation: carry-letter 1.7s ease-in-out infinite paused;
+  }
+  .delivery:is([data-phase='register'], [data-phase='publish'])[data-failed='false']
+    .data-letter
+    image {
+    animation-play-state: running;
+  }
+  .delivery[data-phase='register'][data-failed='false'] .to-oracle,
+  .delivery[data-phase='publish'][data-failed='false'] .to-stellar {
+    animation: ink-route 0.85s linear infinite;
+  }
+  .delivery[data-phase='publish'][data-failed='false'] .contract {
     transform-origin: 397px 74px;
-    transition: opacity 0.3s;
-  }
-  .delivery .web-trace {
-    stroke-dasharray: 100;
-    animation: trace-source 0.6s ease-out;
-  }
-  .delivery[data-phase='register'][data-failed='false'] .registry {
     animation: register-sheet 0.54s ease-in-out;
-  }
-  .delivery[data-phase='publish'][data-failed='false'] .route-dots {
-    animation: ink-route 1.5s linear 3;
-  }
-  .delivery[data-failed='false'] .active-step span {
-    animation: await-step 1.6s ease-in-out 3;
-  }
-  .data-letter {
-    animation: deliver-value 1.15s cubic-bezier(0.34, 0.04, 0.6, 0.96) both;
   }
   .confirmation-mark {
     transform-origin: 426px 98px;
-    animation: confirm-reading 0.34s 1.02s var(--arrive) backwards;
+    animation: confirm-reading 0.34s 0.41s var(--arrive) backwards;
   }
-  .delivery[data-phase='complete'] .oracle-stack {
+  .delivery[data-phase='publish'] .oracle-stack {
     transform-origin: 240px 120px;
-    animation: receive-data 0.29s 0.5s ease-out;
+    animation: receive-data 0.29s 0.2s ease-out;
   }
 }
 @keyframes assemble-layer {
@@ -188,14 +240,6 @@
     transform: translateY(0);
   }
 }
-@keyframes trace-source {
-  from {
-    stroke-dashoffset: 100;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 @keyframes register-sheet {
   0%,
   100% {
@@ -206,49 +250,18 @@
   }
 }
 @keyframes ink-route {
-  0%,
-  100% {
-    opacity: 0;
-  }
-  15%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: -54;
+  to {
+    stroke-dashoffset: -20;
   }
 }
-@keyframes await-step {
+@keyframes awaiting-response {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes carry-letter {
   50% {
-    box-shadow: 0 0 0 5px #5132e82b;
-  }
-}
-@keyframes deliver-value {
-  0% {
-    transform: translate(82px, 74px) rotate(-16deg) scale(0.42);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  26% {
-    transform: translate(156px, 39px) rotate(-12deg) scale(1);
-  }
-  47% {
-    transform: translate(240px, 47px) rotate(5deg) scale(0.78);
-  }
-  55% {
-    transform: translate(244px, 49px) scale(0.8);
-  }
-  76% {
-    transform: translate(320px, 78px) rotate(9deg);
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(399px, 70px) rotate(-7deg) scale(0.4);
-    opacity: 0;
+    transform: translateY(-5px) rotate(5deg);
   }
 }
 @keyframes receive-data {
