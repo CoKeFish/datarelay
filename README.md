@@ -91,7 +91,7 @@ We created these from the live demo on December 17 and 18, 2026, and did nothing
 | A payment from the **Payments** page. Oracle number 73 holds the container rate. The contract refused a wrong category and a date outside the rate period, paid 623 test XLM for a valid order and refused to pay it twice | [Rate published](https://stellar.expert/explorer/testnet/tx/4d90cfadd7377e4e8f4b149e0fdd827e21a50c199fcc087738cf0d1ff8a999ca) · [Payment](https://stellar.expert/explorer/testnet/tx/b5f66003017304ff251418957fc14d61c0f20d24f02f66340a1d9caf28c57ec6) |
 | A whole list in one oracle. **Select all** on the list of three rates of a JSON address gave composite number 8, "rates per USD", with the name of the list | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/dbfc6386c08393d4f7bff1190388c718b2cb325232544897b48b8ae56949ad5e) |
 | A public oracle with no account. The service registered oracle number 201 from the page of the European Central Bank and owns it. The browser held no key | [First publication](https://stellar.expert/explorer/testnet/tx/ffbdada62844575dcce41e9d58375ab8eafb8a3e3ad99f0afc0f806ed043745b) |
-| An oracle owned by a passkey wallet. Signed in with a passkey, the [wallet](https://stellar.expert/explorer/testnet/contract/CBUYFN5DBX7JGM5FDK7Z3DMI3NYR3VMZLUAANPH3Q2JQHWZ7YSS4VZTE) registered oracle number 206 and the service paid the fee | [First publication](https://stellar.expert/explorer/testnet/tx/163cf397ba37bae3d169527f10a72b4529304c27d0cee110851ebb73a1ed5656) |
+| An oracle owned by a passkey wallet. Signed in with a passkey, the [wallet](https://stellar.expert/explorer/testnet/contract/CBUYFN5DBX7JGM5FDK7Z3DMI3NYR3VMZLUAANPH3Q2JQHWZ7YSS4VZTE) registered oracle number 206 and the service paid the fee | [Registration, authorized by the wallet](https://stellar.expert/explorer/testnet/tx/43e8c584a35f58431e7999401441a0eca49b7bb7139694f28498ec1664435e9c) and [first publication, by the service](https://stellar.expert/explorer/testnet/tx/163cf397ba37bae3d169527f10a72b4529304c27d0cee110851ebb73a1ed5656) |
 
 ### An example contract uses a reading
 
@@ -152,10 +152,12 @@ flowchart LR
     BR --> RD
     RD --> W["Workspace in the browser<br>React and Rust rules in WebAssembly"]
     AG[Optional agent] -.->|Writes the recipe| W
-    W -->|Test account registers and pays| R[Oracle Registry]
-    RD --> S["Publishing service<br>own key, wakes every 5 minutes"]
-    S -->|publish_batch| R
-    R -->|Versioned reading| H[Freight Consumer]
+    W -->|Asks for an oracle| S["Publishing service<br>own key, wakes every 5 minutes"]
+    PK[Passkey wallet] -.->|Signs as owner| S
+    RD --> S
+    S -->|Registers and publishes| R[Oracle Registry]
+    R -->|Versioned reading| H["Freight Consumer<br>an example"]
+    W -->|Test account pays the example order| H
     H -->|Authorized surcharge| T[Stellar Asset Contract]
 ```
 
@@ -212,7 +214,7 @@ npm run testnet:verify
 | What | Result | How it was measured |
 |---|---|---|
 | Creating and publishing one oracle from the browser | 11 s for a freight rate and 19 s for a web page, from the click to **Published on Stellar Testnet** | Two runs on the hosted demo on December 18, 2026 |
-| Fee to publish | 0.092 to 0.093 test XLM for one reading, and 0.275 for a composite of three in one transaction | `fee_charged` of the publications of the service, read from Horizon on December 18, 2026 |
+| Fee to publish | 0.092 to 0.100 test XLM for one reading, and 0.275 to 0.300 for a composite of three in one transaction. The fee follows the rate of the network: on December 18 the same update, with the same resources, went from 0.094 to 0.100 | `fee_charged` of the publications of the service, read from Horizon on December 18, 2026 |
 | A 5-minute oracle left alone | One publication every 5 minutes while the page answers as expected. On December 18, 2026 it paused for about six hours: in 69 of 132 rounds the guard reported the page as changed and nothing was published | The log of the service, from 04:00 to 15:00 UTC |
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |

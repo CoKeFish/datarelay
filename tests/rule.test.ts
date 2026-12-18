@@ -99,8 +99,8 @@ test('a feed is due when the clock wakes the service at its interval', () => {
 
 test('the fees of a month follow the interval and the number of values', () => {
   // One value every hour: 720 updates.
-  assert.equal(Math.round(monthlyFees(60)), 67)
-  assert.equal(Math.round(monthlyFees(5)), 804)
-  assert.equal(monthlyFees(24 * 60).toFixed(1), '2.8')
+  assert.equal(Math.round(monthlyFees(60)), 72)
+  assert.equal(Math.round(monthlyFees(5)), 864)
+  assert.equal(monthlyFees(24 * 60).toFixed(1), '3.0')
   assert.equal(monthlyFees(60, 3), 3 * monthlyFees(60))
 })
