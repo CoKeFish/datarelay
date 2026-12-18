@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
+import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
@@ -58,7 +59,13 @@ export function createHandler(
     asking = true
     try {
       const { shown, context } = await reader.examine(url, deep)
-      return { suggestion: (await author(request, shown.candidates, context)) ?? null }
+      const suggestion = await author(request, shown.candidates, context).catch(() => {
+        throw new HttpError(502, 'The agent did not answer.')
+      })
+      return {
+        suggestion: suggestion ?? null,
+        locator: suggestion ? shown.candidates[suggestion.index]?.locator : undefined,
+      }
     } finally {
       asking = false
     }
@@ -90,7 +97,16 @@ export function createHandler(
     }
     if (method === 'GET' && path === 'inspect') {
       const deep = inBrowser(param('browser'))
-      return reading(() => reader.inspect(param('url'), deep))
+      return reading(
+        async () => {
+          const result = await reader.inspect(param('url'), deep)
+          return {
+            ...result,
+            guidance: guidanceFor(result, param('lang'), param('request').slice(0, 300)),
+          }
+        },
+        param('request') ? 'no-store' : brief,
+      )
     }
     if (method === 'GET' && path === 'suggest') {
       const deep = inBrowser(param('browser'))

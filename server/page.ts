@@ -8,6 +8,7 @@ import {
   Refusal,
   rowStep,
   type Candidate,
+  type OfferMetric,
   type Reader,
   type Recipe,
 } from '../src/recipe'
@@ -192,6 +193,57 @@ function fromTables($: CheerioAPI, decimal: Decimal) {
   return found
 }
 
+/** Store prices can use a different locale than the surrounding text. The package
+ * ID survives sales, changes of display language and reordered editions. */
+function fromOffers($: CheerioAPI) {
+  const currency = $('meta[itemprop="priceCurrency"]').first().attr('content') ?? ''
+  if (!/^[A-Z]{3}$/.test(currency)) return []
+  const offers: Candidate[] = []
+  $('.game_area_purchase_game').each((_, element) => {
+    const root = $(element)
+    const packageId = root.find('input[name="subid"]').first().attr('value') ?? ''
+    if (!/^\d{1,15}$/.test(packageId)) return
+    const action = root.find('.game_purchase_action [data-price-final]')
+    if (action.length !== 1) return
+    const cents = action.attr('data-price-final') ?? ''
+    if (!/^\d+$/.test(cents)) return
+    const price = numeric(Number(cents) / 100)
+    if (price === undefined) return
+    const name = clean(root.find('h1,h2').first().text())
+      .replace(/^(buy|comprar)\s+/i, '')
+      .slice(0, 120)
+    if (!name) return
+    const displayed = clean(action.find('.discount_final_price').first().text() || action.text())
+    const amount = (text: string, mark: Decimal) =>
+      writtenNumber(text.replace(/[^\d.,]/g, ''), mark)
+    // Accept a price only if the machine amount agrees with the visible amount.
+    const formats = (['.', ','] as const).filter((mark) => amount(displayed, mark) === price)
+    if (!formats.length) return
+    const add = (metric: OfferMetric, value: number, text: string) => {
+      const unit = metric === 'discount' ? '%' : currency
+      offers.push({
+        locator: { kind: 'offer', packageId, currency, metric },
+        label: name + ' · ' + metric,
+        value,
+        unit,
+        evidence: name + ' · #' + packageId + ' · ' + metric + ' = ' + text + ' (' + currency + ')',
+      })
+    }
+    add('price', price, displayed)
+    const originalText = clean(action.find('.discount_original_price').first().text())
+    const originals = new Set(
+      formats
+        .map((mark) => amount(originalText, mark))
+        .filter((v): v is number => v !== undefined && v >= price),
+    )
+    if (originals.size === 1) add('original', [...originals][0], originalText)
+    const discount = action.attr('data-discount') ?? ''
+    if (/^\d{1,3}$/.test(discount) && Number(discount) <= 100)
+      add('discount', Number(discount), discount + '%')
+  })
+  return offers
+}
+
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
@@ -203,7 +255,8 @@ function fromText($: CheerioAPI, decimal: Decimal) {
   const found: Candidate[] = []
   const seen = new Map<string, number>()
   for (const match of text.matchAll(token)) {
-    const value = writtenNumber(match[0], decimal)
+    const colombian = /COL\$\s*$/i.test(text.slice(Math.max(0, match.index - 10), match.index))
+    const value = writtenNumber(match[0], colombian ? ',' : decimal)
     if (value === undefined || found.length >= maxFound) continue
     const end = match.index + match[0].length
     // The words up to the nearest other number. Digits around it would change too.
@@ -222,7 +275,7 @@ function fromText($: CheerioAPI, decimal: Decimal) {
       label: `${locator.before} … ${locator.after}`.trim(),
       value,
       evidence: clean(`${locator.before} ${match[0]}${tail}`),
-      unit: unitOf(match[0] + locator.after.slice(0, 2), decimal),
+      unit: colombian ? 'COP' : unitOf(match[0] + locator.after.slice(0, 2), decimal),
       spot: { before: locator.before.split(' ').slice(-4).join(' '), text: match[0] },
     })
   }
@@ -248,16 +301,19 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
   if (json) {
     const decimal: Decimal = '.'
     const context = raw.slice(0, contextLength)
-    return { title: '', decimal, candidates: fromJson(json.body), context }
+    const base = isRow(json.body) && isRow(json.body.rates) ? json.body.base : undefined
+    const baseCurrency = typeof base === 'string' && /^[A-Z]{3}$/.test(base) ? base : undefined
+    return { title: '', decimal, candidates: fromJson(json.body), context, baseCurrency }
   }
   const $ = load(raw)
   const title = clean($('title').first().text()).slice(0, maxLabel)
   const decimal = mark ?? decimalOf($('html').attr('lang'))
   // Tables first: reading the text removes them from the document.
+  const offers = fromOffers($)
   const cells = fromTables($, decimal)
   const { found, text } = fromText($, decimal)
   const context = clean(title + '. ' + text).slice(0, contextLength)
-  return { title, decimal, candidates: [...cells, ...found], context }
+  return { title, decimal, candidates: [...offers, ...cells, ...found], context }
 }
 function matching(raw: string, contentType: string, { locator, decimal }: Omit<Recipe, 'url'>) {
   const json = locator.kind === 'json' ? parseJson(raw, contentType) : undefined

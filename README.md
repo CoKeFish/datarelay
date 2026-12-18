@@ -48,7 +48,7 @@ The test account's secret key stays in this browser. Never send it real funds. T
 
 ### Try any address
 
-Select **Launch app**, paste an address and select **Find numbers**. For example, the [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) gave 57 numbers on December 17, 2026. Select up to eight, review each value with its evidence, set a name and a unit, and create the oracles. **Exchange rates** runs the same steps on a [JSON API](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
+Select **Launch app**, paste an address and select **Suggest data**. The API recommends up to three fields and shows their values. Describe the field you want or use **See all** to inspect the rest. For example, the [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) gave 57 numbers on December 17, 2026. Select up to eight, review each value with its evidence, set a name and a unit, and create the oracles. **Exchange rates** runs the same steps on a [JSON API](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
 
 - The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
 - A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](server/page.ts).
@@ -62,7 +62,9 @@ Select **Launch app**, paste an address and select **Find numbers**. For example
 - **Refresh every** sets the target interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](#publish-the-site) for hosting limits.
 - **See it highlighted on the page** opens the page itself and marks the number that was read, in browsers that support text fragments.
 - A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
-- On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
+- **Suggest data** works without an AI provider. The inspection API accepts an optional description and language, ranks the extracted fields, and returns the original indices. Further typing filters that same result locally. Selecting a field triggers a fresh check when you choose **Review data**.
+- For Steam store offers, DataRelay matches the visible price to the structured amount and tracks the package ID, currency and field. A price in COP stays separate from another edition or region. A missing or ambiguous offer blocks the reading.
+- **Ask AI** is optional. Configure the server with a full chat completions endpoint in `DATARELAY_AI_URL`, a model in `DATARELAY_AI_MODEL` and, when needed, a token in `DATARELAY_AI_KEY`. The server sends the description, a page excerpt and up to 200 labeled candidates when asked. Only suggestions for existing fields can be reviewed. The model cannot supply the published value. The command-based agent remains an alternative.
 
 ### A page drawn by scripts
 
@@ -228,7 +230,7 @@ The [backup GitHub Actions schedule](.github/workflows/update-oracles.yml) reque
 
 ### Host it on your own machine
 
-`npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask the agent**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](deploy/compose.yml) runs the site and [the browser](deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
+`npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask AI**. Run that agent without tools and away from the key. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](deploy/compose.yml) runs the site and [the browser](deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
 
 ### Deploy from a template
 

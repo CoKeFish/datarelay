@@ -1,7 +1,7 @@
 import { defineConfig, type Connect } from 'vite'
 import { readFileSync } from 'node:fs'
 import { viteSingleFile } from 'vite-plugin-singlefile'
-import { authorFrom } from './server/author'
+import { configuredAuthor } from './server/author'
 import { createHandler } from './server/handler'
 import { browseWith } from './server/render'
 import { parserSha } from './server/parser'
@@ -9,7 +9,7 @@ import { parserSha } from './server/parser'
 const api = createHandler(
   parserSha,
   undefined,
-  authorFrom(process.env.DATARELAY_AUTHOR),
+  configuredAuthor(),
   browseWith(process.env.DATARELAY_BROWSER),
 )
 const handle: Connect.NextHandleFunction = (req, res, next) => {
