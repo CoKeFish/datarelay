@@ -2,7 +2,13 @@
 // so no page ever shares a process with the publishing key.
 import { publicUrl, Refusal, type PageData, type RefusalReason, type Spot } from '../src/recipe'
 
-export type Opened = { html: string; data: PageData[]; marked: boolean; shot?: string }
+export type Opened = {
+  html: string
+  data: PageData[]
+  marked: boolean
+  shot?: string
+  labProfile?: string
+}
 /**
  * Open a public page. `mark` frames a number, `shot` also takes a picture, and `expect`
  * is text the page must show before it is read, for data that arrives late.

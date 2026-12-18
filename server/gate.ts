@@ -9,8 +9,8 @@ import { publicAddressOf } from './public-fetch'
 const refuse = (socket: Socket) => socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
 
 /** A proxy on a local port. `allowance` bounds what one page can download, in bytes. */
-export async function startGate(allowance = 40_000_000) {
-  let spent = 0
+export async function startGate(allowance = 40_000_000, labHosts?: ReadonlySet<string>) {
+  let session: { spent: number; localAddress?: string } = { spent: 0 }
   const open = new Set<Socket>()
   // Plain HTTP never leaves.
   const server = createServer((_, res) => void res.writeHead(403).end())
@@ -20,7 +20,12 @@ export async function startGate(allowance = 40_000_000) {
     try {
       if (port !== '443') throw Error('Only HTTPS leaves.')
       publicUrl(`https://${host}/`)
-      const upstream = connect(443, await publicAddressOf(host))
+      const page = session
+      if (labHosts && !labHosts.has(host)) throw Error('Outside the lab.')
+      const address = await publicAddressOf(host)
+      // An outstanding DNS lookup must never inherit the next page's route or budget.
+      if (client.destroyed || session !== page) return client.destroy()
+      const upstream = connect({ port: 443, host: address, localAddress: page.localAddress })
       open.add(upstream)
       const close = () => {
         open.delete(upstream)
@@ -30,8 +35,9 @@ export async function startGate(allowance = 40_000_000) {
       upstream.on('error', close).on('close', close)
       client.on('close', close)
       upstream.on('data', (chunk: Buffer) => {
-        spent += chunk.length
-        if (spent > allowance) for (const socket of open) socket.destroy()
+        if (page !== session) return
+        page.spent += chunk.length
+        if (page.spent > allowance) for (const socket of open) socket.destroy()
       })
       upstream.once('connect', () => {
         client.write('HTTP/1.1 200 Connection Established\r\n\r\n')
@@ -44,10 +50,17 @@ export async function startGate(allowance = 40_000_000) {
     }
   })
   await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
+  function reset(localAddress?: string) {
+    session = { spent: 0, localAddress }
+    for (const socket of open) socket.destroy()
+  }
   return {
     port: (server.address() as AddressInfo).port,
     /** A new page starts with the whole allowance. */
-    reset: () => void (spent = 0),
-    close: () => server.close(),
+    reset,
+    close: () => {
+      reset()
+      server.close()
+    },
   }
 }

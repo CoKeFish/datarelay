@@ -258,12 +258,14 @@ export function createService(
    * under that owner. Nothing is registered for a page that cannot be read now.
    */
   async function plan(owner: string, { origins, minutes, change, group }: Wanted): Promise<Plan> {
-    const readings = await Promise.all(origins.map(readOrigin)).catch((error) => {
-      // Network errors can name hosts. Only our own refusals are passed on.
-      throw error instanceof Refusal
-        ? error
-        : new Refusal('Could not read the source.', 'unreachable')
-    })
+    const readings = await Promise.all(origins.map((origin) => readOrigin(origin))).catch(
+      (error) => {
+        // Network errors can name hosts. Only our own refusals are passed on.
+        throw error instanceof Refusal
+          ? error
+          : new Refusal('Could not read the source.', 'unreachable')
+      },
+    )
     const maxAge = maxAgeSeconds(minutes)
     const rules = await Promise.all(
       origins.map((origin, i) =>

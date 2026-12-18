@@ -44,9 +44,10 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
   }
   /** The text of an address and its kind, through the browser when the recipe says so. */
   async function textOf(url: string, inBrowser: boolean, maxAge: number, expect?: string) {
-    if (!inBrowser) return { ...(await fetchPublic(url, keys)), data: undefined }
-    const { html, data } = await opened(url, maxAge, expect)
-    return { body: html, contentType: 'text/html', time: Date.now(), data }
+    if (!inBrowser)
+      return { ...(await fetchPublic(url, keys)), data: undefined, labProfile: undefined }
+    const { html, data, labProfile } = await opened(url, maxAge, expect)
+    return { body: html, contentType: 'text/html', time: Date.now(), data, labProfile }
   }
 
   /** The numbers of an address, and the start of its text for an agent to understand them. */
@@ -66,12 +67,21 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
     return { shown, context }
   }
 
-  async function readOrigin(origin: Origin): Promise<Reading> {
+  async function readOrigin(
+    origin: Origin,
+    purpose: 'preview' | 'publish' = 'preview',
+  ): Promise<Reading> {
     if (origin.key !== 'web') return extract(origin.key)
     const { web } = origin
     const inBrowser = web.via === 'browser'
     const expect = expected(web.locator)
+    // A rotated region can change the currency or the decimal mark of the same URL.
+    const refuseLab = (profile?: string) => {
+      if (purpose === 'publish' && profile)
+        throw new Refusal('Browser lab results cannot be published.', 'blocked')
+    }
     let page = await textOf(web.url, inBrowser, fresh, expect)
+    refuseLab(page.labProfile)
     let found: ReturnType<typeof pick>
     try {
       found = pick(page.body, page.contentType, web)
@@ -80,6 +90,7 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
       // telling its owner that it changed.
       if (!inBrowser || !(error instanceof Refusal) || error.reason !== 'changed') throw error
       page = await textOf(web.url, true, 0, expect)
+      refuseLab(page.labProfile)
       found = pick(page.body, page.contentType, web)
     }
     const { value, evidence, spot } = found
