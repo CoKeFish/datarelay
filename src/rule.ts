@@ -29,6 +29,15 @@ const tolerated = 3
 export const maxAgeSeconds = (minutes: number) => minutes * 60 * tolerated
 /** How often to check a feed, given how long its readings stay valid. */
 export const refreshSeconds = (maxAge: number) => Math.floor(maxAge / tolerated)
+/**
+ * Whether a feed last checked this many seconds ago is due. The clock wakes the service at
+ * the interval itself, and a round spends some seconds reading, so the last check always
+ * looks slightly too recent. Without this margin a feed would wait for the round after.
+ */
+export function isDue(sinceCheck: number, maxAge: number) {
+  const every = refreshSeconds(maxAge)
+  return sinceCheck >= every - Math.min(60, every / 10)
+}
 /** The feeds of the service itself are checked every hour. */
 export const minimumMaxAge = 3 * 3600
 

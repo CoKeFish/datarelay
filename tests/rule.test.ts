@@ -6,6 +6,7 @@ import {
   dayNumber,
   definition,
   limitsFor,
+  isDue,
   maxAgeSeconds,
   refreshSeconds,
   rulePreimage,
@@ -81,4 +82,16 @@ test('a reading lasts three intervals and is checked once in each', () => {
     assert.equal(maxAgeSeconds(minutes), minutes * 180)
     assert.equal(refreshSeconds(maxAgeSeconds(minutes)), minutes * 60)
   }
+})
+
+test('a feed is due when the clock wakes the service at its interval', () => {
+  const fiveMinutes = maxAgeSeconds(5)
+  // The last round read the page a few seconds after it woke, so less than 300 s have passed.
+  assert.equal(isDue(291, fiveMinutes), true)
+  assert.equal(isDue(200, fiveMinutes), false)
+  const hourly = maxAgeSeconds(60)
+  assert.equal(isDue(3590, hourly), true)
+  assert.equal(isDue(3300, hourly), false)
+  // A feed that was never checked.
+  assert.equal(isDue(Infinity, hourly), true)
 })
