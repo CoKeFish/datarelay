@@ -1,6 +1,6 @@
 import { t, label } from '../i18n'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ArrowUpRight, Globe2, Link2, Plus, RefreshCw, ScanSearch } from 'lucide-react'
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
+import { ArrowRight, Link2, Plus, RefreshCw } from 'lucide-react'
 import { fromServer, offline, read, serviceInfo, type Feed, type ServiceInfo } from '../engine'
 import {
   exampleUrl,
@@ -14,7 +14,7 @@ import {
 } from '../recipe'
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
-import { FoundNumbers, PageSources, PresetFields } from './FieldPickers'
+import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
 
 type Edits = { name: string; unit?: string; divide?: number }
@@ -112,13 +112,13 @@ async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Dr
 export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]) => void }) {
   const [url, setUrl] = useState(initial)
   const matched = choices(url)
-  const [custom, setCustom] = useState(Boolean(initial.trim() && !matched.length))
+  const [forceWeb, setForceWeb] = useState(false)
   const [fields, setFields] = useState<Key[]>(matched.slice(0, 1))
   const [found, setFound] = useState<Found>()
   const [selected, setSelected] = useState<number[]>([])
   const [hints, setHints] = useState<Record<number, Suggestion>>({})
   const [basket, setBasket] = useState<Kept[]>([])
-  const [sampleMode, setSampleMode] = useState(offline)
+  const custom = forceWeb || basket.length > 0 || !matched.length
   const [drafts, setDrafts] = useState<Draft[]>([])
   const edits = useRef(new Map<string, Edits>())
   const [options, setOptions] = useState<ReviewOptions>()
@@ -135,10 +135,9 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     setOptions(preferences)
     setDrafts([])
   }
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(Boolean(initial.trim() && custom && !offline))
   const [error, setError] = useState('')
   const [server, setServer] = useState<ServiceInfo>({})
-  useEffect(() => void serviceInfo().then(setServer), [])
 
   const chosen = (): Kept[] =>
     found
@@ -153,16 +152,15 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   /** Ready to preview the numbers kept from other addresses, with nothing new to read. */
   const onlyBasket = custom && !found && !url.trim() && basket.length > 0
 
-  function open(text: string, any = custom) {
-    if (custom !== any || (!custom && url !== text)) setOptions(undefined)
+  function open(text: string, asWeb = false) {
+    if (!basket.length) setOptions(undefined)
     setUrl(text)
     setFields(choices(text).slice(0, 1))
-    setCustom(any)
+    setForceWeb(asWeb)
     setError('')
     setFound(undefined)
     setSelected([])
     setHints({})
-    if (any) setSampleMode(offline)
   }
   function addAnother() {
     setBasket([...basket, ...chosen()])
@@ -176,12 +174,9 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   }
   async function next() {
     if (!custom) {
-      if (!fields.length)
-        throw Error(t('Choose a preset and at least one field, or switch to Any address.'))
+      if (!fields.length) throw Error(t('Choose your data'))
       setDrafts(
-        await Promise.all(
-          fields.map((key) => draftPreset(key, sampleMode, edits.current.get(key))),
-        ),
+        await Promise.all(fields.map((key) => draftPreset(key, offline, edits.current.get(key)))),
       )
     } else if (found || onlyBasket) {
       const all = [...basket, ...chosen()]
@@ -198,9 +193,9 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
   }
   /** List the numbers of an address: as it is downloaded, or as a browser draws it. */
   async function look(address: string, inBrowser: boolean) {
-    const result = await inspect(address, inBrowser, Boolean(server.browser))
+    const result = await inspect(address, inBrowser, Boolean((await serviceInfo()).browser))
     setFound(result)
-    setSelected(suggested(result))
+    setSelected(suggested(result).slice(0, maxFields - basket.length))
     setHints({})
   }
   async function attempt(work: () => Promise<void>) {
@@ -223,14 +218,30 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
     open(address, true)
     void attempt(() => look(address, false))
   }
+  // The desk already collected the address. Inspect it without asking for another submit.
+  const start = useEffectEvent(async () => {
+    if (initial.trim() && custom && !offline) await attempt(() => look(initial, false))
+  })
+  useEffect(() => {
+    void serviceInfo().then((info) => {
+      setServer(info)
+      void start()
+    })
+  }, [])
+  const reviewing = drafts.length > 0
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const title = heading.current
+    title?.closest('dialog')?.scrollTo(0, 0)
+    title?.focus({ preventScroll: true })
+  }, [reviewing])
+  const picking = !custom || Boolean(found)
   const steps = (
-    <div className="steps">
-      <span className="current">{t('01　Source')}</span>
-      <b />
-      <span className={drafts.length ? 'current' : ''}>{t('02　Review & create')}</span>
-    </div>
+    <h3 className="flow-title" tabIndex={-1} ref={heading}>
+      {reviewing ? t('Verify the data') : picking ? t('Choose your data') : t('Paste a URL')}
+    </h3>
   )
-  if (drafts.length)
+  if (reviewing)
     return (
       <>
         {steps}
@@ -249,24 +260,6 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
       {steps}
       <form onSubmit={submit}>
         <fieldset disabled={busy}>
-          <div className="source-mode">
-            <button
-              type="button"
-              aria-pressed={!custom}
-              onClick={() => open(custom ? '' : url, false)}
-            >
-              <Globe2 />
-              {t('Presets')}
-            </button>
-            <button
-              type="button"
-              aria-pressed={custom}
-              onClick={() => open(!custom && matched.length ? '' : url, true)}
-            >
-              <ScanSearch />
-              {t('Any address')}
-            </button>
-          </div>
           {custom && basket.length > 0 && (
             <div className="notice kept">
               <div className="between">
@@ -278,7 +271,14 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
                     { n: basket.length, count: addressCount },
                   )}
                 </strong>
-                <button type="button" className="flat" onClick={() => setBasket([])}>
+                <button
+                  type="button"
+                  className="flat"
+                  onClick={() => {
+                    setBasket([])
+                    open(url)
+                  }}
+                >
                   {t('Clear')}
                 </button>
               </div>
@@ -288,34 +288,26 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             </div>
           )}
           <label>
-            {custom ? t('Public page or JSON address') : t('Public URL')}
             <div className="input-wrap">
               <Link2 />
               <input
+                aria-label={t('Public URL')}
                 type="text"
+                inputMode="url"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={custom ? 'https://example.com/prices' : 'https://...'}
+                placeholder="https://example.com/prices"
                 value={url}
                 onChange={(e) => open(e.target.value)}
               />
             </div>
           </label>
-          {custom && (
-            <div className="api-caption between">
-              <button type="button" className="flat" onClick={() => open(exampleUrl, true)}>
-                {t('Try exchange rates')} <ArrowUpRight />
-              </button>
-              <small>HTML · JSON</small>
-            </div>
-          )}
-          {custom && !found && !basket.length && (
+          {!found && custom && !onlyBasket && !offline && (
             <p className="hint">
-              {t(
-                'Public HTTPS pages and JSON, without a login. DataRelay opens the address from its server and lists the numbers it finds. Never paste credentials. The address becomes public if you publish the oracle.',
-              )}
+              {t('Public HTTPS page or API. Never paste passwords or API keys.')}
             </p>
           )}
+          {!url.trim() && !basket.length && <PresetFields open={(source) => open(source)} />}
           {found && (
             <PageSources
               found={found}
@@ -328,6 +320,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
             <>
               <FoundNumbers
                 found={found}
+                kept={basket.length}
                 selected={selected}
                 change={setSelected}
                 ask={server.agent ? (request) => ask(found, request) : undefined}
@@ -335,7 +328,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               <button
                 type="button"
                 className="flat add-address"
-                disabled={!selected.length}
+                disabled={!selected.length || basket.length + selected.length >= maxFields}
                 onClick={addAnother}
               >
                 <Plus />
@@ -343,38 +336,10 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
               </button>
             </>
           )}
-          {!custom && (
-            <PresetFields
-              url={url}
-              matched={matched}
-              fields={fields}
-              change={setFields}
-              open={(source) => open(source, false)}
-              readAnyway={() => open(url, true)}
-            />
-          )}
-          {!custom && (
-            <label className="check-label">
-              <input
-                type="checkbox"
-                disabled={offline}
-                checked={sampleMode}
-                onChange={(e) => {
-                  setError('')
-                  setSampleMode(e.target.checked)
-                }}
-              />
-              {t('Use a built-in sample')}
-              {offline ? t(' · Offline mode') : ''}
-            </label>
-          )}
+          {!custom && <PresetChoices matched={matched} fields={fields} change={setFields} />}
           {unavailable && <p className="hint">{t('Offline mode only has the preset samples.')}</p>}
-          {!custom && (
-            <p className="hint">
-              {t(
-                'Choose one or more fields from a supported page. Each field becomes a separate oracle.',
-              )}
-            </p>
+          {(custom ? basket.length + selected.length : fields.length) > 1 && (
+            <p className="hint">{t('You can group these values in the next step.')}</p>
           )}
           {error && (
             <div className="notice error" role="alert">
@@ -383,14 +348,18 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           )}
           <button
             className="primary wide"
-            disabled={busy || unavailable || Boolean(found && !selected.length)}
+            disabled={
+              busy ||
+              unavailable ||
+              (!custom ? !fields.length : found ? !selected.length : !url.trim() && !onlyBasket)
+            }
           >
             {busy && <RefreshCw className="spin" />}
             {busy
               ? t('Reading source…')
               : custom && !found && !onlyBasket
                 ? t('Find numbers')
-                : t('Preview reading')}
+                : t('Review data')}
             {!busy && <ArrowRight />}
           </button>
         </fieldset>

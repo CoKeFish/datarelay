@@ -21,10 +21,12 @@ type Ask = (request: string) => Promise<number | null>
 export function FoundNumbers({
   found,
   selected,
+  kept,
   change,
   ask,
 }: {
   found: Inspection
+  kept: number
   selected: number[]
   change: (selected: number[]) => void
   /** Present when the server has an agent that can choose from a description. */
@@ -57,7 +59,9 @@ export function FoundNumbers({
     <>
       <div className="between picker-title">
         <strong>{found.title || t('Numbers found')}</strong>
-        <small>{t('{n} of {max} selected', { n: selected.length, max: maxFields })}</small>
+        <small>
+          {t('{n} selected · max {max}', { n: kept + selected.length, max: maxFields })}
+        </small>
       </div>
       {(candidates.length > 6 || ask) && (
         <div className="find-row">
@@ -87,7 +91,7 @@ export function FoundNumbers({
             <input
               type="checkbox"
               checked={selected.includes(i)}
-              disabled={!selected.includes(i) && selected.length >= maxFields}
+              disabled={!selected.includes(i) && kept + selected.length >= maxFields}
               onChange={(e) => change(toggle(selected, i, e.target.checked))}
             />
             <code>{label}</code>
@@ -96,11 +100,11 @@ export function FoundNumbers({
         ))}
         {!rows.length && <p className="hint">{t('No matching numbers.')}</p>}
       </div>
-      <p className="hint">
-        {t('One oracle per selected number, with up to six decimal places.')}
-        {total > candidates.length &&
-          ' ' + t('Showing the first {n} of {total}.', { n: candidates.length, total })}
-      </p>
+      {total > candidates.length && (
+        <p className="hint">
+          {t('Showing the first {n} of {total}.', { n: candidates.length, total })}
+        </p>
+      )}
     </>
   )
 }
@@ -135,21 +139,23 @@ export function PageSources({
       )}
       {data.length > 0 && (
         <>
-          <div className="small-title">{t('Data this page loads')}</div>
-          <div className="data-list">
-            {data.map(({ url, numbers }) => (
-              <button type="button" key={url} title={url} onClick={() => use(url)}>
-                <code>{shortAddress(url)}</code>
-                <small>{t('{n} numbers', { n: numbers })}</small>
-                <ArrowRight />
-              </button>
-            ))}
-          </div>
-          <p className="hint">
-            {t(
-              'A table that shows a few rows at a time gets all of them from one of these addresses. Reading the address gives every row, and needs no browser afterwards.',
-            )}
-          </p>
+          <details className="flow-more" open={!found.candidates.length}>
+            <summary>{t('Data this page loads')}</summary>
+            <div className="data-list">
+              {data.map(({ url, numbers }) => (
+                <button type="button" key={url} title={url} onClick={() => use(url)}>
+                  <code>{shortAddress(url)}</code>
+                  <small>{t('{n} numbers', { n: numbers })}</small>
+                  <ArrowRight />
+                </button>
+              ))}
+            </div>
+            <p className="hint">
+              {t(
+                'A table that shows a few rows at a time gets all of them from one of these addresses. Reading the address gives every row, and needs no browser afterwards.',
+              )}
+            </p>
+          </details>
         </>
       )}
       {canBrowse && !found.via && !isData && (
@@ -162,61 +168,44 @@ export function PageSources({
   )
 }
 
-export function PresetFields({
-  url,
-  matched,
-  fields,
-  change,
-  open,
-  readAnyway,
-}: {
-  url: string
-  matched: Key[]
-  fields: Key[]
-  change: (fields: Key[]) => void
-  open: (url: string) => void
-  readAnyway: () => void
-}) {
+export function PresetFields({ open }: { open: (url: string) => void }) {
   return (
     <>
-      <div className="small-title">{t('Supported sources')}</div>
+      <div className="small-title">{t('Or try a source')}</div>
       <div className="options">
         {keys
           .filter((k) => presetNames[k])
           .map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={matched.includes(k) ? 'picked' : ''}
-              onClick={() => open(sources[k].url)}
-            >
+            <button key={k} type="button" onClick={() => open(sources[k].url)}>
               <Mark k={k} />
               {translate(presetNames[k]!)}
             </button>
           ))}
       </div>
-      {matched.length > 0 && (
-        <>
-          <div className="small-title">{t('Data to extract')}</div>
-          <div className="field-pick">
-            {matched.map((k) => (
-              <label className="check-label" key={k}>
-                <input
-                  type="checkbox"
-                  checked={fields.includes(k)}
-                  onChange={(e) => change(toggle(fields, k, e.target.checked))}
-                />
-                {translate(sources[k].field)} ({sources[k].unit})
-              </label>
-            ))}
-          </div>
-        </>
-      )}
-      {url.trim() && !matched.length && (
-        <button type="button" className="flat switch-api" onClick={readAnyway}>
-          {t('Find the numbers of this address')} <ArrowRight />
-        </button>
-      )}
     </>
+  )
+}
+export function PresetChoices({
+  matched,
+  fields,
+  change,
+}: {
+  matched: Key[]
+  fields: Key[]
+  change: (fields: Key[]) => void
+}) {
+  return (
+    <div className="field-pick">
+      {matched.map((k) => (
+        <label className="check-label" key={k}>
+          <input
+            type="checkbox"
+            checked={fields.includes(k)}
+            onChange={(e) => change(toggle(fields, k, e.target.checked))}
+          />
+          {translate(sources[k].field)} ({sources[k].unit})
+        </label>
+      ))}
+    </div>
   )
 }

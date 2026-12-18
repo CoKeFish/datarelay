@@ -2,7 +2,7 @@
 
 **Turn numbers from public web pages and JSON APIs into oracles for Stellar smart contracts, without writing code.**
 
-[Open DataRelay](https://datarelay-stellar.vercel.app) · [Try the simulator](https://datarelay-stellar.vercel.app/#playground) · [Verify the Testnet payment](#proof-on-testnet) · [Run locally](#run-it-locally)
+[Open DataRelay](https://datarelay-stellar.vercel.app) · [Open payments](https://datarelay-stellar.vercel.app/#playground) · [Verify the Testnet payment](#proof-on-testnet) · [Run locally](#run-it-locally)
 
 [![DataRelay home screen with Create oracle, Try demo and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
 
@@ -23,8 +23,8 @@ The [Old Dominion fuel surcharge page](https://www.odfl.com/us/en/resources/fuel
 1. Paste any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. Select the ones you need, from one address or from several. A page that draws its numbers with scripts is opened in a browser on the server, which also lists the data addresses that the page loads. [Five presets](src/sources.ts) also carry the dates a freight rate applies to.
 2. Preview the value, units and evidence. A web reading includes a SHA-256 hash of the extracted evidence.
 3. Approve the reading and refresh interval. The dashboard checks active feeds while the page is open. A failed check retains the last accepted reading and blocks consumption until a successful retry.
-4. Select **Publish to Testnet**. The browser registers the rule. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. A **composite oracle** lets a contract fetch several readings by one group ID. The DataRelay service then reads the pages itself and keeps publishing after the page closes.
-5. In Playground, the Rust rule that the contract uses calculates the surcharge. The simulation rejects a category mismatch, a date outside the rate period, an unavailable oracle, an old or future reading, an invalid amount or a previously paid order ID. **Pay on Testnet** sends the same order to the deployed freight contract.
+4. Select **Create and publish**. The browser registers the rule and publishes the first reading on Stellar Testnet. Its source is the recipe: the address, the position of the number, its decimal mark and its scale, so anyone can repeat the reading. A **composite oracle** lets a contract fetch several readings by one group ID. When configured, the DataRelay service reads the pages itself and keeps publishing after the page closes.
+5. Verify the oracle ID and open **View transaction**. If the first reading fails, the dashboard retains the pending entry for retry. A registration alone does not count as a published reading.
 
 ## Try it in 2 minutes
 
@@ -32,37 +32,23 @@ DataRelay starts in your browser’s preferred supported language and falls back
 
 | English | Español | Português (Brasil) |
 |---|---|---|
-| Try demo | Probar demo | Ver demo |
+| Try freight | Probar con flete | Testar com frete |
 | Create oracle | Crear oráculo | Criar oráculo |
-| Simulate payment | Simular pago | Simular pagamento |
+| Create and publish | Crear y publicar | Criar e publicar |
 | Testnet proof | Prueba en Testnet | Prova na Testnet |
-
-**Fastest route.** Open [Playground](https://datarelay-stellar.vercel.app/#playground), select **Simulate payment**, then **Test duplicate payment**. This runs the contract’s Rust rules locally in WebAssembly. No funds move. **Try demo** starts with the next unused order ID, so you can repeat the walkthrough without clearing your history.
-
-**Build the freight oracle yourself**
-
-1. Open the [live demo](https://datarelay-stellar.vercel.app), or [start the app locally](#run-it-locally), and select **Launch app → Freight rates**. Keep **Container · ODFL 705** selected.
-2. Enable **Use a built-in sample** for a repeatable demo. Leave it unchecked to fetch the publisher's page instead.
-3. Select **Preview reading**, **Approve & create**, then **Test in Playground**.
-4. Try **Wrong category** and **Expired rate**. Press **Simulate payment** for each to log the rejection in **Activity**.
-5. Choose **Valid order**. With the sample rate of 62.30% and a 1,000 USDC base, the surcharge is 623.00 simulated USDC. Enter decimals with a point or comma, without thousands separators. Simulate it and select **Test duplicate payment**. A second payment is blocked.
-
-The simulator uses **USDC** as its example unit. **Testnet proof** shows a separate recorded run in **test XLM**. There is no currency conversion.
 
 ### Publish and pay on Testnet
 
-1. Select **Launch app → Freight rates** again and leave the sample option off. Preview, approve and create the oracle.
-2. Select **Publish to Testnet**. The first time, Friendbot funds a test account and the oracle is registered and published in two transactions. It took between 16 and 25 seconds in our checks on December 17, 2026.
-3. Select **Test in Playground**, choose **Wrong category** and then **Pay on Testnet with test XLM**. The contract refuses it.
-4. Choose **Valid order** and pay. The result links to the transaction. Paying again shows the duplicate rejection of the contract.
+1. Select **Try freight** and keep **Container · ODFL 705** selected.
+2. Choose **Review data**. Check the value against the source evidence and service dates. Adjust the name or refresh interval if needed.
+3. Choose **Create and publish**. Friendbot funds the first test account. Keep the tab open while the browser registers the oracle and publishes its first reading. Open **View transaction** to inspect the publication.
+4. Choose **View oracle → Payments**. Try **Wrong category** or **Expired rate** to inspect a rejection. Choose **Valid order** and **Pay on Testnet with test XLM**. The contract checks the rate and pays the surcharge. Repeat the order to test duplicate protection.
 
-The test account's secret key is stored in this browser's local storage. It controls only worthless Testnet funds. Never send real funds to it.
-
-**Docs → Reset sandbox** restores the five sample oracles and clears local history and payment records.
+The test account's secret key stays in this browser. Never send it real funds. The previous Testnet payment shown in the proof panel has its own order ID and transaction. The offline HTML file retains the sample walkthrough and local USDC simulation.
 
 ### Try any address
 
-Select **Launch app**, paste an address and select **Create oracle → Find numbers**. For example, the [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) gave 57 numbers on December 17, 2026. Select up to eight, review each value with its evidence, set a name and a unit, and create the oracles. **Exchange rates** runs the same steps on a [JSON API](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
+Select **Launch app**, paste an address and select **Find numbers**. For example, the [reference rates of the European Central Bank](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) gave 57 numbers on December 17, 2026. Select up to eight, review each value with its evidence, set a name and a unit, and create the oracles. **Exchange rates** runs the same steps on a [JSON API](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
 
 - The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
 - A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](server/page.ts).
@@ -84,7 +70,7 @@ On December 17, 2026, a download of the [asset list of StellarExpert](https://st
 
 ### A composite oracle
 
-Add numbers from several addresses with **Add numbers from another address**, then select **Keep them in one composite oracle** and name it. One transaction registers its members and the group. On December 17, 2026 we created "Game prices" this way from three Steam addresses and read it back from the contract: `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call. A member that stops updating leaves a gap, and the others stay readable.
+Add numbers from several addresses with **Add numbers from another address**, then select **Group these values under one ID** and name it. One transaction registers its members and the group. On December 17, 2026 we created "Game prices" this way from three Steam addresses and read it back from the contract: `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call. A member that stops updating leaves a gap, and the others stay readable.
 
 ## Proof on testnet
 
@@ -284,7 +270,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | Numbers of any public page or JSON address, found by position, with evidence checks | Pages that ask for a login or refuse automated readers cannot be read, and the reader never disguises itself. Initial chart history is illustrative. |
 | Pages drawn by scripts, read through headless Chromium on our server, with the data addresses they load and a picture of the number in place | Content inside frames or shadow DOM is not listed. A data address that needs the page's own cookies or headers cannot be read directly. Nobody is told when a page changes: the owner sees it on the dashboard, and no agent repairs the recipe. |
 | Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. Pages that use a space or an apostrophe between thousands are not read. |
-| Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
+| Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | The offline HTML file uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | The publishing service reads managed sources and submits accepted readings with its own Testnet key. | Updates depend on the scheduler and source availability. The contract rejects readings that exceed the configured maximum age. |
 
 **Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. A reading expires for consumption after three refresh intervals without a new check. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.

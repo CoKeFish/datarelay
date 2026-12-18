@@ -1,3 +1,4 @@
+import { offline } from './engine'
 import { LanguagePicker } from './components/LanguagePicker'
 import { localizedValue as valueText } from './format'
 import { t, label, locale } from './i18n'
@@ -245,7 +246,7 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
             onClick={() => setMenu(false)}
           >
             <button onClick={explain}>{t('How it works')}</button>
-            <button onClick={demo}>{t('Playground')}</button>
+            <button onClick={demo}>{offline ? t('Playground') : t('Payments')}</button>
             <button onClick={proof}>{t('Testnet proof')}</button>
             <button onClick={docs}>
               {t('Docs')} <ArrowUpRight />
@@ -273,11 +274,11 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
                 <button className="create" onClick={() => create('')}>
                   {t('Create oracle')} <ArrowRight />
                 </button>
-                <button className="try" onClick={demo}>
+                <button className="try" onClick={offline ? demo : () => create(ODFL)}>
                   <span>
                     <Play />
                   </span>
-                  {t('Try demo')}
+                  {offline ? t('Try demo') : t('Try freight')}
                 </button>
               </div>
             </div>

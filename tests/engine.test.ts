@@ -49,3 +49,66 @@ test('amounts accept cents and reject anything else', () => {
   for (const bad of ['', '-1', '1.234', '1e3', '1000000.01'])
     assert.equal(engine.tokenUnits(bad), 0n)
 })
+
+test('online workspaces start empty and a registered oracle still needs its first transaction', () => {
+  assert.deepEqual(engine.seed(), { feeds: [], logs: [], paid: [] })
+  const feed = engine.makeFeed({ key: 'ltl' }, 'LTL', 1440, thisWeek)
+  assert.equal(engine.isPublished(feed), false)
+  feed.chain = {
+    id: '60',
+    registry: 'registry',
+    publisher: 'browser',
+    owner: 'browser',
+    ruleHash: 'hash',
+    seq: '0',
+    observedAt: thisWeek.time,
+    tx: '',
+    version: 1,
+  }
+  assert.equal(engine.isPublished(feed), false)
+  feed.chain.seq = '1'
+  assert.equal(engine.isPublished(feed), false)
+  feed.chain.tx = 'confirmed'
+  assert.equal(engine.isPublished(feed), true)
+  feed.readings = [nextWeek]
+  assert.equal(engine.isPublished(feed), false)
+  feed.chain.publisher = 'service'
+  assert.equal(engine.isPublished(feed), true)
+})
+
+test('an upgrade preserves user drafts and live upgrades of starter oracles', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const sample = engine.makeFeed(
+    { key: 'ltl' },
+    'Sample',
+    1440,
+    { ...thisWeek, sample: true },
+    {},
+    'a47b0c01',
+  )
+  const upgraded = engine.makeFeed({ key: 'ltl' }, 'Live', 1440, thisWeek, {}, 'a47b0c02')
+  const draft = { ...sample, id: 'custom' }
+  const data = {
+    feeds: [sample, upgraded, draft],
+    logs: [engine.event(sample, 'Sample loaded', ''), engine.event(draft, 'Oracle created', '')],
+    paid: [],
+  }
+  try {
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: () => JSON.stringify(data) },
+    })
+    const restored = engine.restore()
+    assert.deepEqual(
+      restored.feeds.map((f) => f.id),
+      [upgraded.id, draft.id],
+    )
+    assert.deepEqual(
+      restored.logs.map((l) => l.id),
+      [draft.id],
+    )
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
+})

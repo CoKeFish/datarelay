@@ -204,7 +204,9 @@ export const isManaged = (feed: Feed) =>
   onChain(feed) && feed.chain!.publisher !== feed.chain!.owner
 /** The service follows its own schedule. Any other feed depends on this page. */
 export const isPublished = (feed: Feed) =>
-  isManaged(feed) || feed.chain?.observedAt === feed.readings[0].time
+  onChain(feed) &&
+  Boolean(feed.chain?.tx) &&
+  (isManaged(feed) || feed.chain?.observedAt === feed.readings[0].time)
 
 export function makeFeed(
   origin: Origin,
@@ -230,6 +232,7 @@ export function event(feed: Feed, title: string, detail: string, kind: Log['kind
   return { time: Date.now(), id: feed.id, title, detail: feed.name + ' · ' + detail, kind }
 }
 export function seed(): Data {
+  if (!offline) return { feeds: [], logs: [], paid: [] }
   const feeds = keys.slice(0, 5).map((key, i) => {
     const src = sources[key]
     const f = makeFeed(
@@ -266,7 +269,21 @@ export function seed(): Data {
 export function restore(): Data {
   try {
     const raw = localStorage.getItem(storageKey)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const data: Data = JSON.parse(raw)
+      if (offline) return data
+      // Retire only untouched starter samples. Keep previous user drafts and live upgrades.
+      const examples = new Set(
+        data.feeds
+          .filter((f) => /^a47b0c0[0-4]$/.test(f.id) && f.readings[0].sample && !f.chain)
+          .map((f) => f.id),
+      )
+      return {
+        ...data,
+        feeds: data.feeds.filter((f) => !examples.has(f.id)),
+        logs: data.logs.filter((entry) => !examples.has(entry.id)),
+      }
+    }
   } catch {
     /* Browser storage may be restricted. */
   }

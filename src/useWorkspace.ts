@@ -4,6 +4,7 @@ import {
   event,
   isPublished,
   meta,
+  offline,
   read,
   restore,
   seed,
@@ -44,14 +45,14 @@ export function useWorkspace() {
     [],
   )
   /** One task per feed. A second request while one is running is ignored. */
-  const exclusive = useCallback(async (id: string, task: () => Promise<void>) => {
-    if (pending.current.has(id)) return
-    pending.current.add(id)
+  const exclusive = useCallback(async (ids: string[], task: () => Promise<void>) => {
+    if (ids.some((id) => pending.current.has(id))) return
+    ids.forEach((id) => pending.current.add(id))
     setBusy([...pending.current])
     try {
       await task()
     } finally {
-      pending.current.delete(id)
+      ids.forEach((id) => pending.current.delete(id))
       setBusy([...pending.current])
     }
   }, [])
@@ -86,7 +87,11 @@ export function useWorkspace() {
         published.forEach(({ id, chain, reading }, i) => {
           const { readings } = members[i]
           const isNew = reading.time !== readings[0].time
-          patch(id, { chain, readings: isNew ? withReading(reading, readings) : readings })
+          patch(id, {
+            chain,
+            chainError: undefined,
+            readings: isNew ? withReading(reading, readings) : readings,
+          })
         })
         const detail = `composite #${published[0].chain.group} · ${members.length} values`
         log(event(first, 'Composite published to Testnet', detail, 'ok'))
@@ -102,12 +107,17 @@ export function useWorkspace() {
   function publish(f: Feed) {
     const members = data.feeds.filter((member) => f.group && member.group?.id === f.group.id)
     const whole = members.length > 1 && members.every((member) => !member.chain)
-    return exclusive(f.id, () => (whole ? sendGroupToTestnet(members) : sendToTestnet(f)))
+    return whole
+      ? exclusive(
+          members.map((m) => m.id),
+          () => sendGroupToTestnet(members),
+        )
+      : exclusive([f.id], () => sendToTestnet(f))
   }
 
   const refresh = useCallback(
     (f: Feed, live = false) =>
-      exclusive(f.id, async () => {
+      exclusive([f.id], async () => {
         const old = f.readings[0]
         // The first live reading replaces the sample instead of being compared with it.
         const replace = live && old.sample
@@ -162,8 +172,19 @@ export function useWorkspace() {
 
   function add(feeds: Feed[]) {
     setData((d) => ({ ...d, feeds: [...feeds, ...d.feeds] }))
-    const origin = (f: Feed) => (f.readings[0].sample ? 'Sample' : 'Web reading')
-    log(...feeds.map((f) => event(f, 'Oracle created', origin(f), 'ok')))
+    if (offline) {
+      log(...feeds.map((f) => event(f, 'Oracle created', 'Sample', 'ok')))
+      return
+    }
+    // Reserve all IDs immediately. Independent transactions share one signer and
+    // must be submitted in sequence. Group creation uses the contract's batch call.
+    void exclusive(
+      feeds.map((f) => f.id),
+      async () => {
+        if (feeds[0].group) return sendGroupToTestnet(feeds)
+        for (const feed of feeds) await sendToTestnet(feed)
+      },
+    )
   }
   function togglePause(f: Feed) {
     patch(f.id, { paused: !f.paused })
