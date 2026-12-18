@@ -73,7 +73,7 @@ export function createHandler(
   let started: Promise<Service> | undefined
   let round: ReturnType<Service['tick']> | undefined
   async function start(load: () => Promise<string>) {
-    return createService(await load(), parserSha, reader.readOrigin)
+    return createService(await load(), parserSha, (origin) => reader.readOrigin(origin, 'publish'))
   }
   async function requireService() {
     if (!loadKey) throw new HttpError(503, 'This server has no publishing key.')

@@ -4,6 +4,7 @@
 import { createServer } from 'node:http'
 import { chromium, type Browser, type BrowserContext, type Response } from 'playwright-core'
 import { publicUrl, Refusal, type PageData, type Spot } from '../src/recipe'
+import { browserLab, contextProfile, type Profile } from './browser-lab'
 import { startGate } from './gate'
 import { findNumbers } from './page'
 
@@ -26,12 +27,12 @@ const view = { width: 1280, height: 800 }
 const cut = { width: 760, height: 400 }
 type Box = { x: number; y: number; width: number; height: number }
 /** The cut around a framed number, with more room to its left, where labels are. */
-function around(box: Box) {
+function around(box: Box, viewport: typeof view) {
   const within = (start: number, size: number, limit: number) =>
     Math.min(Math.max(0, Math.round(start)), limit - size)
   return {
-    x: within(box.x + box.width / 2 - cut.width * 0.68, cut.width, view.width),
-    y: within(box.y + box.height / 2 - cut.height / 2, cut.height, view.height),
+    x: within(box.x + box.width / 2 - cut.width * 0.68, cut.width, viewport.width),
+    y: within(box.y + box.height / 2 - cut.height / 2, cut.height, viewport.height),
     ...cut,
   }
 }
@@ -127,7 +128,15 @@ async function open(context: BrowserContext, { url, mark, shot }: Query) {
   // A page may not open others.
   context.on('page', (other) => void other.close().catch(() => {}))
   const loaded = new Map<string, Promise<PageData | undefined>>()
+  // Chromium can reject goto() for a refusal with an empty response body.
+  let refusedStatus: number | undefined
   page.on('response', (response) => {
+    if (
+      refusals.has(response.status()) &&
+      response.request().isNavigationRequest() &&
+      response.frame() === page.mainFrame()
+    )
+      refusedStatus = response.status()
     if (loaded.size < maxAddresses && !loaded.has(response.url()) && storable(response))
       loaded.set(response.url(), numbersIn(response))
   })
@@ -136,8 +145,13 @@ async function open(context: BrowserContext, { url, mark, shot }: Query) {
     await page.route('**/*', (route) =>
       heavy.has(route.request().resourceType()) ? route.abort() : route.continue(),
     )
-  const answer = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: loadWait })
-  const status = answer?.status() ?? 0
+  const answer = await page
+    .goto(url, { waitUntil: 'domcontentloaded', timeout: loadWait })
+    .catch((error) => {
+      if (!refusedStatus) throw error
+      return null
+    })
+  const status = answer?.status() ?? refusedStatus ?? 0
   if (refusals.has(status))
     throw new Refusal(`The site refused the request with status ${status}.`, 'blocked')
   if (!answer || status >= 400)
@@ -147,7 +161,7 @@ async function open(context: BrowserContext, { url, mark, shot }: Query) {
   const html = await page.evaluate(strip)
   if (html.length > maxHtml) throw new Refusal('The page is larger than 2 MB.')
   const box = mark ? await page.evaluate(frame, mark) : undefined
-  const clip = box ? around(box) : undefined
+  const clip = box ? around(box, page.viewportSize() ?? view) : undefined
   const picture = shot ? await page.screenshot({ type: 'jpeg', quality: 72, clip }) : undefined
   const data = (await Promise.all(loaded.values())).filter((found) => found !== undefined)
   data.sort((a, b) => b.numbers - a.numbers)
@@ -155,7 +169,9 @@ async function open(context: BrowserContext, { url, mark, shot }: Query) {
 }
 
 async function main() {
-  const gate = await startGate()
+  const lab = browserLab(process.env.BROWSER_LAB)
+  const gate = await startGate(undefined, lab?.hosts)
+  if (lab) console.log('Experimental browser profiles enabled for', lab.hosts.size, 'hosts')
   const browser: Browser = await chromium.launch({
     // A machine without the bundled browser can name an installed one, such as "chrome".
     channel: process.env.BROWSER_CHANNEL || undefined,
@@ -185,10 +201,11 @@ async function main() {
     line = result.catch(() => {})
     return result
   }
-  async function serve(query: Query) {
-    gate.reset()
+  async function serve(query: Query, profile?: Profile) {
+    gate.reset(profile?.address)
     const context = await browser.newContext({
       viewport: view,
+      ...(profile ? contextProfile(profile, browser.version()) : {}),
       // A picture is shown small, so it is taken sharp.
       deviceScaleFactor: query.shot ? 2 : 1,
       serviceWorkers: 'block',
@@ -202,7 +219,8 @@ async function main() {
       )
     })
     try {
-      return await Promise.race([open(context, query), late])
+      const result = await Promise.race([open(context, query), late])
+      return profile ? { ...result, labProfile: profile.name } : result
     } finally {
       clearTimeout(timer)
       // Closing the context also ends whatever the page was still doing.
@@ -225,7 +243,12 @@ async function main() {
         mark,
         shot: searchParams.has('shot'),
       }
-      send(200, await inTurn(() => serve(query)))
+      send(
+        200,
+        await inTurn(() =>
+          lab ? lab.run(query, (profile) => serve(query, profile)) : serve(query),
+        ),
+      )
     } catch (error) {
       if (error instanceof Refusal) return send(422, { error: error.message, reason: error.reason })
       // The message of a browser error can name hosts. The site learns only that it failed.

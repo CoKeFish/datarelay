@@ -36,9 +36,9 @@ export function createReader(browse?: Browse) {
   }
   /** The text of an address and its kind, through the browser when the recipe says so. */
   async function textOf(url: string, inBrowser: boolean, maxAge: number) {
-    if (!inBrowser) return { ...(await fetchPublic(url)), data: undefined }
-    const { html, data } = await opened(url, maxAge)
-    return { body: html, contentType: 'text/html', time: Date.now(), data }
+    if (!inBrowser) return { ...(await fetchPublic(url)), data: undefined, labProfile: undefined }
+    const { html, data, labProfile } = await opened(url, maxAge)
+    return { body: html, contentType: 'text/html', time: Date.now(), data, labProfile }
   }
 
   /** The numbers of an address, and the start of its text for an agent to understand them. */
@@ -57,10 +57,16 @@ export function createReader(browse?: Browse) {
     return { shown, context }
   }
 
-  async function readOrigin(origin: Origin): Promise<Reading> {
+  async function readOrigin(
+    origin: Origin,
+    purpose: 'preview' | 'publish' = 'preview',
+  ): Promise<Reading> {
     if (origin.key !== 'web') return extract(origin.key)
     const { web } = origin
     const page = await textOf(web.url, web.via === 'browser', fresh)
+    // A rotated region can change the currency or the decimal mark of the same URL.
+    if (purpose === 'publish' && page.labProfile)
+      throw new Refusal('Browser lab results cannot be published.', 'blocked')
     const { value, evidence, spot } = pick(page.body, page.contentType, web)
     const hash = createHash('sha256').update(evidence).digest('hex')
     return { value, evidence, time: page.time, sample: false, hash, spot }

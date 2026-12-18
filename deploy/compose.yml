@@ -46,6 +46,8 @@ services:
       dockerfile: deploy/browser.Dockerfile
     restart: unless-stopped
     init: true
+    environment:
+      BROWSER_LAB: ${BROWSER_LAB:-}
     networks: [inside]
     read_only: true
     tmpfs:
