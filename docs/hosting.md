@@ -11,3 +11,20 @@ The [backup GitHub Actions schedule](../.github/workflows/update-oracles.yml) re
 ## Host it on your own machine
 
 `npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask AI**. Run that agent without tools and away from the key. A chat completions endpoint works too: set `DATARELAY_AI_URL` and `DATARELAY_AI_MODEL`, plus `DATARELAY_AI_KEY` if it asks for a token. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](../deploy/compose.yml) runs the site and [the browser](../deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
+
+### APIs that ask for a key
+
+Set `DATARELAY_KEYS` to a JSON list. Each entry names a host, a path and where the API expects the key.
+
+```json
+[
+  { "host": "api.example.com", "path": "/v1/prices", "header": "Authorization", "value": "Bearer <key>" },
+  { "host": "data.example.org", "path": "/", "query": "apikey", "value": "<key>" }
+]
+```
+
+- The key goes only to that host, to addresses under that path, and only with a download. It does not follow a redirect to another host, and it never goes through the browser that opens pages.
+- Give the narrowest path that covers the data. Any visitor can read an address under it through your server, with your key and your quota.
+- The rule of an oracle holds the address and never the key. When an API repeats the request in its answer, the key is replaced by `[key]` before anything is kept or shown.
+- A mistake in the list stops the server when it starts. The message names the entry and the field, never the value.
+- With [deploy/compose.yml](../deploy/compose.yml), put the variable in a `.env` file next to it and keep that file out of any repository.

@@ -3,6 +3,7 @@ import { lookup } from 'node:dns'
 import { BlockList, type LookupFunction } from 'node:net'
 import { Agent, fetch } from 'undici'
 import { publicUrl, Refusal } from '../src/recipe'
+import { redact, withKey, type ApiKey } from './keys'
 
 const maxBytes = 2_000_000
 const maxRedirects = 3
@@ -63,14 +64,26 @@ function decode(bytes: Buffer, contentType: string) {
     return bytes.toString('utf8')
   }
 }
-async function download(first: string): Promise<Page> {
+type Send = (url: string, headers: Record<string, string>) => ReturnType<typeof fetch>
+const send: Send = (url, headers) =>
+  fetch(url, {
+    dispatcher: agent,
+    redirect: 'manual',
+    signal: AbortSignal.timeout(timeout),
+    headers,
+  })
+/**
+ * Follow an address to its answer. `keys` are the keys of this server: each hop gets
+ * the key of its own address or none, and the answer comes back without any of them.
+ */
+export async function download(first: string, keys: ApiKey[] = [], ask = send): Promise<Page> {
   let url = first
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    const response = await fetch(url, {
-      dispatcher: agent,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(timeout),
-      headers: { accept: 'text/html,application/json;q=0.9,*/*;q=0.5', 'user-agent': 'DataRelay' },
+    const request = withKey(keys, url)
+    const response = await ask(request.url, {
+      accept: 'text/html,application/json;q=0.9,*/*;q=0.5',
+      'user-agent': 'DataRelay',
+      ...request.headers,
     })
     const location = response.headers.get('location')
     if (response.status >= 300 && response.status < 400 && location) {
@@ -91,18 +104,19 @@ async function download(first: string): Promise<Page> {
       chunks.push(chunk)
     }
     const contentType = response.headers.get('content-type') ?? ''
-    return { body: decode(Buffer.concat(chunks), contentType), contentType, time: Date.now() }
+    const body = redact(decode(Buffer.concat(chunks), contentType), keys)
+    return { body, contentType, time: Date.now() }
   }
   throw new Refusal('The address redirects too many times.')
 }
 
 const recent = new Map<string, { time: number; page: Promise<Page> }>()
-/** Download a public page or JSON answer, at most 2 MB. */
-export function fetchPublic(input: string): Promise<Page> {
+/** Download a public page or JSON answer, at most 2 MB, with the key of its address if any. */
+export function fetchPublic(input: string, keys: ApiKey[] = []): Promise<Page> {
   const url = publicUrl(input)
   const hit = recent.get(url)
   if (hit && Date.now() - hit.time < reuseFor) return hit.page
-  const entry = { time: Date.now(), page: download(url) }
+  const entry = { time: Date.now(), page: download(url, keys) }
   recent.delete(url)
   recent.set(url, entry)
   if (recent.size > maxCached) recent.delete(recent.keys().next().value!)

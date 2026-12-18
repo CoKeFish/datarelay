@@ -1011,5 +1011,9 @@
   "Your passkey wallet will own it, and your device will ask for the passkey. DataRelay keeps it updated. The URL and values are public on Stellar Testnet.": [
     "Tu billetera con passkey será la dueña, y tu aparato te pedirá la passkey. DataRelay lo mantiene al día. La URL y los datos son públicos en Stellar Testnet.",
     "Sua carteira com passkey será a dona, e seu aparelho pedirá a passkey. A DataRelay o mantém em dia. A URL e os dados são públicos na Stellar Testnet."
+  ],
+  "Read with a key that this server keeps. The key is not part of the oracle, so another server needs its own to repeat the reading.": [
+    "Leído con una llave que guarda este servidor. La llave no forma parte del oráculo: otro servidor necesita la suya para repetir la lectura.",
+    "Lido com uma chave que este servidor guarda. A chave não faz parte do oráculo: outro servidor precisa da sua para repetir a leitura."
   ]
 }

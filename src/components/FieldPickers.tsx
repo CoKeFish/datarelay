@@ -336,6 +336,13 @@ export function PageSources({
   const isData = found.candidates[0]?.locator.kind === 'json'
   return (
     <>
+      {found.keyed && (
+        <p className="hint" role="status">
+          {t(
+            'Read with a key that this server keeps. The key is not part of the oracle, so another server needs its own to repeat the reading.',
+          )}
+        </p>
+      )}
       {found.via && (
         <p className="hint" role="status">
           {t(

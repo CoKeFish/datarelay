@@ -2,6 +2,7 @@
 import { get, put } from '@vercel/blob'
 import { configuredAuthor } from './author'
 import { createHandler } from './handler'
+import { parseKeys } from './keys'
 import { serviceKey, type KeyStore } from './key'
 declare const __PARSER_SHA__: string
 
@@ -21,4 +22,6 @@ export default createHandler(
   __PARSER_SHA__,
   hasStorage ? () => serviceKey(blobStore) : undefined,
   configuredAuthor(),
+  undefined,
+  parseKeys(process.env.DATARELAY_KEYS),
 )

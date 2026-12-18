@@ -4,6 +4,7 @@ import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
 import { limiter, parseWanted } from './create'
 import { createDirectory } from './directory'
+import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
 import type { Browse } from './render'
@@ -63,8 +64,9 @@ export function createHandler(
   loadKey?: () => Promise<string>,
   author?: Author,
   browse?: Browse,
+  apiKeys: ApiKey[] = [],
 ) {
-  const reader = createReader(browse)
+  const reader = createReader(browse, apiKeys)
   const directory = createDirectory()
   const creations = limiter()
   /** Whether the caller wants the page opened in a browser, which this server may not have. */
