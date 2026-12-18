@@ -1453,7 +1453,75 @@ a:focus-visible {
 .suggested-fields .check-label {
   padding: 11px 12px;
 }
-/* What a field means, right under it. */
+/* What a field means, behind a small symbol next to its name. */
+.label-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.help {
+  position: relative;
+  display: inline-flex;
+}
+.help button {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--dim);
+  cursor: help;
+}
+.help button:hover,
+.help button:focus-visible,
+.help button[aria-expanded='true'] {
+  color: var(--accent);
+  background: #ece6ff;
+}
+.help button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.help [role='tooltip'] {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: -8px;
+  width: max-content;
+  max-width: min(270px, 72vw);
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fffdf6;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 8px 22px rgb(25 22 34 / 0.22);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+.help.end [role='tooltip'] {
+  left: auto;
+  right: -8px;
+}
+.help:hover [role='tooltip'],
+.help button:focus-visible + [role='tooltip'],
+.help [role='tooltip'].open {
+  visibility: visible;
+  opacity: 1;
+}
+/* As specific as the rule for focus, and after it, so a dismissed note stays hidden. */
+.help.off button + [role='tooltip'] {
+  visibility: hidden;
+  opacity: 0;
+}
+/* The result of dividing, right under the field. */
 .field-help {
   display: block;
   margin-top: 5px;

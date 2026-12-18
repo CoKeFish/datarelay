@@ -5,7 +5,7 @@ import { makeFeed, meta, offline, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
 import { defaultChange, limitsFor, webDecimals, type Origin } from '../rule'
 import { intervalName, periods, type Reading } from '../sources'
-import { Evidence, Val } from './ui'
+import { Evidence, Help, Val } from './ui'
 
 export type Draft = { origin: Origin; reading: Reading; name: string }
 
@@ -91,7 +91,14 @@ function DraftRow({
           <details className="flow-more">
             <summary>{t('Unit and number adjustment')}</summary>
             <label>
-              {t('Unit of measure (optional)')}
+              <span className="label-line">
+                {t('Unit of measure (optional)')}
+                <Help
+                  text={t(
+                    'What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.',
+                  )}
+                />
+              </span>
               <input
                 maxLength={10}
                 placeholder="USD, %, °C"
@@ -100,14 +107,14 @@ function DraftRow({
                   edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
                 }
               />
-              <small className="field-help">
-                {t(
-                  'What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.',
-                )}
-              </small>
             </label>
             <label>
-              {t('Divide the number by')}
+              <span className="label-line">
+                {t('Divide the number by')}
+                <Help
+                  text={t('For a page that gives a smaller unit than you want, such as cents.')}
+                />
+              </span>
               <select
                 value={origin.web.divide}
                 onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
@@ -118,16 +125,15 @@ function DraftRow({
                   </option>
                 ))}
               </select>
-              <small className="field-help">
-                {t('For a page that gives a smaller unit than you want, such as cents.')}
-                <span className="limit-line">
+              {origin.web.divide !== 1 && (
+                <small className="field-help">
                   {t('Page: {page} → oracle: {value}', {
                     // What the page wrote, before dividing.
                     page: numberText(Number((reading.value * origin.web.divide).toFixed(6))),
                     value: numberText(reading.value),
                   })}
-                </span>
-              </small>
+                </small>
+              )}
             </label>
           </details>
         )}
@@ -250,7 +256,15 @@ export function Review({
           </label>
           {hasFree && (
             <label>
-              {t('Reject a change above')}
+              <span className="label-line">
+                {t('Reject a change above')}
+                <Help
+                  end
+                  text={t(
+                    'A new reading that differs from the previous one by more than this share of the first value is not published. It guards against a broken page. Use No limit for prices that go on sale.',
+                  )}
+                />
+              </span>
               <select value={change} onChange={(e) => setChange(Number(e.target.value))}>
                 {changes.map(([name], i) => (
                   <option key={name} value={i}>
@@ -261,18 +275,8 @@ export function Review({
             </label>
           )}
         </div>
-        {hasFree && share === null && (
-          <p className="hint">
-            {t(
-              'Every reading is published, however much it changes. Use it for prices that go on sale.',
-            )}
-          </p>
-        )}
         {hasFree && share !== null && (
           <p className="hint">
-            {t(
-              'A new reading that differs from the previous one by more than this is not published. It guards against a broken page. The margin is this share of the first value:',
-            )}
             {drafts.map(({ origin, reading, name }, i) => (
               <span key={i} className="limit-line">
                 {name} · ±

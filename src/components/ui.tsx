@@ -1,10 +1,11 @@
 import { t, label as translate, numberText, label } from '../i18n'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Copy,
   ExternalLink,
   Fuel,
   Globe2,
+  Info,
   RefreshCw,
   ScanSearch,
   Sun,
@@ -16,6 +17,51 @@ import { shortDate, localizedValue as valueText } from '../format'
 import { spotUrl, type Spot, type WebField } from '../recipe'
 import { isFreight, sources, type Reading } from '../sources'
 
+/**
+ * What a field means, behind a small symbol. It shows on hover and on focus, and a tap
+ * keeps it open where there is no pointer to hover with.
+ */
+export function Help({ text, end }: { text: string; end?: boolean }) {
+  const [open, setOpen] = useState(false)
+  // Escape hides the note even while the pointer or the focus is still on the symbol.
+  const [dismissed, setDismissed] = useState(false)
+  const id = useId()
+  const rest = () => {
+    setOpen(false)
+    setDismissed(false)
+  }
+  return (
+    <span
+      className={'help' + (end ? ' end' : '') + (dismissed ? ' off' : '')}
+      onMouseLeave={() => setDismissed(false)}
+    >
+      <button
+        type="button"
+        aria-label={t('More information')}
+        aria-describedby={id}
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(dismissed || !open)
+          setDismissed(false)
+        }}
+        onBlur={rest}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || dismissed) return
+          // Close the note, not the dialog around it.
+          e.preventDefault()
+          e.stopPropagation()
+          setOpen(false)
+          setDismissed(true)
+        }}
+      >
+        <Info size={15} />
+      </button>
+      <span role="tooltip" id={id} className={open ? 'open' : undefined}>
+        {text}
+      </span>
+    </span>
+  )
+}
 export function badge(f: Feed) {
   return f.error
     ? 'Blocked'
