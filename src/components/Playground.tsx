@@ -1,7 +1,17 @@
 import { t, decimalInput, label } from '../i18n'
 import { useState } from 'react'
 import { ArrowRight, ArrowUpRight, FlaskConical, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
-import { event, formatUnits, onChain, quote, readingFor, type Feed, type Quote } from '../engine'
+import {
+  event,
+  offline,
+  formatUnits,
+  onChain,
+  quote,
+  tokenUnits,
+  readingFor,
+  type Feed,
+  type Quote,
+} from '../engine'
 import { txUrl, displayName, localizedValue as valueText, localizedUnits } from '../format'
 import { reason } from '../reasons'
 import { simulationResult, unusedOrder } from '../simulation'
@@ -9,7 +19,8 @@ import { isFreight, type FreightKey, type Key } from '../sources'
 import type { Workspace } from '../useWorkspace'
 import { Evidence } from './ui'
 
-const usdc = (units: bigint) => localizedUnits(formatUnits(units)) + ' USDC'
+const amountText = (units: bigint) =>
+  localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
 const nextDay = (iso: string) => new Date(Date.parse(iso) + 86400000).toISOString().slice(0, 10)
 
 type Order = { id: string; shipment: Key; date: string; amount: string }
@@ -34,18 +45,14 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
       log(event(feed, 'Testnet refused payment', `${order.id} · ${text}`, 'warn'))
     }
   }
-  if (!onChain(feed))
-    return (
-      <p className="hint">
-        {t(
-          'Publish this oracle to Testnet from its detail view to settle the order in the real contract.',
-        )}
-      </p>
-    )
   const busy = payment?.state === 'busy'
   return (
     <>
-      <button className="wide" disabled={busy || !order.id} onClick={pay}>
+      <button
+        className="primary wide"
+        disabled={busy || !order.id || !order.date || !tokenUnits(order.amount)}
+        onClick={pay}
+      >
         {busy ? <RefreshCw className="spin" /> : <ShieldCheck />}
         {busy ? t('Waiting for Testnet…') : t('Pay on Testnet with test XLM')}
       </button>
@@ -75,19 +82,25 @@ type Props = {
 }
 export function Playground({ workspace, now, id, openCreate, viewProof }: Props) {
   const { data, log, recordPaid } = workspace
-  const list = data.feeds.filter((f): f is Feed & { key: FreightKey } => isFreight(f.key))
+  const list = data.feeds.filter(
+    (f): f is Feed & { key: FreightKey } => isFreight(f.key) && (offline || onChain(f)),
+  )
   const [selected, setSelected] = useState(id)
   const feed = list.find((f) => f.id === selected) ?? list[0]
   const [shipment, setShipment] = useState<Key>(feed?.key ?? 'container')
   const [date, setDate] = useState(feed?.readings[0].start ?? '2026-12-16')
   const [amount, setAmount] = useState('1000')
-  const [order, setOrder] = useState(() => unusedOrder(data.paid))
+  const [order, setOrder] = useState(() =>
+    offline ? unusedOrder(data.paid) : 'DR-' + crypto.randomUUID().slice(0, 8),
+  )
   const [attempt, setAttempt] = useState<Quote>()
   if (!feed)
     return (
       <div className="empty">
         <Truck />
-        {t('Create a freight oracle to simulate a payment.')}
+        {offline
+          ? t('Create a freight oracle to simulate a payment.')
+          : t('Publish a freight rate to pay your first order.')}
         <button className="primary" onClick={openCreate}>
           {t('Create oracle')}
         </button>
@@ -96,11 +109,18 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
   const latest = feed.readings[0]
   const r = readingFor(feed, date) ?? latest
   const orderId = order.trim()
-  const paid = data.paid.includes(orderId)
+  const paid = offline && data.paid.includes(orderId)
   // A reading can be newer than the last tick of the clock.
   const base = decimalInput(amount)
   const current = quote(feed, shipment, date, base, paid, Math.max(now, latest.time))
-  const result = simulationResult(orderId, current, attempt)
+  const result = offline
+    ? simulationResult(orderId, current, attempt)
+    : {
+        blocked: !orderId || Boolean(current.code),
+        title: t('Estimated surcharge'),
+        status: !orderId ? t('Enter an order ID') : current.code ? label(reason[current.code]) : '',
+        amount: !orderId || current.code ? undefined : current.amount,
+      }
   const status = (
     <div id="order-status" role="status" className={result.blocked ? 'notice error' : 'notice'}>
       {result.status}
@@ -112,8 +132,10 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
     setAttempt(undefined)
     setShipment(mode === 'category' ? other : feed.key)
     setDate(mode === 'expired' ? nextDay(latest.end!) : latest.start!)
-    setOrder(unusedOrder(data.paid))
-    setAmount('1000')
+    if (offline) {
+      setOrder(unusedOrder(data.paid))
+      setAmount('1000')
+    }
   }
   function simulate() {
     if (!orderId) return
@@ -129,10 +151,10 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
   return (
     <div className="play-grid">
       <section className="panel" onChange={() => setAttempt(undefined)}>
-        <h3>
+        <h2>
           <Truck />
           {t('Freight order')}
-        </h3>
+        </h2>
         <label>
           {t('Rate oracle')}
           <select value={feed.id} onChange={(e) => setSelected(e.target.value)}>
@@ -157,7 +179,7 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
             />
           </label>
           <label>
-            {t('Base amount (USDC)')}
+            {offline ? t('Base amount (USDC)') : t('Base amount (test XLM)')}
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
         </div>
@@ -180,46 +202,55 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
           <button onClick={() => example('expired')}>{t('Expired rate')}</button>
           <button onClick={() => example('valid')}>{t('Valid order')}</button>
         </div>
-        {result.blocked && status}
-        <button className="primary wide" disabled={!orderId} onClick={simulate}>
-          <FlaskConical />
-          {paid ? t('Test duplicate payment') : t('Simulate payment')}
-        </button>
+        {result.status && status}
+        {offline && (
+          <button className="primary wide" disabled={!orderId} onClick={simulate}>
+            <FlaskConical />
+            {paid ? t('Test duplicate payment') : t('Simulate payment')}
+          </button>
+        )}
       </section>
       <section className="panel">
-        <h3>
+        <h2>
           <ShieldCheck />
           {t('Consumer checks')}
-        </h3>
+        </h2>
         <div className="metric">
           <div className="small-title">
             {result.title}
             {!result.blocked && ` · ${valueText(feed.key, r.value)}%`}
           </div>
-          <div className="large">{result.amount === undefined ? '—' : usdc(result.amount)}</div>
-          <span
-            aria-hidden="true"
-            className={'simulated-seal' + (attempt?.code === 0 ? ' impressed' : '')}
-          >
-            {t('Simulated')}
-          </span>
-        </div>
-        {!result.blocked && status}
-        <Evidence r={r} k={feed.key} />
-        <p className="hint">
-          {t(
-            'The simulation runs the same Rust rules as the contract, in your browser and without funds.',
+          <div className="large">
+            {result.amount === undefined ? '—' : amountText(result.amount)}
+          </div>
+          {offline && (
+            <span
+              aria-hidden="true"
+              className={'simulated-seal' + (attempt?.code === 0 ? ' impressed' : '')}
+            >
+              {t('Simulated')}
+            </span>
           )}
-        </p>
-        <TestnetPayment
-          key={feed.id}
-          feed={feed}
-          order={{ id: orderId, shipment, date, amount: base }}
-          log={log}
-        />
+        </div>
+
+        {offline ? (
+          <p className="hint">
+            {t(
+              'The simulation runs the same Rust rules as the contract, in your browser and without funds.',
+            )}
+          </p>
+        ) : (
+          <TestnetPayment
+            key={JSON.stringify([feed.id, orderId, shipment, date, base])}
+            feed={feed}
+            order={{ id: orderId, shipment, date, amount: base }}
+            log={log}
+          />
+        )}
+        <Evidence r={r} k={feed.key} />
         <button className="wide" onClick={viewProof}>
           <ShieldCheck />
-          {t('View Testnet proof')}
+          {t('View a previous Testnet payment')}
           <ArrowRight />
         </button>
       </section>

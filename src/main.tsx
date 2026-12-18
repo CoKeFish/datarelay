@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { ActivityLog } from './components/ActivityLog'
+import { Publication } from './components/Publication'
 import { Builder } from './components/Builder'
 import { Confirm } from './components/Confirm'
 import { Docs } from './components/Docs'
@@ -35,7 +36,7 @@ import './style.css'
 import './brand.css'
 
 type Page = 'Overview' | 'Oracles' | 'Activity' | 'Playground'
-type Modal = 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | null
+type Modal = 'publication' | 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | null
 const links = [
   ['Oracles', Layers3],
   ['Activity', Activity],
@@ -100,7 +101,7 @@ function App() {
   const [page, go] = usePage(() => show(null))
   const [id, select] = useState('')
   const [url, setUrl] = useState('')
-  const [lastCreatedId, setLastCreatedId] = useState('')
+  const [created, setCreated] = useState<string[]>([])
   const [toast, message] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => message(''), 3000)
@@ -119,9 +120,10 @@ function App() {
   }
   function add(feeds: Feed[]) {
     workspace.add(feeds)
-    setLastCreatedId(feeds[0].id)
+    setCreated(feeds.map((f) => f.id))
     setUrl('')
     go('Oracles')
+    if (!offline) return show('publication')
     if (feeds.length === 1) return details(feeds[0])
     close()
     message(t('{n} oracles created', { n: feeds.length }))
@@ -157,7 +159,7 @@ function App() {
                     onClick={() => go(label)}
                   >
                     <Icon />
-                    {t(label)}
+                    {label === 'Playground' && !offline ? t('Payments') : t(label)}
                   </button>
                 ))}
               </nav>
@@ -169,7 +171,7 @@ function App() {
                 </button>
                 <span className="environment">
                   <i />
-                  {t(offline ? 'Offline' : 'Local sandbox')}
+                  {offline ? t('Offline') : 'Stellar Testnet'}
                 </span>
               </div>
             </div>
@@ -206,7 +208,7 @@ function App() {
                       />
                       <button className="primary">
                         <Plus size={18} />
-                        {t('Create oracle')}
+                        {url.trim() ? t('Suggest data') : t('Create oracle')}
                       </button>
                     </form>
                     <div className="examples">
@@ -228,7 +230,7 @@ function App() {
                 </section>
                 {/* Reset search and status only after a successful creation. */}
                 <OracleTable
-                  key={lastCreatedId}
+                  key={created[0]}
                   feeds={data.feeds}
                   busy={busy}
                   now={now}
@@ -236,7 +238,7 @@ function App() {
                 />
                 <footer>
                   <Info />
-                  {t('Initial values and trends are examples.')}{' '}
+                  {offline && t('Initial values and trends are examples.')}{' '}
                   <button className="flat" onClick={() => show('docs')}>
                     {t('How it works')} <ArrowUpRight />
                   </button>
@@ -254,8 +256,12 @@ function App() {
               </>
             ) : (
               <>
-                <h1>{t('Playground')}</h1>
-                <p>{t('Test how a freight payment responds to a published fuel surcharge.')}</p>
+                <h1>{offline ? t('Playground') : t('Payments')}</h1>
+                <p>
+                  {offline
+                    ? t('Test how a freight payment responds to a published fuel surcharge.')
+                    : t('Pay the freight surcharge in test XLM using a published rate.')}
+                </p>
                 <Playground
                   workspace={workspace}
                   now={now}
@@ -278,6 +284,15 @@ function App() {
           <Builder initial={url} add={add} />
         </ModalBox>
       )}
+      {modal === 'publication' && (
+        <Publication
+          feeds={data.feeds.filter((f) => created.includes(f.id))}
+          busy={busy}
+          retry={workspace.publish}
+          close={close}
+          open={details}
+        />
+      )}
       {modal === 'proof' && (
         <ModalBox title={t('Testnet proof')} close={close}>
           <Proof />
@@ -286,10 +301,12 @@ function App() {
       {modal === 'docs' && (
         <ModalBox title={t('About DataRelay')} close={close}>
           <Docs />
-          <button className="wide" onClick={() => show('reset')}>
-            <RotateCcw />
-            {t('Reset sandbox')}
-          </button>
+          {offline && (
+            <button className="wide" onClick={() => show('reset')}>
+              <RotateCcw />
+              {t('Reset sandbox')}
+            </button>
+          )}
         </ModalBox>
       )}
       {modal === 'reset' && (

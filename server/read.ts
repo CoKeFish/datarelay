@@ -44,13 +44,15 @@ export function createReader(browse?: Browse) {
   /** The numbers of an address, and the start of its text for an agent to understand them. */
   async function examine(url: string, inBrowser = false) {
     const page = await textOf(url, inBrowser, choosing)
-    const { title, decimal, candidates, context } = findNumbers(page.body, page.contentType)
+    const result = findNumbers(page.body, page.contentType)
+    const { title, decimal, candidates, context } = result
     const shown: Inspection = {
       title,
       decimal,
       total: candidates.length,
       candidates: candidates.slice(0, listed),
     }
+    if ('baseCurrency' in result && result.baseCurrency) shown.baseCurrency = result.baseCurrency
     if (inBrowser) Object.assign(shown, { via: 'browser', data: page.data })
     return { shown, context }
   }

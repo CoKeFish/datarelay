@@ -1,5 +1,6 @@
 // Entry point of the hosted function. scripts/vercel.mjs bundles it.
 import { get, put } from '@vercel/blob'
+import { configuredAuthor } from './author'
 import { createHandler } from './handler'
 import { serviceKey, type KeyStore } from './key'
 declare const __PARSER_SHA__: string
@@ -16,4 +17,8 @@ const blobStore: KeyStore = {
 // The host sets one of these when private storage is connected to the project.
 const { BLOB_STORE_ID, BLOB_READ_WRITE_TOKEN } = process.env
 const hasStorage = Boolean(BLOB_STORE_ID || BLOB_READ_WRITE_TOKEN)
-export default createHandler(__PARSER_SHA__, hasStorage ? () => serviceKey(blobStore) : undefined)
+export default createHandler(
+  __PARSER_SHA__,
+  hasStorage ? () => serviceKey(blobStore) : undefined,
+  configuredAuthor(),
+)

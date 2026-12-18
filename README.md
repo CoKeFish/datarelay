@@ -2,11 +2,11 @@
 
 **Turn numbers from public web pages and JSON APIs into oracles for Stellar smart contracts, without writing code.**
 
-[Open DataRelay](https://datarelay-stellar.vercel.app) · [Try the simulator](https://datarelay-stellar.vercel.app/#playground) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
+[Open DataRelay](https://datarelay-stellar.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
 
 <!-- TODO: add the demo video link to the line above. -->
 
-[![DataRelay home screen with Create oracle, Try demo and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
+[![DataRelay home screen with Create oracle, Try freight and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
 
 Paste an address, pick a number and set how often to check it. DataRelay publishes it to a Soroban registry and keeps it updated on its own. Publish one number or combine up to eight under a single ID. A contract then reads the values and decides when to act.
 
@@ -27,10 +27,10 @@ Price oracles do not cover this. They carry asset prices, and most numbers a bus
 
 ## How it works
 
-1. **Paste an address.** Any public HTTPS page or JSON address. DataRelay opens it from its server and lists the numbers it finds in tables, text and JSON. A page that draws its numbers with scripts is opened in a browser on the server, which also lists the data addresses that the page loads.
-2. **Pick the numbers.** Select up to eight, from one address or from several. On a server with an agent, describe the number in a sentence and the agent picks it and proposes its scale, unit and name.
-3. **Review.** Check each value against the excerpt of the page it came from. Set its unit and scale, how often to check it and the largest change to accept. Keep several numbers as separate oracles or as one composite oracle.
-4. **Publish to Testnet.** The browser registers the rule in the Oracle Registry. Its source is the recipe: the address, where the number is, its decimal mark and its scale, so anyone can repeat the reading. From then on the DataRelay service reads the page and publishes by itself, also after you close the page.
+1. **Paste an address.** Any public HTTPS page or JSON address. DataRelay opens it from its server, finds the numbers in its tables, text and JSON, and suggests up to three. A page that draws its numbers with scripts is opened in a browser on the server, which also lists the data addresses that the page loads.
+2. **Pick the numbers.** Type what you want to track to search the rest, or see the whole list. Select up to eight, from one address or from several. On a server with an agent, **Ask AI** picks the number that a sentence describes and proposes its scale, unit and name.
+3. **Review.** Check each value against the excerpt of the page it came from. Set its unit and scale, how often to check it and the largest change to accept. Keep several numbers as separate oracles or group them under one ID as a composite oracle.
+4. **Create and publish.** The browser registers the rule in the Oracle Registry, and the first reading is published in the same step. The source of the rule is the recipe: the address, where the number is, its decimal mark and its scale, so anyone can repeat the reading. An oracle counts as created only when that reading is on Testnet. Until then it shows as pending, with a retry. From then on the DataRelay service reads the page and publishes by itself, also after you close the page.
 5. **A contract reads it.** `get_latest` returns one reading and `get_group_latest` every reading of a composite. A reading expires after three intervals without a new check. If the page changes, blocks the reader or stops answering, nothing is published and the dashboard says which of the three happened.
 
 The [freight consumer](contracts/freight/src/lib.rs) is one example of such a contract. It looks up the rate of the service day, checks the shipment category and the age of the reading, transfers the surcharge and stores a receipt. It rejects a category mismatch, a date outside the rate period, an old or future reading, an invalid amount and an order that was already paid.
@@ -41,29 +41,28 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 ### 1. Create an oracle from a web page
 
-1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Launch app**. Paste `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` and select **Create oracle → Find numbers**. The reference rates of the European Central Bank appear as a list of numbers: 57 on December 17, 2026.
-2. Tick **JPY** and select **Preview reading**. The review shows the value, the excerpt of the page it came from and the checks it passed. Select **Approve & create**.
-3. Select **Publish to Testnet**. The first time, Friendbot funds a test account. The panel then shows **Published · Feed #… · Sequence 1**, with links to the registry and the transaction. It took 16 to 25 seconds in our checks. From then on the DataRelay service refreshes the oracle.
+1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Launch app**. Paste `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` and select **Suggest data**. DataRelay reads the reference rates of the European Central Bank and opens **Choose your data**, with **See all (57)** under the suggestions: the page had 57 numbers on December 18, 2026.
+2. Type `JPY` in **What do you want to track?**, tick the **JPY · Spot** row and select **Review data**. The review shows the value, **Checks passed** and the excerpt of the page under **Source evidence**.
+3. Select **Create and publish**. The first time, Friendbot funds a test account. Keep the tab open until the dialog says **Published on Stellar Testnet**, with the number of the oracle and **View transaction**. **View oracle** opens its detail. From then on the DataRelay service refreshes it.
 
 ### 2. Watch a contract refuse a bad order
 
-**Without funds.** Open [Playground](https://datarelay-stellar.vercel.app/#playground), select **Simulate payment**, then **Test duplicate payment**. The Rust rules of the contract run locally in WebAssembly. With the sample rate of 62.30% and a base of 1,000 USDC, the surcharge is 623.00 simulated USDC, and the second payment is blocked. Choose **Wrong category** or **Expired rate** and simulate again to log the other rejections in **Activity**. **Try demo** starts with the next unused order ID, so you can repeat the walkthrough without clearing your history.
+1. On the home page select **Try freight**, or **Launch app → Freight rates**. Keep **Container · ODFL 705** selected, select **Review data** and then **Create and publish**. The rate is read from the page of Old Dominion and published.
+2. Select **View oracle → Payments**. The page estimates the surcharge of the order with the Rust rule of the contract: 623.00 XLM for a base of 1,000 test XLM at 62.30%, the rate of the week of December 16, 2026.
+3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract answers **Shipment type does not match the selected oracle** and pays nothing. **Expired rate** gets **No published rate covers the service date**.
+4. Choose **Valid order** and pay. The page shows **Paid 623.00 test XLM** and a link to the transaction. Pay the same order again and the contract answers **This order was already paid. Duplicate payment blocked.** **Activity** keeps every result.
 
-**On Testnet, with test XLM.**
+The secret key of the test account is stored in the local storage of this browser. It controls only worthless Testnet funds. Never send real funds to it.
 
-1. Select **Launch app → Freight rates** and leave **Use a built-in sample** off. Preview, approve and create the oracle.
-2. Select **Publish to Testnet**. The oracle is registered and published in two transactions.
-3. Select **Test in Playground**, choose **Wrong category** and then **Pay on Testnet with test XLM**. The contract refuses it.
-4. Choose **Valid order** and pay. The result links to the transaction. Paying again shows the duplicate rejection of the contract.
-
-The simulator uses **USDC** as its example unit and Testnet uses **test XLM**. There is no currency conversion. The secret key of the test account is stored in the local storage of this browser. It controls only worthless Testnet funds. Never send real funds to it. **Docs → Reset sandbox** restores the five sample oracles and clears local history and payment records.
+**Without a network.** The built page also opens from disk, as [Run it locally](#run-it-locally) explains. That copy has five sample oracles and a **Playground** that runs the same Rust rules in WebAssembly with simulated USDC: select **Try demo**, **Simulate payment** and then **Test duplicate payment**. Nothing in it reaches Testnet.
 
 ### 3. More to try
 
-- **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset` and select **Create oracle → Find numbers**. A download finds no numbers there, so DataRelay opens the page in a browser on its server. You should see a note saying so, the numbers that the scripts drew, and **Data this page loads** with the JSON addresses behind the page. Select the one that contains `/asset/?` to list every row of the table by name, such as `$._embedded.records[code=XLM].price`.
-- **A composite oracle.** Add numbers from several addresses with **Add numbers from another address**, then select **Keep them in one composite oracle** and name it. One transaction registers its members and the group. A member that stops updating leaves a gap, and the others stay readable.
-- **Where the number is.** In the detail of an oracle made from a page, **Show where it is on the page** returns a picture of the page as the browser of the server shows it, with the number framed. **See it highlighted on the page** opens the page itself and marks the number, in browsers that support text fragments.
-- **A JSON API.** **Exchange rates** runs the same steps on [a JSON address](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
+- **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset` and select **Suggest data**. A download finds no numbers there, so DataRelay opens the page in a browser on its server. You should see a note saying so and the numbers that the scripts drew. Open **Data this page loads** and select the address that contains `/asset/?` to search every row of the table by name: `XLM price` finds `$._embedded.records[code=XLM].price`.
+- **A store price.** Paste `https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co`. The suggestions are the current price of the game in Colombian pesos and, during a sale, its original price and its discount.
+- **A composite oracle.** Tick several numbers, or bring some from other pages with **Add numbers from another address**. In the review, tick **Group these values under one ID** and name the group. One transaction registers its members and the group. A member that stops updating leaves a gap, and the others stay readable.
+- **Where the number is.** In the detail of an oracle read from a table or from text, **Show where it is on the page** returns a picture of the page as the browser of the server shows it, with the number framed. **See it highlighted on the page** opens the page itself and marks the number, in browsers that support text fragments.
+- **A JSON API.** **Launch app → Exchange rates** runs the same steps on [a JSON address](https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP).
 
 ## Proof on testnet
 
@@ -87,7 +86,7 @@ The same registry code also powers a weather oracle. Open **Testnet proof → Te
 
 ### Oracles made from web pages
 
-We created these from the live demo on December 17, 2026, and did nothing else to them. The DataRelay service signed every publication with its own key.
+We created these from the live demo on December 17 and 18, 2026, and did nothing else to them. The DataRelay service signed every publication with its own key.
 
 | Claim | Evidence |
 |---|---|
@@ -95,6 +94,8 @@ We created these from the live demo on December 17, 2026, and did nothing else t
 | A whole table from its data address. The composite "Stellar assets" holds the prices of XLM, USDC and AQUA, each found as `$._embedded.records[code=…].price` | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9) |
 | Several addresses under one ID. The composite "Game prices" reads three Steam addresses, and `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/12eb1fc5cd9e4c057aad20dd61f1093d24e8caef97091d9357dc077451df0386) |
 | Updates with nobody on the page. We asked for "XLM payments" once. On December 18, 2026 at 01:10 UTC the service signed [its reading number 21](https://stellar.expert/explorer/testnet/tx/0415ab87937f0f413b5aafcbaa6003e94cab0ecdaff03277fd33113ed1bfd15d) | [Every transaction of the service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) |
+| Created and published in one step. Oracle number 72, "JPY", comes from the page of the European Central Bank by the steps of [the walkthrough](#1-create-an-oracle-from-a-web-page) | [First publication](https://stellar.expert/explorer/testnet/tx/b8aa847533c50b1c6dac7fb21257597623bd15f3875c459972f4f8f17f63c3da) |
+| A payment from the **Payments** page. Oracle number 73 holds the container rate. The contract refused a wrong category and a date outside the rate period, paid 623 test XLM for a valid order and refused to pay it twice | [Rate published](https://stellar.expert/explorer/testnet/tx/4d90cfadd7377e4e8f4b149e0fdd827e21a50c199fcc087738cf0d1ff8a999ca) · [Payment](https://stellar.expert/explorer/testnet/tx/b5f66003017304ff251418957fc14d61c0f20d24f02f66340a1d9caf28c57ec6) |
 
 ## Why Stellar
 
@@ -127,6 +128,9 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 - In a JSON list, a row is found by one of its own values, such as `[code=XLM]`, and not by its position. The list can change order or length and the recipe still reads the same row. If that name disappears or repeats, the reading is withheld.
 - Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Scale** turns cents into units. Numbers need at most six decimal places.
 - [Five presets](src/sources.ts) with reviewed parsers also carry the dates a freight rate applies to.
+- **Suggest data** ranks the numbers by rules, with no model. It puts first the numbers that carry a unit, a price or a rate, and last the ones that look like an identifier or a timestamp. A description searches the names, the units and the words around every number found. The ranking only orders the list: values and positions come from the page.
+- On a Steam store page, each edition gives its current price and, during a sale, its original price and its discount. A price is accepted only when the amount in the data of the page agrees with the amount on screen. It is found again by the package ID and the currency, so a sale, another display language or a new order of editions does not move it. A missing or ambiguous offer withholds the reading.
+- **Ask AI** is optional and appears on a server with an agent. It writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. The agent is a command that reads a prompt on standard input (`DATARELAY_AUTHOR`) or a chat completions endpoint (`DATARELAY_AI_URL`, `DATARELAY_AI_MODEL` and, when needed, `DATARELAY_AI_KEY`). It gets the request, an excerpt of the page and up to 200 of the numbers found, and it can only point at one of them. It cannot supply the value. In our check on December 18, 2026, the Codex CLI answered "precio actual" on a Steam store page in 9 seconds with the current price in COP.
 
 **Pages drawn by scripts**
 
@@ -139,7 +143,6 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 - **Refresh every** sets the interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](docs/hosting.md#publish-the-site) for hosting limits.
 - **Largest change accepted** is 25% of the first value unless the owner chooses otherwise. A price in a sale needs **Any change**.
 - A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
-- On a server with an agent, **Ask the agent** writes the recipe for the number that a sentence describes: which number, its scale, its unit and its name. The owner still reviews it. In our check, the Codex CLI answered "current price of Cyberpunk 2077 in Colombian pesos" on a Steam address in 7 seconds with the final price, a scale of 100 and the unit COP.
 
 ## Architecture
 
@@ -180,7 +183,7 @@ npm run build
 npm run preview
 ```
 
-For offline use, open `dist/index.html` directly in a modern browser. Only built-in samples are available in this mode.
+For offline use, open `dist/index.html` directly in a modern browser. That copy has five built-in samples and the **Playground**, which simulates payments in USDC. Nothing in it reaches Testnet.
 
 ### Build and verify the contracts
 
@@ -221,6 +224,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 
 | What | Result | How it was measured |
 |---|---|---|
+| Creating and publishing one oracle from the browser | 11 s for a freight rate and 19 s for a web page, from the click to **Published on Stellar Testnet** | Two runs on the hosted demo on December 18, 2026 |
 | Publishing a composite of three numbers | 15 to 18 s from the click to the confirmed transaction | Three runs on the hosted demo on December 17, 2026 |
 | Fee to publish | 0.092 to 0.093 test XLM for one reading, and 0.275 for a composite of three in one transaction | `fee_charged` of the publications of the service, read from Horizon on December 18, 2026 |
 | A 5-minute oracle left alone | One publication every 5 minutes: 01:00:45, 01:05:45 and 01:10:45 UTC. Before the service counted a feed as due slightly early, it was one every 10 minutes | Transactions of the service account, read from Horizon on December 18, 2026 |
@@ -229,17 +233,17 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 68 passed, including locale handling and repeat payments | `npm test` on December 18, 2026 |
+| TypeScript tests | 75 passed, including locale handling, suggestions and repeat payments | `npm test` on December 18, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
 
 | Real | Simulated, missing or not verified |
 |---|---|
-| Numbers of any public page or JSON address, found by position, with evidence checks | Pages that ask for a login or refuse automated readers cannot be read, and the reader never disguises itself. Initial chart history is illustrative. |
+| Numbers of any public page or JSON address, found by position, with evidence checks | Pages that ask for a login or refuse automated readers cannot be read, and the reader never disguises itself. **Suggested data** is a ranking by rules: on a page with many similar numbers, such as a table of rates, the first three can miss the one you want, and the search finds it. Store prices are recognized on Steam store pages only, and a page behind an age check shows none. |
 | Pages drawn by scripts, read through headless Chromium on our server, with the data addresses they load and a picture of the number in place | Content inside frames or shadow DOM is not listed. The picture is cut around the number, so the first column of a very wide table can fall outside it. A data address that needs the page's own cookies or headers cannot be read directly. Nobody is told when a page changes: the owner sees it on the dashboard, and no agent repairs the recipe. |
-| Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. Pages that use a space or an apostrophe between thousands are not read. |
-| Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | **Simulate payment** uses simulated USDC. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
+| Composite oracles, a scale and a change limit per field, and an optional agent, tested with the Codex CLI, that writes the recipe | The hosted demo has no agent. The agent chooses among numbers already found and does not write parsers. The chat completions endpoint was tested against a local stand-in, not against a hosted model. Pages that use a space or an apostrophe between thousands are not read. |
+| Oracles created in the browser are registered and published on Testnet, and orders are settled there in test XLM | The copy that opens from disk has samples and simulates payments in USDC. On the website every oracle and every payment is on Testnet. A disposable account signs as owner, publisher and payer. Wallet approval and real-money settlement are outside this demo. |
 | The publishing service reads managed sources and submits accepted readings with its own Testnet key. | Updates depend on the scheduler and source availability. The service follows the 200 newest oracles of the registry. An older one stops being refreshed, and its readings expire. The contract rejects readings that exceed the configured maximum age. |
 
 **Trust model.** A designated publisher reports the observed value and time. A hash binds the retained text to the reading. It cannot prove that the website served that text or that it was accurate. The contracts check authorization, configured bounds and freshness against ledger time. A reading expires for consumption after three refresh intervals without a new check. While the feed is alive, the rates of its last 12 periods stay payable. Their history is still available subject to Testnet resets and storage restoration. A reading that fails is sorted as changed, blocked or unreachable, and nothing is published in its place.
@@ -250,7 +254,10 @@ Newest first. A reversed decision gets a new row instead of losing its old one.
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
-| 2026-12-18 | The service signs one transaction at a time, and a request that waited behind a round gets what the round just published. | A round and a **Publish to Testnet** request sign with [the same key](server/service.ts). Built at once, both took the same sequence number, and the page showed a refusal for a reading that was in fact published. | Retrying after the network refuses. A second key for requests. |
+| 2026-12-18 | On the website, create and publish in one step. Samples and the payment simulator stay only in the copy that opens from disk. | An oracle that lived only in the browser looked finished, and no contract could read it. Now an oracle counts as created when its first reading is on Testnet, and a failed publication stays pending with a retry. | Separate steps to approve and to publish. Starter samples and simulated payments next to real ones. |
+| 2026-12-18 | Suggest up to three numbers by [rules](src/suggestions.ts) and search the rest by description, with no model. | A page gives dozens of numbers and its owner wants one or two. Rules answer at once and work on the hosted demo, which has no agent. | Asking a model for every page. Showing the whole list first. |
+| 2026-12-18 | Find a store price by [package and currency](server/page.ts). | A store writes prices in another number format than the text around them, and a sale or another display language moves them. The package ID stays. | Finding the price by the words around it. |
+| 2026-12-18 | The service signs one transaction at a time, and a request that waited behind a round gets what the round just published. | A round and a publish request from the page sign with [the same key](server/service.ts). Built at once, both took the same sequence number, and the page showed a refusal for a reading that was in fact published. | Retrying after the network refuses. A second key for requests. |
 | 2026-12-18 | Look at the 200 newest oracles in each round, 20 at a time, and hold the signing turn only while publishing. | With 40, ten more oracles would have left the examples of this page without updates. Looking and reading take most of a round and need no key. | Following every oracle ever registered, which lets strangers grow the work without limit. |
 | 2026-12-18 | Count a feed as due up to a minute before its interval ends, or a tenth of the interval if that is shorter. | The clock wakes the service at the interval itself and a round spends seconds reading, so the last check always looked too recent. A 5-minute oracle was refreshed every 10. | A faster clock for every feed. |
 | 2026-12-17 | Open pages drawn by scripts in headless Chromium, with [Playwright](server/browser.ts), in a container apart from the site. | Those pages give nothing to a download. The browser loads content that nobody reviewed, so it holds no key and no volume, keeps Chromium's sandbox, and leaves only through [a gate](server/gate.ts) that connects to public HTTPS addresses it resolved itself. | Self-hosted Firecrawl: its open version has no page actions and brings several more services. A browser inside the process that signs. Turning the sandbox off. |

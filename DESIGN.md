@@ -143,10 +143,10 @@ Ink outlines and four-point stars connect the illustrations. Use capsules for la
 ## Components
 
 - **Brand.** Pair the winged letter with DataRelay. The [favicon](src/favicon.svg) omits the wing for clarity. Workspace branding returns home.
-- **Actions.** Create oracle opens the builder. Try demo opens Playground. The Stellar postmark opens recorded proof. Preserve visible focus, hover feedback and Escape dismissal.
+- **Actions.** Create oracle opens the builder. Try freight opens it on the freight page. In the copy that opens from disk, Try demo opens Playground. The Stellar postmark opens recorded proof. Preserve visible focus, hover feedback and Escape dismissal.
 - **Fields.** Label the source, highlight the focused group and give failed reads a recovery action. Pair every status dot with text.
 - **Guide.** Use one third of the [strip](src/route.png) per step. Hide connector arrows on mobile.
-- **Receipt.** Read the calculation from the [recorded run](contracts/deployments/settlement.json). Reserve space for the separate Simulated stamp in Playground.
+- **Receipt.** Read the calculation from the [recorded run](contracts/deployments/settlement.json). Reserve space for the separate Simulated stamp in the offline Playground.
 - **Sources.** Before the numbers, say how the page was opened and list the data addresses it loads as full-width rows, each with its count of numbers. Selecting a row replaces the address.
 - **Evidence.** Show the excerpt first. The picture of the page comes on demand, with the number framed in Ultramarine, and opens at full size.
 - **Guard.** A failed reading names its cause in the status: Page changed, Site blocked or No answer. Keep the last accepted value in view. Only a changed page offers Find the number again.

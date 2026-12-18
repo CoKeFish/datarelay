@@ -6,7 +6,7 @@ The [README](../README.md#architecture) has the diagram. This table says which f
 |---|---|
 | [crates/core](../crates/core/src/lib.rs) | The only copy of the publication limits and the payment rule. Pure Rust. |
 | [contracts](../contracts/) | Storage, signatures, time and token transfers around that rule. |
-| [crates/browser](../crates/browser/src/lib.rs) | WebAssembly exports of the same rule for the simulator. |
+| [crates/browser](../crates/browser/src/lib.rs) | WebAssembly exports of the same rule, for the estimate on the Payments page and the offline simulator. |
 | [src/rule.ts](../src/rule.ts) | Turns a reading and its source into the integers, limits and hash stored on-chain. The browser and the scripts share it. |
 | [src/testnet.ts](../src/testnet.ts) | Everything the browser sends to Stellar. |
 | [src/useWorkspace.ts](../src/useWorkspace.ts) and [src/components](../src/components/) | State and screens. |

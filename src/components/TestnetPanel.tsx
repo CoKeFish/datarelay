@@ -11,10 +11,7 @@ function explain(feed: Feed) {
     return t('The DataRelay service keeps this oracle updated, even after you close this page.')
   if (feed.chain) return t('Each accepted refresh is published while this page is open.')
   if (feed.group)
-    return t(
-      'Publish the entire composite oracle “{name}”. A single ID on Testnet returns all its values together.',
-      { name: feed.group.name },
-    )
+    return t('Publish all values in “{name}” under one Testnet ID.', { name: feed.group.name })
   return t(
     'Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.',
   )
@@ -36,12 +33,12 @@ export function TestnetPanel({
       <div className="between">
         <strong>Stellar Testnet</strong>
         <span className={'tag ' + (current ? 'teal' : '')}>
-          {current ? t('Published') : chain ? t('Update pending') : t('Local only')}
+          {current ? t('Published') : chain ? t('Update pending') : t('Pending')}
         </span>
       </div>
       {chain && (
         <p>
-          {chain.group && t('Composite #{id}', { id: chain.group }) + ' · '}
+          {chain.group && t('Group #{id}', { id: chain.group }) + ' · '}
           {t('Feed #{id} · Sequence {seq}', { id: chain.id, seq: chain.seq })} ·{' '}
           <a href={contractUrl(chain.registry)} target="_blank" rel="noreferrer">
             {t('Registry')} <ArrowUpRight size={13} />
@@ -70,7 +67,7 @@ export function TestnetPanel({
             : chain
               ? t('Publish this reading')
               : feed.group
-                ? t('Publish composite to Testnet')
+                ? t('Publish group to Testnet')
                 : t('Publish to Testnet')}
         </button>
       )}
