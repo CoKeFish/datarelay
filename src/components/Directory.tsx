@@ -33,14 +33,17 @@ const tooOld = 120
 /**
  * The server answers with the list it has and renews it behind the answer, so the first
  * visitor after a quiet hour gets an old one. Show it, and ask again a moment later.
+ * An answer is kept for half a minute on its way here, so the next request names the list
+ * it already has: that makes it another address, which nobody kept.
  */
-async function latest(show: (list: List) => void, tries = 2): Promise<void> {
+async function latest(show: (list: List) => void, has?: number, tries = 2): Promise<void> {
+  const again = has ? `?after=${has}&try=${tries}` : ''
   // Gathering the registry for the first visitor takes a few seconds.
-  const found = await fromServer<List>('directory', 60000)
+  const found = await fromServer<List>('directory' + again, 60000)
   show(found)
   if (!tries || Date.now() / 1000 - found.updated <= tooOld) return
   await new Promise((done) => setTimeout(done, 6000))
-  return latest(show, tries - 1)
+  return latest(show, found.updated, tries - 1)
 }
 
 function state(item: Listed, now: number) {
