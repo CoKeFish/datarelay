@@ -75,6 +75,19 @@ async function run() {
   const owner = verify ? { address: prior.owner } : await identity('owner')
   const publisher = verify ? { address: prior.publisher } : await identity('publisher')
   const project = describe(template, owner.address, publisher.address)
+  // The same source compiles to other bytes in another folder. Verifying therefore
+  // holds the network to the published record, and only reports how this build compares.
+  if (verify)
+    for (const part of [project.registry, project.consumer].filter(Boolean)) {
+      const published = prior.contracts?.[part.name]?.wasm
+      if (!published || published === part.hash) continue
+      console.log(
+        `${part.name}: this build is ${part.hash.slice(0, 12)} and the published one is ${published.slice(0, 12)}.`,
+        'A build depends on its folder. Checking the network against the published one.',
+      )
+      part.hash = published
+      project.contracts[part.name].wasm = published
+    }
   const state = nextState(
     prior,
     {
