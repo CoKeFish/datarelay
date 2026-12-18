@@ -937,5 +937,38 @@
   "An example of a contract that uses an oracle: it pays a freight surcharge in test XLM from a published rate.": [
     "Un ejemplo de contrato que usa un oráculo: paga un recargo de flete en XLM de prueba con una tarifa publicada.",
     "Um exemplo de contrato que usa um oráculo: paga um adicional de frete em XLM de teste com uma tarifa publicada."
-  ]
+  ],
+  "About {xlm} XLM a month in network fees at this interval. On Testnet, DataRelay pays them.": [
+    "Unos {xlm} XLM al mes en comisiones de la red con este intervalo. En Testnet las paga DataRelay.",
+    "Cerca de {xlm} XLM por mês em taxas da rede com este intervalo. Na Testnet, a DataRelay paga."
+  ],
+  "Explore": ["Explorar", "Explorar"],
+  "Public oracles": ["Oráculos públicos", "Oráculos públicos"],
+  "Every oracle in the registry on Stellar Testnet. Any contract can read them, and nobody has to sign in.": [
+    "Todos los oráculos del registro en Stellar Testnet. Cualquier contrato puede leerlos, sin iniciar sesión.",
+    "Todos os oráculos do registro na Stellar Testnet. Qualquer contrato pode lê-los, sem iniciar sessão."
+  ],
+  "Search by site, number or owner...": [
+    "Buscar por sitio, dato o dueño...",
+    "Buscar por site, dado ou dono..."
+  ],
+  "Show expired too ({n})": ["Ver también los vencidos ({n})", "Ver também os vencidos ({n})"],
+  "Owner": ["Dueño", "Dono"],
+  "Expired": ["Vencido", "Vencido"],
+  "No reading yet": ["Sin lectura aún", "Sem leitura ainda"],
+  "Kept updated by DataRelay": ["Lo mantiene al día DataRelay", "Mantido em dia pela DataRelay"],
+  "Read it from a contract": ["Léelo desde un contrato", "Leia a partir de um contrato"],
+  "Returns the current reading, or nothing once it expires.": [
+    "Devuelve la lectura vigente, o nada cuando vence.",
+    "Devolve a leitura vigente, ou nada quando vence."
+  ],
+  "Could not load the directory.": [
+    "No se pudo cargar el directorio.",
+    "Não foi possível carregar o diretório."
+  ],
+  "Reading the registry…": ["Leyendo el registro…", "Lendo o registro…"],
+  "{n} readings": ["{n} lecturas", "{n} leituras"],
+  "Opened in a browser": ["Se abre en un navegador", "Abre-se em um navegador"],
+  "Source page": ["Página de origen", "Página de origem"],
+  "Retry": ["Reintentar", "Tentar novamente"]
 }

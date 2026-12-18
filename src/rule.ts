@@ -43,6 +43,11 @@ export const minimumMaxAge = 3 * 3600
 
 /** How far a field may move between readings, as a share of its first value. */
 export const defaultChange = 0.25
+/** What publishing one reading cost in network fees, in XLM. Measured on Testnet on December 18, 2026. */
+export const updateFee = 0.093
+/** Network fees of a month of updates, in XLM, for `values` numbers checked every `minutes`. */
+export const monthlyFees = (minutes: number, values = 1) =>
+  ((30 * 24 * 60) / minutes) * updateFee * values
 /**
  * Only presets have reviewed limits. Any other field may move by the share of its first
  * value that its owner chooses. `null` accepts any change, as a price in a sale needs.

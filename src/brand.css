@@ -1453,6 +1453,50 @@ a:focus-visible {
 .suggested-fields .check-label {
   padding: 11px 12px;
 }
+/* The public directory: facts of one oracle and the lines to read it from a contract. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 16px 0;
+  font-size: 13px;
+}
+.facts dt {
+  color: var(--dim);
+}
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.snippet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffcf5;
+}
+.snippet code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    500 12px Plex,
+    monospace;
+}
+.snippet button {
+  flex-shrink: 0;
+  font-size: 12px;
+  min-height: 32px;
+}
+.tools .check-label {
+  margin: 0;
+  font-size: 13px;
+  white-space: nowrap;
+}
 /* What a field means, behind a small symbol next to its name. */
 .label-line {
   display: inline-flex;

@@ -5,9 +5,10 @@ import { exampleUrl } from '../src/recipe'
 import {
   dayNumber,
   definition,
-  limitsFor,
   isDue,
+  limitsFor,
   maxAgeSeconds,
+  monthlyFees,
   refreshSeconds,
   rulePreimage,
   scaled,
@@ -94,4 +95,12 @@ test('a feed is due when the clock wakes the service at its interval', () => {
   assert.equal(isDue(3300, hourly), false)
   // A feed that was never checked.
   assert.equal(isDue(Infinity, hourly), true)
+})
+
+test('the fees of a month follow the interval and the number of values', () => {
+  // One value every hour: 720 updates.
+  assert.equal(Math.round(monthlyFees(60)), 67)
+  assert.equal(Math.round(monthlyFees(5)), 804)
+  assert.equal(monthlyFees(24 * 60).toFixed(1), '2.8')
+  assert.equal(monthlyFees(60, 3), 3 * monthlyFees(60))
 })

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import { makeFeed, meta, offline, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
-import { defaultChange, limitsFor, webDecimals, type Origin } from '../rule'
+import { defaultChange, limitsFor, monthlyFees, webDecimals, type Origin } from '../rule'
 import { intervalName, periods, type Reading } from '../sources'
 import { Evidence, Help, Val } from './ui'
 
@@ -275,6 +275,16 @@ export function Review({
             </label>
           )}
         </div>
+        {!offline && (
+          <p className="hint">
+            {t(
+              'About {xlm} XLM a month in network fees at this interval. On Testnet, DataRelay pays them.',
+              {
+                xlm: numberText(Number(monthlyFees(frequency, drafts.length).toPrecision(2))),
+              },
+            )}
+          </p>
+        )}
         {hasFree && share !== null && (
           <p className="hint">
             {drafts.map(({ origin, reading, name }, i) => (

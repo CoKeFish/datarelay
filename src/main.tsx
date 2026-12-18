@@ -7,6 +7,7 @@ import {
   Activity,
   ArrowUpRight,
   BookOpen,
+  Compass,
   FlaskConical,
   Info,
   Layers3,
@@ -19,6 +20,7 @@ import { ActivityLog } from './components/ActivityLog'
 import { Publication } from './components/Publication'
 import { Builder } from './components/Builder'
 import { Confirm } from './components/Confirm'
+import { Directory } from './components/Directory'
 import { Docs } from './components/Docs'
 import { OracleDetail } from './components/OracleDetail'
 import { OracleTable } from './components/OracleTable'
@@ -34,10 +36,11 @@ import { useWorkspace } from './useWorkspace'
 import './style.css'
 import './brand.css'
 
-type Page = 'Overview' | 'Oracles' | 'Activity' | 'Playground'
+type Page = 'Overview' | 'Oracles' | 'Explore' | 'Activity' | 'Playground'
 type Modal = 'publication' | 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | null
 const links = [
   ['Oracles', Layers3],
+  ['Explore', Compass],
   ['Activity', Activity],
   ['Playground', FlaskConical],
 ] as const
@@ -45,6 +48,7 @@ const links = [
 const routes: Record<Page, string> = {
   Overview: '#overview',
   Oracles: '#oracles',
+  Explore: '#explore',
   Activity: '#activity',
   Playground: '#playground',
 }
@@ -151,16 +155,18 @@ function App() {
                 DataRelay
               </button>
               <nav>
-                {links.map(([label, Icon]) => (
-                  <button
-                    key={label}
-                    aria-current={page === label ? 'page' : undefined}
-                    onClick={() => go(label)}
-                  >
-                    <Icon />
-                    {label === 'Playground' && !offline ? t('Payments') : t(label)}
-                  </button>
-                ))}
+                {links
+                  .filter(([label]) => label !== 'Explore' || !offline)
+                  .map(([label, Icon]) => (
+                    <button
+                      key={label}
+                      aria-current={page === label ? 'page' : undefined}
+                      onClick={() => go(label)}
+                    >
+                      <Icon />
+                      {label === 'Playground' && !offline ? t('Payments') : t(label)}
+                    </button>
+                  ))}
               </nav>
               <div className="right">
                 <LanguagePicker />
@@ -250,6 +256,16 @@ function App() {
                     {t('Testnet proof')}
                   </button>
                 </footer>
+              </>
+            ) : page === 'Explore' ? (
+              <>
+                <h1>{t('Explore')}</h1>
+                <p>
+                  {t(
+                    'Every oracle in the registry on Stellar Testnet. Any contract can read them, and nobody has to sign in.',
+                  )}
+                </p>
+                <Directory now={now} />
               </>
             ) : page === 'Activity' ? (
               <>

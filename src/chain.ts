@@ -50,6 +50,7 @@ type Sent<T> = { result: T; sendTransactionResponse?: { hash: string } }
 type Prepared<T> = { result: T; signAndSend: () => Promise<Sent<T>> }
 type Call<T> = (args?: Record<string, unknown>) => Promise<Prepared<T>>
 export type ChainFeed = {
+  owner: string
   seq: bigint
   version: number
   paused: boolean
@@ -58,6 +59,7 @@ export type ChainFeed = {
     publisher: string
     category: string
     unit: string
+    decimals: number
     rule_hash: Uint8Array
     max_age: bigint
   }
@@ -74,6 +76,8 @@ export type Registry = {
   feed_count: Call<bigint>
   get_feed: Call<ChainFeed>
   create_group: Call<bigint>
+  group_count: Call<bigint>
+  get_history: Call<Observation | undefined>
   get_group: Call<{ owner: string; name: string; feeds: bigint[] }>
   get_latest: Call<Observation | undefined>
   get_for_day: Call<Observation | undefined>
@@ -85,6 +89,12 @@ export type Freight = { settle: Call<bigint> }
 /** The client reads the interface from the deployed contract, so both always agree. */
 export async function connect<T>(contractId: string, signer: Signer) {
   const client = await contract.Client.from({ contractId, rpcUrl, networkPassphrase, ...signer })
+  return client as unknown as T
+}
+
+/** A client that only reads. Simulating needs the address of an account that exists. */
+export async function connectReader<T>(contractId: string, publicKey: string = bridge.owner) {
+  const client = await contract.Client.from({ contractId, rpcUrl, networkPassphrase, publicKey })
   return client as unknown as T
 }
 

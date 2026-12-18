@@ -1,0 +1,263 @@
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, ChevronRight, Clock3, Copy, Layers3, RefreshCw, Search } from 'lucide-react'
+import {
+  checkedEvery,
+  describeListed,
+  isFresh,
+  type Directory as List,
+  type Listed,
+} from '../directory'
+import { fromServer, serviceInfo } from '../engine'
+import { contractUrl, relative, stamp } from '../format'
+import { label, numberText, t } from '../i18n'
+import { intervalName, type Key } from '../sources'
+import { Mark, ModalBox } from './ui'
+
+const short = (address: string) => address.slice(0, 4) + '…' + address.slice(-4)
+/** Units are stored as contract symbols. Show them the way people write them. */
+const written: Record<string, string> = {
+  unitless: '',
+  percent: '%',
+  celsius: '°C',
+  usd_gal: 'USD/gal',
+}
+const unitText = (unit: string) => written[unit] ?? unit
+const account = (address: string) =>
+  contractUrl(address).replace('/contract/', address.startsWith('C') ? '/contract/' : '/account/')
+
+function state(item: Listed, now: number) {
+  if (item.paused) return 'Paused'
+  if (item.at === undefined) return 'No reading yet'
+  return isFresh(item, now / 1000) ? 'Active' : 'Expired'
+}
+
+/** A line of code or a command, with a button to copy it. */
+function Snippet({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="snippet">
+      <code>{text}</code>
+      <button
+        type="button"
+        aria-label={t('Copy')}
+        onClick={() =>
+          void navigator.clipboard.writeText(text).then(() => {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1500)
+          })
+        }
+      >
+        <Copy size={15} />
+        {copied ? t('Copied') : t('Copy')}
+      </button>
+    </div>
+  )
+}
+
+function Detail({
+  item,
+  registry,
+  service,
+  now,
+  close,
+}: {
+  item: Listed
+  registry: string
+  service?: string
+  now: number
+  close: () => void
+}) {
+  const about = describeListed(item)
+  const call = item.group ? `get_group_latest(${item.group.id})` : `get_latest(${item.id})`
+  const flag = item.group ? `get_group_latest --id ${item.group.id}` : `get_latest --id ${item.id}`
+  const unit = unitText(item.unit)
+  return (
+    <ModalBox title={'#' + item.id + ' · ' + label(about.title)} close={close}>
+      <div className="metric between">
+        <div>
+          <div className="small-title">{about.host}</div>
+          <span className="val json-value">
+            {item.value === undefined ? '—' : numberText(item.value)}
+            {unit && <small>{unit}</small>}
+          </span>
+        </div>
+        <span className={'status ' + (state(item, now) === 'Active' ? 'Active' : 'Pending')}>
+          <i />
+          {label(state(item, now))}
+        </span>
+      </div>
+      <dl className="facts">
+        {about.url && (
+          <>
+            <dt>{t('Source page')}</dt>
+            <dd>
+              <a className="source-link" href={about.url} target="_blank" rel="noreferrer">
+                {about.host} <ArrowUpRight size={14} />
+              </a>
+              {about.browser && <small> · {t('Opened in a browser')}</small>}
+            </dd>
+          </>
+        )}
+        <dt>{t('Updated')}</dt>
+        <dd>
+          {item.at === undefined ? '—' : stamp(item.at * 1000)} ·{' '}
+          {t('{n} readings', { n: item.seq })} · {t('Every')}{' '}
+          {intervalName(checkedEvery(item) / 60)}
+        </dd>
+        <dt>{t('Owner')}</dt>
+        <dd>
+          <a className="source-link" href={account(item.owner)} target="_blank" rel="noreferrer">
+            {item.owner === service ? 'DataRelay' : short(item.owner)} <ArrowUpRight size={14} />
+          </a>
+          {item.publisher === service && <small> · {t('Kept updated by DataRelay')}</small>}
+        </dd>
+        {item.group && (
+          <>
+            <dt>{t('Group #{id}', { id: item.group.id })}</dt>
+            <dd>{item.group.name.replaceAll('_', ' ')}</dd>
+          </>
+        )}
+      </dl>
+      <h3>{t('Read it from a contract')}</h3>
+      <p className="hint">{t('Returns the current reading, or nothing once it expires.')}</p>
+      <Snippet text={`registry.${call}`} />
+      <Snippet text={`stellar contract invoke --id ${registry} --network testnet -- ${flag}`} />
+      <a className="source-link" href={contractUrl(registry)} target="_blank" rel="noreferrer">
+        {t('Registry')} {short(registry)} <ArrowUpRight size={14} />
+      </a>
+    </ModalBox>
+  )
+}
+
+/** Every oracle of the registry, for anyone: no account and no key. */
+export function Directory({ now }: { now: number }) {
+  const [list, setList] = useState<List>()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+  const [all, setAll] = useState(false)
+  const [open, setOpen] = useState<Listed>()
+  const [service, setService] = useState<string>()
+
+  // Gathering the registry for the first visitor takes a few seconds.
+  const fetchList = () => fromServer<List>('directory', 60000)
+  const failed = () => setError(t('Could not load the directory.'))
+  function load() {
+    setLoading(true)
+    setError('')
+    void fetchList()
+      .then(setList, failed)
+      .finally(() => setLoading(false))
+  }
+  useEffect(() => {
+    void fetchList()
+      .then(setList, failed)
+      .finally(() => setLoading(false))
+    void serviceInfo().then((info) => setService(info.address ?? undefined))
+  }, [])
+
+  const feeds = list?.feeds ?? []
+  const current = feeds.filter((item) => isFresh(item, now / 1000))
+  const words = query.trim().toLowerCase()
+  const shown = (all || words ? feeds : current).filter((item) => {
+    const about = describeListed(item)
+    return [item.id, about.title, about.host, item.unit, item.owner, item.group?.name]
+      .join(' ')
+      .toLowerCase()
+      .includes(words)
+  })
+  return (
+    <>
+      <div className="toolbar">
+        <h2>
+          {t('Public oracles')} <span className="count">{shown.length}</span>
+        </h2>
+        <div className="tools">
+          <div className="input-wrap">
+            <Search />
+            <input
+              type="search"
+              placeholder={t('Search by site, number or owner...')}
+              aria-label={t('Search oracles')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <label className="check-label">
+            <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+            {t('Show expired too ({n})', { n: feeds.length - current.length })}
+          </label>
+          <button type="button" className="flat" disabled={loading} onClick={load}>
+            <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+            {t('Refresh')}
+          </button>
+        </div>
+      </div>
+      <div className="table directory">
+        {shown.length > 0 && (
+          <div className="row headings">
+            {['Oracle', 'Status', 'Latest value', 'Owner', 'Frequency', 'Updated', ''].map((h) => (
+              <span key={h}>{label(h)}</span>
+            ))}
+          </div>
+        )}
+        {shown.map((item) => {
+          const about = describeListed(item)
+          const status = state(item, now)
+          const unit = unitText(item.unit)
+          return (
+            <button className="row" key={item.id} onClick={() => setOpen(item)}>
+              <span className="identity">
+                <Mark k={item.category as Key} />
+                <span>
+                  <strong>{label(about.title)}</strong>
+                  <small>
+                    #{item.id} · {about.host}
+                    {item.group && ' · ' + item.group.name.replaceAll('_', ' ')}
+                  </small>
+                </span>
+              </span>
+              <span>
+                <span className={'status ' + (status === 'Active' ? 'Active' : 'Pending')}>
+                  <i />
+                  {label(status)}
+                </span>
+              </span>
+              <span className="val json-value">
+                {item.value === undefined ? '—' : numberText(item.value)}
+                {unit && <small>{unit}</small>}
+              </span>
+              <span>
+                <small>{item.owner === service ? 'DataRelay' : short(item.owner)}</small>
+              </span>
+              <span>
+                <Clock3 size={15} />
+                {t('Every')} {intervalName(checkedEvery(item) / 60)}
+              </span>
+              <span title={item.at ? stamp(item.at * 1000) : undefined}>
+                {item.at ? relative(item.at * 1000, now) : '—'}
+              </span>
+              <ChevronRight size={17} />
+            </button>
+          )
+        })}
+        {!shown.length && (
+          <div className="empty">
+            <Layers3 />
+            {loading ? t('Reading the registry…') : error || t('No oracles match your search.')}
+            {error && <button onClick={load}>{t('Retry')}</button>}
+          </div>
+        )}
+      </div>
+      {open && list && (
+        <Detail
+          item={open}
+          registry={list.registry}
+          service={service}
+          now={now}
+          close={() => setOpen(undefined)}
+        />
+      )}
+    </>
+  )
+}

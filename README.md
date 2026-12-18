@@ -36,7 +36,7 @@ The row matters. On December 17, 2026 one carrier listed 62.30% for containers a
 
 1. **Paste an address.** Any public HTTPS page or JSON address. DataRelay opens it from its server and finds the numbers in its tables, text and JSON. It shows the tables and lists of the page with their rows, and the numbers that stand out. A page that draws its numbers with scripts is opened in a browser on the server, which also lists the data addresses that the page loads.
 2. **Pick the numbers.** Tick rows of a table, type what you want to track, or open the full list of every number found. Select up to eight, from one address or from several. On a server with an agent, **Ask AI** picks the number that a sentence describes and proposes its scale, unit and name.
-3. **Review.** Check each value against the excerpt of the page it came from. Set its unit and scale, how often to check it and the largest change to accept. Keep several numbers as separate oracles or group them under one ID as a composite oracle. Rows of one table come grouped under its name.
+3. **Review.** Check each value against the excerpt of the page it came from. Set its unit and scale, how often to check it and the largest change to accept. The review shows what that interval costs in network fees each month. Keep several numbers as separate oracles or group them under one ID as a composite oracle. Rows of one table come grouped under its name.
 4. **Create and publish.** The browser registers the rule in the Oracle Registry, and the first reading is published in the same step. The source of the rule is the recipe: the address, where the number is, its decimal mark and its scale, so anyone can repeat the reading. An oracle counts as created only when that reading is on Testnet. Until then it shows as pending, with a retry. From then on the DataRelay service reads the page and publishes by itself, also after you close the page.
 5. **A contract reads it.** `get_latest` returns one reading and `get_group_latest` every reading of a composite. A reading expires after three intervals without a new check. If the page changes, blocks the reader or stops answering, nothing is published and the dashboard says which of the three happened.
 
@@ -67,6 +67,7 @@ The secret key of the test account is stored in the local storage of this browse
 
 ### 3. More to try
 
+- **Every oracle, without creating one.** **Explore** lists all the oracles of the registry with their value, owner and how old the reading is. Select one to see the line a contract uses to read it.
 - **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server and says so. **Data this page loads** lists the addresses behind the page, and the one with `/asset/?` gives every field of the 30 assets as a list.
 - **A store price.** Paste `https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co`. The suggestions are the current price in Colombian pesos and, during a sale, the original price and the discount.
 - **A whole list in one oracle.** Paste `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY` and choose **Select all** on **rates · per USD · 3 rows**. The review groups the three values under the name of the list, and one transaction registers them.
@@ -211,7 +212,7 @@ npm run testnet:verify
 | A 5-minute oracle left alone | One publication every 5 minutes while the page answers as expected. On December 18, 2026 it paused for about six hours: in 69 of 132 rounds the guard reported the page as changed and nothing was published | The log of the service, from 04:00 to 15:00 UTC |
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 79 passed, including locale handling, suggestions, tables and repeat payments | `npm test` on December 18, 2026 |
+| TypeScript tests | 83 passed, including locale handling, suggestions, tables, the directory and repeat payments | `npm test` on December 18, 2026 |
 
 [Measured results](docs/measurements.md) has the rest: composites, a request that arrives during a round, the cost of the registry and the size of the contracts.
 

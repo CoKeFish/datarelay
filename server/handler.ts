@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
+import { createDirectory } from './directory'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
 import type { Browse } from './render'
@@ -45,6 +46,7 @@ export function createHandler(
   browse?: Browse,
 ) {
   const reader = createReader(browse)
+  const directory = createDirectory()
   /** Whether the caller wants the page opened in a browser, which this server may not have. */
   function inBrowser(asked: string) {
     if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')
@@ -118,6 +120,7 @@ export function createHandler(
       const mark = { before: param('before'), text: param('text') }
       return reading(() => reader.picture(param('url'), mark))
     }
+    if (method === 'GET' && path === 'directory') return reading(() => directory.list())
     if (method === 'GET' && path === 'service') {
       const address = loadKey ? (await requireService()).address : null
       return { body: { address, agent: Boolean(author), browser: reader.hasBrowser } }
