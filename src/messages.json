@@ -970,5 +970,17 @@
   "{n} readings": ["{n} lecturas", "{n} leituras"],
   "Opened in a browser": ["Se abre en un navegador", "Abre-se em um navegador"],
   "Source page": ["Página de origen", "Página de origem"],
-  "Retry": ["Reintentar", "Tentar novamente"]
+  "Retry": ["Reintentar", "Tentar novamente"],
+  "A public oracle. DataRelay owns it and keeps it updated, and any contract can read it.": [
+    "Un oráculo público. DataRelay es su dueño y lo mantiene al día, y cualquier contrato puede leerlo.",
+    "Um oráculo público. A DataRelay é a dona e o mantém em dia, e qualquer contrato pode lê-lo."
+  ],
+  "It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.": [
+    "Será un oráculo público en Stellar Testnet: DataRelay es su dueño y lo mantiene al día, cualquiera puede leerlo y no se puede cambiar después.",
+    "Será um oráculo público na Stellar Testnet: a DataRelay é a dona e o mantém em dia, qualquer pessoa pode lê-lo e não pode ser alterado depois."
+  ],
+  "This public oracle already existed, so it was reused.": [
+    "Este oráculo público ya existía, así que se reutilizó.",
+    "Este oráculo público já existia, então foi reutilizado."
+  ]
 }

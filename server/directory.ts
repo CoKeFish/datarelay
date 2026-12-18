@@ -10,6 +10,15 @@ const atOnce = 20
 const now = () => Math.floor(Date.now() / 1000)
 
 type Known = { feed: ChainFeed; value?: number; at?: number }
+/** The network node can refuse a burst. One more try, a moment later, is usually enough. */
+async function twice<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work()
+  } catch {
+    await new Promise((done) => setTimeout(done, 1500))
+    return work()
+  }
+}
 
 export function createDirectory(
   connect: () => Promise<Registry> = () => connectReader(registryId),
@@ -47,7 +56,7 @@ export function createDirectory(
     const { result: count } = await contract.feed_count()
     for (let first = 1; first <= Number(count); first += atOnce) {
       const size = Math.min(atOnce, Number(count) - first + 1)
-      await Promise.all(Array.from({ length: size }, (_, i) => look(first + i)))
+      await Promise.all(Array.from({ length: size }, (_, i) => twice(() => look(first + i))))
     }
     // A group never changes after it is created.
     const { result: groupCount } = await contract.group_count()

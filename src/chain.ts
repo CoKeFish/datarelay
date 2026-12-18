@@ -77,6 +77,7 @@ export type Registry = {
   get_feed: Call<ChainFeed>
   create_group: Call<bigint>
   group_count: Call<bigint>
+  feed_id: Call<bigint | undefined>
   get_history: Call<Observation | undefined>
   get_group: Call<{ owner: string; name: string; feeds: bigint[] }>
   get_latest: Call<Observation | undefined>

@@ -8,6 +8,7 @@ import {
   read,
   restore,
   seed,
+  serviceInfo,
   storageKey,
   withReading,
   type ChainState,
@@ -133,16 +134,70 @@ export function useWorkspace() {
     },
     [log, patch, stage],
   )
+  /** The service creates the oracles and owns them. This browser signs nothing. */
+  const sendPublic = useCallback(
+    async (members: Feed[]) => {
+      const [first] = members
+      for (const member of members)
+        if (member.chainError) patch(member.id, { chainError: undefined })
+      stage(members, 'register')
+      try {
+        const { createPublic } = await import('./testnet')
+        const published = await createPublic(members)
+        published.forEach(({ id, chain, reading }, i) => {
+          const { readings } = members[i]
+          const isNew = reading.time !== readings[0].time
+          patch(id, {
+            chain,
+            chainError: undefined,
+            readings: isNew ? withReading(reading, readings) : readings,
+          })
+        })
+        stage(members)
+        const { group, id } = published[0].chain
+        const detail = group
+          ? `composite #${group} · ${members.length} values`
+          : `Feed #${id} · sequence ${published[0].chain.seq}`
+        log(
+          event(
+            first,
+            group ? 'Composite published to Testnet' : 'Published to Testnet',
+            detail,
+            'ok',
+          ),
+        )
+      } catch (e) {
+        const chainError = messageOf(e, 'Publication failed.')
+        for (const member of members) patch(member.id, { chainError })
+        log(event(first, 'Publication failed', chainError, 'warn'))
+      }
+    },
+    [log, patch, stage],
+  )
+  /** Who registers: the service when it offers to, and otherwise an account of this browser. */
+  const create = useCallback(
+    async (feeds: Feed[]) => {
+      if ((await serviceInfo()).creates) return sendPublic(feeds)
+      // Independent transactions share one signer and must be submitted in sequence.
+      // Group creation uses the contract's batch call.
+      if (feeds[0].group) return sendGroupToTestnet(feeds)
+      for (const feed of feeds) await sendToTestnet(feed)
+    },
+    [sendPublic, sendGroupToTestnet, sendToTestnet],
+  )
   /** A composite oracle goes on-chain as a whole. Afterwards each member updates alone. */
   function publish(f: Feed) {
     const members = data.feeds.filter((member) => f.group && member.group?.id === f.group.id)
     const whole = members.length > 1 && members.every((member) => !member.chain)
-    return whole
-      ? exclusive(
-          members.map((m) => m.id),
-          () => sendGroupToTestnet(members),
-        )
-      : exclusive([f.id], () => sendToTestnet(f))
+    const batch = whole ? members : [f]
+    return exclusive(
+      batch.map((m) => m.id),
+      async () => {
+        // Nothing of it is on-chain yet: create it the way this server creates.
+        if (batch.every((m) => !m.chain)) return create(batch)
+        return whole ? sendGroupToTestnet(members) : sendToTestnet(f)
+      },
+    )
   }
 
   const refresh = useCallback(
@@ -206,14 +261,10 @@ export function useWorkspace() {
       log(...feeds.map((f) => event(f, 'Oracle created', 'Sample', 'ok')))
       return
     }
-    // Reserve all IDs immediately. Independent transactions share one signer and
-    // must be submitted in sequence. Group creation uses the contract's batch call.
+    // Reserve all IDs immediately, so nothing else starts on them meanwhile.
     void exclusive(
       feeds.map((f) => f.id),
-      async () => {
-        if (feeds[0].group) return sendGroupToTestnet(feeds)
-        for (const feed of feeds) await sendToTestnet(feed)
-      },
+      () => create(feeds),
     )
   }
   function togglePause(f: Feed) {

@@ -1,7 +1,7 @@
 import { t, label, numberText } from '../i18n'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
-import { makeFeed, meta, offline, type Feed } from '../engine'
+import { makeFeed, meta, offline, serviceInfo, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
 import { defaultChange, limitsFor, monthlyFees, webDecimals, type Origin } from '../rule'
 import { intervalName, periods, type Reading } from '../sources'
@@ -171,6 +171,11 @@ export function Review({
     Boolean((saved ? saved.composite : group) && initial.length > 1),
   )
   const [groupName, setGroupName] = useState(saved?.groupName ?? group ?? '')
+  // Whether the server creates the oracle for the visitor, and then owns it.
+  const [byService, setByService] = useState(false)
+  useEffect(() => {
+    void serviceInfo().then((info) => setByService(Boolean(info.creates)))
+  }, [])
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
   const error = !names.every(Boolean)
@@ -302,7 +307,13 @@ export function Review({
         {error ||
           (offline
             ? t('Samples replay the same example and stay in this browser.')
-            : t('The URL and values will be public on Stellar Testnet. Only test funds are used.'))}
+            : byService
+              ? t(
+                  'It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.',
+                )
+              : t(
+                  'The URL and values will be public on Stellar Testnet. Only test funds are used.',
+                ))}
       </p>
       <div className="actions">
         <button

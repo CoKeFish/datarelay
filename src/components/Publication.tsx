@@ -124,10 +124,13 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
               </strong>
               <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
             </div>
-            {isPublished(f) && f.chain && !sharedTx && (
+            {isPublished(f) && f.chain?.tx && !sharedTx && (
               <a className="source-link" href={txUrl(f.chain.tx)} target="_blank" rel="noreferrer">
                 {t('View transaction')} <ArrowUpRight size={15} />
               </a>
+            )}
+            {isPublished(f) && f.chain && !f.chain.tx && (
+              <small>{t('This public oracle already existed, so it was reused.')}</small>
             )}
             {feeds.length === 1 && !isPublished(f) && (
               <a className="source-link" href={meta(f).url} target="_blank" rel="noreferrer">

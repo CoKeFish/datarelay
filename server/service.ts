@@ -15,9 +15,19 @@ import {
   type Observation,
   type Registry,
 } from '../src/chain'
-import { decodeSource } from '../src/recipe'
-import { isDue, limitsFor, minimumMaxAge, rulePreimage, type Origin } from '../src/rule'
+import { decodeSource, Refusal } from '../src/recipe'
+import {
+  definition,
+  isDue,
+  limitsFor,
+  maxAgeSeconds,
+  minimumMaxAge,
+  rulePreimage,
+  symbolOf,
+  type Origin,
+} from '../src/rule'
 import { keys, type Reading } from '../src/sources'
+import type { Wanted } from './create'
 import { failureOf, type Failure, type SourceReader } from './read'
 
 const batchSize = 8
@@ -35,6 +45,12 @@ const pauseBetween = 60
 type Entry = { id: bigint; origin: Origin; feed: ChainFeed }
 type Prepared = { entry: Entry; reading: Reading; next: Observation }
 type Published = { reading: Reading; version: number; seq: string; tx: string }
+/** What the service created for a visitor: public oracles that it owns and keeps updated. */
+export type Created = {
+  owner: string
+  group?: string
+  feeds: (Published & { id: string; ruleHash: string; reused: boolean })[]
+}
 const now = () => Math.floor(Date.now() / 1000)
 
 /**
@@ -216,6 +232,84 @@ export function createService(
       throw Error('This oracle was updated less than a minute ago. Try again shortly.')
     return publish(await Promise.all(mine.map(prepare)))
   }
+  /** The same request always gets the same name, so a public oracle is created only once. */
+  async function publicName(origin: Origin, maxAge: number, change: number | null) {
+    const { category, source, unit } = definition(origin)
+    const text = [category, source, unit, maxAge, change].join('\n')
+    return 'p' + toHex(await digest(text)).slice(0, 30)
+  }
+  /**
+   * Create oracles that this service owns, for a visitor without an account. Nothing is
+   * registered for a page that cannot be read now. A group is created whole; a single
+   * oracle that already exists is reused.
+   */
+  async function create({ origins, minutes, change, group }: Wanted): Promise<Created> {
+    await fund(address)
+    const readings = await Promise.all(origins.map(readOrigin)).catch((error) => {
+      // Network errors can name hosts. Only our own refusals are passed on.
+      throw error instanceof Refusal
+        ? error
+        : new Refusal('Could not read the source.', 'unreachable')
+    })
+    const maxAge = maxAgeSeconds(minutes)
+    const rules = await Promise.all(
+      origins.map((origin, i) =>
+        buildRule(origin, address, parserSha, limitsFor(origin, readings[i].value, change), maxAge),
+      ),
+    )
+    const client = await registry()
+    const ids: bigint[] = []
+    const isNew: boolean[] = []
+    let groupId: bigint | undefined
+    if (group) {
+      const name = symbolOf(group, 'composite')
+      groupId = (await send(client.create_group({ owner: address, name, rules }))).result
+      ids.push(...(await client.get_group({ id: groupId })).result.feeds)
+      isNew.push(...ids.map(() => true))
+    } else {
+      const missing: { i: number; name: string }[] = []
+      for (const [i, origin] of origins.entries()) {
+        const name = await publicName(origin, maxAge, change)
+        const { result: known } = await client.feed_id({ owner: address, name })
+        isNew[i] = known == null
+        if (known == null) missing.push({ i, name })
+        else ids[i] = known
+      }
+      if (missing.length) {
+        const specs = missing.map(({ i, name }) => ({ name, rule: rules[i] }))
+        const { result } = await send(client.install_feeds({ owner: address, specs }))
+        missing.forEach(({ i }, k) => (ids[i] = result[k]))
+      }
+    }
+    // They are followed from now on, without waiting for the next look at the registry.
+    followed.looked(0n, ids)
+    const first = { seq: 0n, version: 1 }
+    const items = origins.flatMap((origin, i): Prepared[] => {
+      if (!isNew[i]) return []
+      const entry = { id: ids[i], origin, feed: first as ChainFeed }
+      return [
+        { entry, reading: readings[i], next: nextReading(ids[i], first, origin, readings[i]) },
+      ]
+    })
+    const published = items.length ? await publish(items) : []
+    const feeds = await Promise.all(
+      origins.map(async (_, i) => {
+        const base = { id: String(ids[i]), ruleHash: toHex(rules[i].rule_hash), reused: !isNew[i] }
+        const mine = published[items.findIndex((item) => item.entry.id === ids[i])]
+        if (isNew[i] && mine) return { ...base, ...mine }
+        // An oracle that already existed keeps its own readings. Show the value read now.
+        const { result: feed } = await client.get_feed({ id: ids[i] })
+        return {
+          ...base,
+          reading: readings[i],
+          version: feed.version,
+          seq: String(feed.seq),
+          tx: '',
+        }
+      }),
+    )
+    return { owner: address, group: groupId === undefined ? undefined : String(groupId), feeds }
+  }
   async function round() {
     await fund(address)
     // Looking and reading take most of a round. Only what the key signs waits for its turn.
@@ -260,6 +354,8 @@ export function createService(
         const { result: group } = await (await registry()).get_group({ id })
         return publishNow(group.feeds)
       }),
+    /** Create public oracles for a visitor. The service owns them and keeps them updated. */
+    create: (wanted: Wanted) => inTurn(() => create(wanted)),
     /** Update every feed that is due. One broken source never stops the others. */
     tick: round,
   }

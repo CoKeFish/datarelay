@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
+import { limiter, parseWanted } from './create'
 import { createDirectory } from './directory'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
@@ -35,6 +36,24 @@ async function reading(work: () => Promise<unknown>, cache = brief): Promise<Ans
   }
 }
 
+/** What a POST carries, as JSON. Small on purpose: a request names sources, never data. */
+const maxBody = 30_000
+async function sentBody(req: IncomingMessage) {
+  if (req.method !== 'POST' || !String(req.headers['content-type'] ?? '').includes('json')) return
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    size += chunk.length
+    if (size > maxBody) throw new HttpError(413, 'The request is too large.')
+    chunks.push(chunk)
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
+  } catch {
+    throw new HttpError(400, 'The request is not valid JSON.')
+  }
+}
+
 /**
  * The API of the site, for the Vite server and for the hosted function. A caller can
  * name a reviewed source, a public address or a feed number, never a value.
@@ -47,6 +66,7 @@ export function createHandler(
 ) {
   const reader = createReader(browse)
   const directory = createDirectory()
+  const creations = limiter()
   /** Whether the caller wants the page opened in a browser, which this server may not have. */
   function inBrowser(asked: string) {
     if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')
@@ -84,7 +104,7 @@ export function createHandler(
     started.catch(() => (started = undefined))
     return started
   }
-  async function route(method: string, url: URL): Promise<Answer> {
+  async function route(method: string, url: URL, caller = '', body?: unknown): Promise<Answer> {
     const path = url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
     const param = (name: string) => url.searchParams.get(name) ?? ''
     if (method === 'GET' && path.startsWith('read/')) {
@@ -123,7 +143,13 @@ export function createHandler(
     if (method === 'GET' && path === 'directory') return reading(() => directory.list())
     if (method === 'GET' && path === 'service') {
       const address = loadKey ? (await requireService()).address : null
-      return { body: { address, agent: Boolean(author), browser: reader.hasBrowser } }
+      // `creates`: this server registers public oracles for visitors, so they need no account.
+      const offers = {
+        agent: Boolean(author),
+        browser: reader.hasBrowser,
+        creates: Boolean(loadKey),
+      }
+      return { body: { address, ...offers } }
     }
     if (method === 'POST' && path === 'publish') {
       const number = param('group') || param('id')
@@ -132,6 +158,23 @@ export function createHandler(
       const target = BigInt(number)
       return {
         body: await (param('group') ? service.publishGroupNow(target) : service.publishNow(target)),
+      }
+    }
+    if (method === 'POST' && path === 'create') {
+      const service = await requireService()
+      let wanted
+      try {
+        wanted = parseWanted(body)
+      } catch (error) {
+        throw new HttpError(400, (error as Error).message)
+      }
+      if (!creations.allow(caller, wanted.origins.length))
+        throw new HttpError(429, 'Too many oracles were created from this connection. Try later.')
+      try {
+        return { body: await service.create(wanted) }
+      } catch (error) {
+        if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
+        throw new HttpError(502, error instanceof Error ? error.message : 'Could not create it.')
       }
     }
     if (method === 'POST' && path === 'tick') {
@@ -145,7 +188,12 @@ export function createHandler(
   return async (req: IncomingMessage, res: ServerResponse) => {
     let answer: Answer
     try {
-      answer = await route(req.method ?? 'GET', new URL(req.url ?? '/', 'http://localhost'))
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const forwarded = String(req.headers['x-forwarded-for'] ?? '')
+        .split(',')[0]
+        .trim()
+      const caller = forwarded || req.socket?.remoteAddress || 'unknown'
+      answer = await route(req.method ?? 'GET', url, caller, await sentBody(req))
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 502
       const message = error instanceof Error ? error.message : 'Unexpected error.'

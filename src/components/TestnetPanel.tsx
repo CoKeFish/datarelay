@@ -7,6 +7,10 @@ function explain(feed: Feed) {
   if (offline) return t('Publishing needs the local server and a connection.')
   if (feed.readings[0].sample) return t('Samples stay local. Fetch a live reading to publish it.')
   if (!canPublish(feed)) return t('Resolve the pause or the blocked reading before publishing.')
+  if (feed.chain?.public)
+    return t(
+      'A public oracle. DataRelay owns it and keeps it updated, and any contract can read it.',
+    )
   if (isManaged(feed))
     return t('The DataRelay service keeps this oracle updated, even after you close this page.')
   if (feed.chain) return t('Each accepted refresh is published while this page is open.')

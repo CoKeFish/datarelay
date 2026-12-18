@@ -73,6 +73,8 @@ export type ChainState = {
   owner: string
   /** The DataRelay service, or the owner when this page publishes by itself. */
   publisher: string
+  /** A public oracle: the service owns it, keeps it updated and nobody else can change it. */
+  public?: boolean
   /** The composite oracle on Testnet that this feed belongs to. */
   group?: string
   id: string
@@ -108,7 +110,13 @@ export function validate(origin: Origin, value: number, check: Check = {}) {
   if (code < 0n) throw Error(reason[Number(-code)])
 }
 /** Ask the DataRelay server. Its refusals are written for people. */
-export type ServiceInfo = { address?: string | null; agent?: boolean; browser?: boolean }
+export type ServiceInfo = {
+  address?: string | null
+  agent?: boolean
+  browser?: boolean
+  /** The server registers public oracles for visitors, so they need no account. */
+  creates?: boolean
+}
 let info: Promise<ServiceInfo> | undefined
 /** What this server offers besides reading: a publisher, an agent and a browser. Asked once. */
 export function serviceInfo() {
@@ -201,11 +209,12 @@ export const canPublish = (feed: Feed) =>
 export const onChain = (feed: Feed) => Boolean(feed.chain && feed.chain.seq !== '0')
 /** The DataRelay service updates this feed, whether or not a page is open. */
 export const isManaged = (feed: Feed) =>
-  onChain(feed) && feed.chain!.publisher !== feed.chain!.owner
+  onChain(feed) && (Boolean(feed.chain!.public) || feed.chain!.publisher !== feed.chain!.owner)
 /** The service follows its own schedule. Any other feed depends on this page. */
 export const isPublished = (feed: Feed) =>
   onChain(feed) &&
-  Boolean(feed.chain?.tx) &&
+  // An oracle that already existed has no transaction of its own to show.
+  (Boolean(feed.chain?.tx) || Boolean(feed.chain?.public)) &&
   (isManaged(feed) || feed.chain?.observedAt === feed.readings[0].time)
 
 export function makeFeed(

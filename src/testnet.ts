@@ -19,7 +19,8 @@ import {
   type Signer,
 } from './chain'
 import { canPublish, formatUnits, onChain, tokenUnits, type ChainState, type Feed } from './engine'
-import { dayNumber, limitsFor, maxAgeSeconds, symbolOf } from './rule'
+import { encodeSource } from './recipe'
+import { dayNumber, defaultChange, limitsFor, maxAgeSeconds, symbolOf } from './rule'
 import type { Reading } from './sources'
 declare const __PARSER_SHA__: string
 
@@ -158,6 +159,48 @@ export async function publishGroup(
     reading,
     chain: { ...chains[i], seq: '1', tx, observedAt: reading.time },
   }))
+}
+
+/**
+ * Ask the service to create public oracles. It owns them and keeps them updated, so this
+ * browser needs no account and no key. An oracle that already exists is reused.
+ */
+export async function createPublic(members: Feed[]): Promise<Published[]> {
+  if (!members.every(canPublish)) throw Error('Fetch a live reading before publishing.')
+  const [first] = members
+  const response = await fetch('/api/create', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(90000),
+    body: JSON.stringify({
+      items: members.map((feed) =>
+        feed.web ? { source: encodeSource(feed.web), unit: feed.web.unit } : { key: feed.key },
+      ),
+      minutes: first.interval,
+      change: first.maxChange === undefined ? defaultChange : first.maxChange,
+      group: members.length > 1 ? first.group?.name : undefined,
+    }),
+  })
+  const body = await response.json()
+  if (!response.ok) throw Error(body.error ?? 'The publishing service is unavailable.')
+  type Made = ServicePublication & { id: string; ruleHash: string }
+  return members.map(({ id }, i) => {
+    const { reading, ruleHash, version, seq, tx, id: feedId }: Made = body.feeds[i]
+    const chain: ChainState = {
+      registry: registryId,
+      owner: body.owner,
+      publisher: body.owner,
+      public: true,
+      group: body.group,
+      id: feedId,
+      ruleHash,
+      version,
+      seq,
+      observedAt: reading.time,
+      tx,
+    }
+    return { id, reading, chain }
+  })
 }
 
 /** The contract identifies orders by number. Derive a stable one from the visible text. */
