@@ -9,7 +9,7 @@ import { fetchPublic } from './public-fetch'
 import type { Browse, Opened } from './render'
 
 /** The browser lists at most this many numbers of one address. */
-const listed = 400
+const listed = 1000
 /** A page that a browser opened is kept this long for a reading, in milliseconds. */
 const fresh = 15_000
 /** Longer while its owner chooses: an agent must see the same list that the owner sees. */

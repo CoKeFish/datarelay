@@ -133,6 +133,7 @@ export type ReviewOptions = {
 
 export function Review({
   saved,
+  group,
   initial,
   minutes,
   back,
@@ -141,14 +142,18 @@ export function Review({
   initial: Draft[]
   minutes: number
   saved?: ReviewOptions
+  /** The table or list that every value came from, if they share one. */
+  group?: string
   back: (rows: Draft[], options: ReviewOptions) => void
   add: (feeds: Feed[]) => void
 }) {
   const [drafts, setDrafts] = useState(initial)
   const [frequency, setFrequency] = useState(saved?.frequency ?? minutes)
   const [change, setChange] = useState(saved?.change ?? 0)
-  const [composite, setComposite] = useState(Boolean(saved?.composite && initial.length > 1))
-  const [groupName, setGroupName] = useState(saved?.groupName ?? '')
+  const [composite, setComposite] = useState(
+    Boolean((saved ? saved.composite : group) && initial.length > 1),
+  )
+  const [groupName, setGroupName] = useState(saved?.groupName ?? group ?? '')
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
   const error = !names.every(Boolean)

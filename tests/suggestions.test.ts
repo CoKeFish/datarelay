@@ -35,6 +35,9 @@ test('store suggestions point to the base package and match requests for another
       ['Precio actual', 91350, 'COP'],
       ['Precio original', 121800, 'COP'],
       ['Descuento', 25, '%'],
+      // The other edition follows the base package.
+      ['Precio actual', 189000, 'COP'],
+      ['Descuento', 25, '%'],
     ],
   )
   for (const [language, phrase] of [
@@ -105,4 +108,82 @@ test('a description can find a field beyond the first three and keeps its origin
   const answer = guidanceFor(result, 'pt', 'preço de XYZ')
   assert.deepEqual(answer.suggestions, [4])
   assert.equal(result.candidates[answer.suggestions[0]].value, 17)
+})
+
+const rates = (rows: [string, string][]) =>
+  '<table><thead><tr><th>Currency</th><th>Name</th><th>Spot</th></tr></thead><tbody>' +
+  rows.map(([code, spot]) => `<tr><td>${code}</td><td>-</td><td>${spot}</td></tr>`).join('') +
+  '</tbody></table>'
+test('a table is offered whole, and dates in the text around it are not suggested', () => {
+  const rows = ['USD', 'JPY', 'CZK', 'DKK', 'GBP', 'HUF', 'PLN', 'RON', 'SEK', 'CHF'].map(
+    (code, i): [string, string] => [code, (1.1 + i).toFixed(4)],
+  )
+  const result = inspect(
+    '<html lang="en"><title>Reference rates</title><body>' +
+      '<p>Using the rates for other purposes is discouraged. Updated on 17 December 2026.</p>' +
+      rates(rows) +
+      '<p>The next release is on January 7.</p></body></html>',
+  )
+  const { lists, suggestions } = guidanceFor(result, 'en')
+  assert.equal(lists.length, 1)
+  assert.deepEqual([lists[0].name, lists[0].column], ['Reference rates', 'Spot'])
+  assert.deepEqual(
+    lists[0].labels,
+    rows.map(([code]) => code),
+  )
+  assert.deepEqual(
+    lists[0].rows.map((i) => result.candidates[i].value),
+    rows.map(([, spot]) => Number(spot)),
+  )
+  // The list stands for its rows, and nothing else on the page is data.
+  assert.deepEqual(suggestions, [])
+  // A short table fits in one oracle, so its rows are suggested too.
+  const short = inspect('<html lang="en"><body>' + rates(rows.slice(0, 3)) + '</body></html>')
+  const few = guidanceFor(short, 'en')
+  assert.deepEqual(few.suggestions, few.lists[0].rows)
+})
+test('a list of records gives one list for each field, found by the name of its rows', () => {
+  const record = (code: string, price: number) => ({
+    code,
+    price,
+    supply: price * 1000,
+    created: 1700000000,
+    week: [
+      [1700000000, price],
+      [1700086400, price + 1],
+    ],
+  })
+  const result = inspect(
+    JSON.stringify({ records: ['XLM', 'USDC', 'AQUA'].map((code, i) => record(code, i + 0.5)) }),
+    'application/json',
+  )
+  const { lists } = guidanceFor(result, 'en')
+  // A week of prices inside each record is a series, not a column.
+  assert.deepEqual(
+    lists.map((list) => [list.name, list.column, list.labels.join()]),
+    [
+      ['records', 'Price', 'XLM,USDC,AQUA'],
+      ['records', 'Supply', 'XLM,USDC,AQUA'],
+      ['records', 'Created', 'XLM,USDC,AQUA'],
+    ],
+  )
+  assert.deepEqual(
+    lists[0].rows.map((i) => result.candidates[i].value),
+    [0.5, 1.5, 2.5],
+  )
+})
+test('every number that stands out is suggested, however many, and no other', () => {
+  const result = inspect(
+    '<html lang="en"><body><p>See tariff ODFL 128 for details.</p>' +
+      '<p>LTL shipments: 40.82 % this week.</p><p>Container fuel: 62.3 % this week.</p>' +
+      '<p>Truckload: 51.1 % this week.</p><p>Diesel is $5.015 per gallon.</p>' +
+      '<p>Call 800 432 6335.</p></body></html>',
+  )
+  const { suggestions } = guidanceFor(result, 'en')
+  assert.deepEqual(
+    suggestions.map((i) => result.candidates[i].value).sort(),
+    [40.82, 5.015, 51.1, 62.3],
+  )
+  const bare = inspect('<html lang="en"><body><p>Room 12 and room 14 are open.</p></body></html>')
+  assert.deepEqual(guidanceFor(bare, 'en').suggestions, [])
 })

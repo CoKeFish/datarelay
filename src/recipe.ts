@@ -51,9 +51,21 @@ export type Candidate = {
 /** An address that a page asked for its data, and how many numbers it holds. */
 export type PageData = { url: string; numbers: number }
 export type FieldDescription = { name: string; detail: string }
+/**
+ * Numbers that belong together: the rows of one column of a table, or one field of
+ * every row of a list. `rows` are indices of candidates and `labels` name each row.
+ */
+export type DataList = { name: string; column: string; rows: number[]; labels: string[] }
+export type Guidance = {
+  request: string
+  fields: FieldDescription[]
+  /** The numbers that stand out, best first. None when nothing does. */
+  suggestions: number[]
+  lists: DataList[]
+}
 export type Inspection = {
   /** Guidance only. A candidate's original index and locator never change. */
-  guidance?: { request: string; fields: FieldDescription[]; suggestions: number[] }
+  guidance?: Guidance
   baseCurrency?: string
   title: string
   decimal: Reader['decimal']

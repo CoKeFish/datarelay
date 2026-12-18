@@ -13,7 +13,7 @@ import {
   type Suggestion,
   type WebField,
 } from '../recipe'
-import { guidanceFor } from '../suggestions'
+import { guidanceFor, most } from '../suggestions'
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
@@ -35,7 +35,7 @@ type Kept = {
 /** An agent can take a minute and a half to answer. */
 const agentWait = 100_000
 /** A composite oracle holds this many numbers at most. */
-const maxFields = 8
+const maxFields = most
 
 /** A page waits its turn for the browser, and then the page itself can be slow. */
 const browserWait = 100_000
@@ -63,7 +63,11 @@ async function inspect(
         ? t('No numbers found, even in a browser. The page may ask for a login.')
         : t('No numbers found. The page may draw its content with scripts or ask for a login.'),
     )
-  return { ...found, url, guidance: found.guidance ?? guidanceFor(found, getLanguage(), request) }
+  // A server of an earlier version sends no lists. The page then works them out itself.
+  const guidance = found.guidance?.lists
+    ? found.guidance
+    : guidanceFor(found, getLanguage(), request)
+  return { ...found, url, guidance }
 }
 async function askAgent(found: Found, request: string) {
   const { url, via } = found
@@ -265,6 +269,12 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
       void start()
     })
   }, [])
+  /** Rows picked from one table or list belong together, under its name. */
+  function sharedList() {
+    if (basket.length || !found || selected.length < 2) return
+    const group = found.guidance?.lists.find((one) => selected.every((i) => one.rows.includes(i)))
+    return group && [group.name, group.column].filter(Boolean).join(' ').slice(0, 32).trim()
+  }
   const reviewing = drafts.length > 0
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -286,6 +296,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           initial={drafts}
           minutes={custom ? 60 : sources[fields[0]].interval}
           saved={options}
+          group={sharedList()}
           back={back}
           add={add}
         />

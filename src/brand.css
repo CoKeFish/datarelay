@@ -1453,6 +1453,44 @@ a:focus-visible {
 .suggested-fields .check-label {
   padding: 11px 12px;
 }
+/* The full list is the way out when a number was not suggested: give it room. */
+.field-pick.every {
+  max-height: min(46vh, 380px);
+}
+.list-block + .list-block {
+  margin-top: 14px;
+}
+.list-head {
+  gap: 10px;
+  align-items: flex-start;
+}
+.list-name {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.list-name svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.list-head > small {
+  font-size: 12px;
+  color: var(--dim);
+  text-align: right;
+  max-width: 45%;
+}
+.list-head button.flat,
+.list-block > button.flat,
+.list-block ~ button.flat {
+  font-size: 13px;
+  min-height: 40px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.list-block .field-pick {
+  margin-top: 6px;
+}
 .field-tools + button.add-address {
   margin-top: 0;
 }

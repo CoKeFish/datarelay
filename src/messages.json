@@ -870,5 +870,27 @@
   "Remove {name}": ["Quitar {name}", "Remover {name}"],
   "Show fewer": ["Ver menos", "Ver menos"],
   "See all ({n})": ["Ver todos ({n})", "Ver todos ({n})"],
-  "Clear search": ["Borrar búsqueda", "Limpar busca"]
+  "Clear search": ["Borrar búsqueda", "Limpar busca"],
+  "Tables and lists": ["Tablas y listas", "Tabelas e listas"],
+  "List": ["Lista", "Lista"],
+  "{n} rows": ["{n} filas", "{n} linhas"],
+  "Select all": ["Elegir todas", "Selecionar todas"],
+  "One oracle holds up to {max} values": [
+    "Un oráculo guarda hasta {max} datos",
+    "Um oráculo guarda até {max} dados"
+  ],
+  "Show all {n} rows": ["Ver las {n} filas", "Ver as {n} linhas"],
+  "Show all {n} tables and lists": ["Ver las {n} tablas y listas", "Ver as {n} tabelas e listas"],
+  "Other data on this page": ["Otros datos de la página", "Outros dados da página"],
+  "All numbers on this page": ["Todos los números de la página", "Todos os números da página"],
+  "No number stands out on this page. Pick from the full list.": [
+    "Ningún número destaca en esta página. Elige de la lista completa.",
+    "Nenhum número se destaca nesta página. Escolha na lista completa."
+  ],
+  "Every number found, in the order of the page, with where it is. Search to narrow it.": [
+    "Todos los números encontrados, en el orden de la página y con su ubicación. Busca para acotar la lista.",
+    "Todos os números encontrados, na ordem da página e com a localização. Pesquise para filtrar a lista."
+  ],
+  "Back to suggestions": ["Volver a las sugerencias", "Voltar às sugestões"],
+  "Not here? See all {n} numbers": ["¿No está? Ver los {n} números", "Não está? Ver os {n} números"]
 }

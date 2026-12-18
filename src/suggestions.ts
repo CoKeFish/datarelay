@@ -1,4 +1,12 @@
-import { parseRowStep, type Candidate, type FieldDescription, type Inspection } from './recipe'
+import {
+  parseRowStep,
+  type Candidate,
+  type DataList,
+  type FieldDescription,
+  type Guidance,
+  type Inspection,
+  type Locator,
+} from './recipe'
 
 const words = (s: string) =>
   s
@@ -92,8 +100,18 @@ const fieldName = (s: string, lang: number) =>
       .join(' '),
   )
 
+/** A number next to the name of a month is part of a date. */
+const months =
+  /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro)$/
+/** A number stands out from this score on: it has a unit, or a name that says what it is. */
+const relevant = 8
+/** A unit and a name that says what the number is. */
+const named = 22
+/** One oracle holds this many numbers at most. Never suggest more than fit. */
+export const most = 8
+
 /** Only describe what the source identifies. Values, units and recipes stay untouched. */
-export function guidanceFor(found: Inspection, language: string, request = '') {
+export function guidanceFor(found: Inspection, language: string, request = ''): Guidance {
   const lang = language === 'es' ? 1 : language === 'pt' ? 2 : 0
   const currencies = new Intl.DisplayNames(['en', 'es', 'pt'][lang], {
     type: 'currency',
@@ -145,45 +163,158 @@ export function guidanceFor(found: Inspection, language: string, request = '') {
     const detail = context.slice(-2).join(' · ') || ''
     return { name: fieldName(key, lang) || label, detail }
   })
-  return { request, fields, suggestions: rankFields(found.candidates, fields, request).slice(0, 3) }
+  const lists = listsOf(found, fields, lang)
+  return { request, fields, lists, suggestions: suggest(found.candidates, fields, lists, request) }
 }
 
-/** Rank indices, never reorder the actual list. Expose even low-scoring metadata on explicit search. */
-export function rankFields(candidates: Candidate[], fields: FieldDescription[], request: string) {
+/**
+ * The step of a JSON path that tells the rows of a list apart, if it has one. A row
+ * found by name comes first. Otherwise it is the outermost position.
+ */
+function rowStepOf(path: string[]) {
+  for (let i = path.length - 1; i >= 0; i--) if (parseRowStep(path[i])) return i
+  return path.findIndex((step) => /^\d+$/.test(step))
+}
+/** Keys of a plain object that are codes or dates name its rows, as in `rates.EUR`. */
+const rowLike = /^([A-Z][A-Z0-9]{1,7}|\d{4}(-\d{2}){0,2})$/
+
+/**
+ * The tables and lists of a page: numbers that share a column, or a field of every row.
+ * A whole table can then be picked at once. Nothing is invented: each row is a candidate.
+ */
+export function listsOf(found: Inspection, fields: FieldDescription[], lang = 0): DataList[] {
+  type Group = DataList & { order: number; map: boolean }
+  const groups = new Map<string, Group>()
+  const add = (
+    key: string,
+    name: string,
+    column: string,
+    index: number,
+    label: string,
+    map = false,
+  ) => {
+    const group = groups.get(key) ?? { name, column, rows: [], labels: [], order: index, map }
+    group.rows.push(index)
+    group.labels.push(label)
+    groups.set(key, group)
+  }
+  const tables = new Set(
+    found.candidates.flatMap(({ locator }) =>
+      locator.kind === 'table' ? [locator.table + '\n' + locator.tableNth] : [],
+    ),
+  )
+  found.candidates.forEach(({ locator, label }, index) => {
+    if (locator.kind === 'table') {
+      const { table, tableNth, column, row, rowNth } = locator
+      // A page with one table and no caption is known by its own title.
+      const name =
+        table ||
+        (tables.size === 1 && found.title) ||
+        ['Table', 'Tabla', 'Tabela'][lang] + ' ' + (tableNth + 1)
+      const header = fields[index].detail.split(' · ')[0]
+      const rowName = row ? (rowNth ? `${row} (${rowNth + 1})` : row) : label.split(' · ')[0]
+      add(['t', table, tableNth, column].join('\n'), name, header, index, rowName)
+    } else if (locator.kind === 'json') {
+      const { path } = locator
+      const at = rowStepOf(path)
+      if (at >= 0) {
+        // A series inside a row, such as a week of prices, is not a column of the list.
+        if (path.slice(at + 1).some((part) => /^\d+$/.test(part))) return
+        const step = path[at]
+        const key = ['j', ...path.slice(0, at), '*', ...path.slice(at + 1)].join('\n')
+        const column = path
+          .slice(at + 1)
+          .map((part) => fieldName(part, lang))
+          .join(' · ')
+        const rowName = parseRowStep(step)?.value ?? '#' + (Number(step) + 1)
+        add(key, readable(path.slice(0, at).at(-1) ?? ''), column, index, rowName)
+      } else if (path.length > 1 && rowLike.test(path.at(-1)!)) {
+        const parent = path.slice(0, -1)
+        const column =
+          parent.at(-1) === 'rates' && found.baseCurrency
+            ? ['per ', 'por ', 'por '][lang] + found.baseCurrency
+            : ''
+        add(
+          ['m', ...parent].join('\n'),
+          readable(parent.at(-1)!),
+          column,
+          index,
+          path.at(-1)!,
+          true,
+        )
+      }
+    }
+  })
+  const scores = scoresOf(found.candidates, fields)
+  return [...groups.values()]
+    .filter((group) => group.rows.length > 1)
+    .map((group) => ({
+      group,
+      score: Math.max(...group.rows.slice(0, 5).map((i) => scores[i].score)),
+    }))
+    .sort((a, b) => b.score - a.score || a.group.order - b.group.order)
+    .map(({ group: { name, column, rows, labels } }) => ({ name, column, rows, labels }))
+}
+
+type Scored = { index: number; score: number; primary: string[]; all: string[] }
+/** How much each number looks like data someone would track, before any request. */
+function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[] {
+  const first = candidates.find((c) => c.locator.kind === 'offer')?.locator
+  return candidates.map(({ label, unit, evidence, locator, value }, index) => {
+    const field = fields[index]
+    // In running text only the words right next to the number describe it.
+    const near =
+      locator.kind === 'text'
+        ? [...words(locator.before).slice(-4), ...words(locator.after).slice(0, 2)]
+        : []
+    const key =
+      locator.kind === 'json'
+        ? (locator.path.at(-1) ?? '')
+        : locator.kind === 'offer'
+          ? locator.metric
+          : locator.kind === 'text'
+            ? near.join(' ')
+            : label
+    const primary = words(key + (locator.kind === 'text' ? '' : ' ' + field.name)).map(token)
+    const all = words([label, field.name, field.detail, evidence, unit].join(' ')).map(token)
+    if (unit === '%') all.push('%')
+    const keys = primary.join(' ')
+    let score = (useful.test(keys) ? 14 : 0) + (unit ? 8 : 0) + (locator.kind === 'table' ? 8 : 0)
+    if (locator.kind === 'offer') {
+      score += 40 + (sameOffer(first, locator) ? 32 : 0)
+      if (locator.metric === 'price') {
+        primary.push('current')
+        score += 6
+      }
+    }
+    if (metadata.test(keys) || (value > 1e9 && Number.isInteger(value))) score -= 18
+    if (locator.kind === 'text' && isDate(locator, value, unit)) score -= 30
+    if (locator.kind === 'json' && locator.path[0] === 'rates' && field.name.includes('(')) {
+      score += 16
+      if (['USD', 'EUR', 'GBP'].includes(key)) score += 3
+      all.push('rate', 'price')
+    }
+    if (key === 'amount' && locator.kind === 'json' && locator.path.length === 1) score -= 3
+    return { index, score, primary, all }
+  })
+}
+const sameOffer = (first: Locator | undefined, locator: Locator) =>
+  first?.kind === 'offer' && locator.kind === 'offer' && first.packageId === locator.packageId
+/** "December 17", "17 December" and a bare year are dates, not data. */
+function isDate(locator: Locator & { kind: 'text' }, value: number, unit: string) {
+  const after = words(locator.after)[0] ?? ''
+  const before = words(locator.before).at(-1) ?? ''
+  if (months.test(after) || months.test(before)) return true
+  return !unit && Number.isInteger(value) && value >= 1900 && value <= 2100
+}
+
+function rank(candidates: Candidate[], fields: FieldDescription[], request: string) {
   const query = words(request)
     .filter((w) => !skip.has(w))
     .map(token)
   if (request.includes('%')) query.push('%')
-  const first = candidates.find((c) => c.locator.kind === 'offer')?.locator
-  const ranked = candidates
-    .map(({ label, unit, evidence, locator, value }, index) => {
-      const field = fields[index]
-      const key =
-        locator.kind === 'json'
-          ? (locator.path.at(-1) ?? '')
-          : locator.kind === 'offer'
-            ? locator.metric
-            : label
-      const primary = words(key + ' ' + field.name).map(token)
-      const all = words([label, field.detail, evidence, unit].join(' ')).map(token)
-      if (unit === '%') all.push('%')
-      const keys = primary.join(' ')
-      let score = (useful.test(keys) ? 14 : 0) + (unit ? 8 : 0) + (locator.kind === 'table' ? 4 : 0)
-      if (locator.kind === 'offer') {
-        score += 40 + (first?.kind === 'offer' && first.packageId === locator.packageId ? 32 : 0)
-        if (locator.metric === 'price') {
-          primary.push('current')
-          score += 6
-        }
-      }
-      if (metadata.test(keys) || (value > 1e9 && Number.isInteger(value))) score -= 18
-      if (locator.kind === 'json' && locator.path[0] === 'rates' && field.name.includes('(')) {
-        score += 16
-        if (['USD', 'EUR', 'GBP'].includes(key)) score += 3
-        all.push('rate', 'price')
-      }
-      if (!query.length && key === 'amount' && locator.kind === 'json' && locator.path.length === 1)
-        score -= 3
+  const ranked = scoresOf(candidates, fields)
+    .map(({ index, score, primary, all }) => {
       let hits = 0
       for (const term of query) {
         const weight = primary.includes(term)
@@ -204,5 +335,44 @@ export function rankFields(candidates: Candidate[], fields: FieldDescription[], 
     })
     .filter((row) => !query.length || row.hits > 0)
     .sort((a, b) => b.hits - a.hits || b.score - a.score || a.index - b.index)
-  return ranked.filter((row) => row.hits === ranked[0].hits).map((row) => row.index)
+  return {
+    searching: query.length > 0,
+    ranked: ranked.filter((row) => row.hits === ranked[0].hits),
+  }
+}
+
+/** Rank indices, never reorder the actual list. Expose even low-scoring metadata on explicit search. */
+export function rankFields(candidates: Candidate[], fields: FieldDescription[], request: string) {
+  return rank(candidates, fields, request).ranked.map((row) => row.index)
+}
+
+/**
+ * The numbers worth showing first. With a request, its closest matches. Without one,
+ * every number that stands out, except the rows of a long list: the list stands for them.
+ */
+export function suggest(
+  candidates: Candidate[],
+  fields: FieldDescription[],
+  lists: DataList[],
+  request: string,
+) {
+  const { searching, ranked } = rank(candidates, fields, request)
+  // The only number of a page is the one to offer.
+  if (!searching && candidates.length === 1) return [0]
+  if (searching) {
+    const best = ranked[0]?.score ?? 0
+    return ranked
+      .filter((row) => row.score >= best * 0.75)
+      .slice(0, most)
+      .map((row) => row.index)
+  }
+  const long = new Set(lists.filter((list) => list.rows.length > most).flatMap((list) => list.rows))
+  // On a page with tables, lists or offers, a number in running text needs a name too.
+  const structured = lists.length > 0 || candidates.some((c) => c.locator.kind === 'offer')
+  const bar = (index: number) =>
+    structured && candidates[index].locator.kind === 'text' ? named : relevant
+  return ranked
+    .filter((row) => row.score >= bar(row.index) && !long.has(row.index))
+    .slice(0, most)
+    .map((row) => row.index)
 }
