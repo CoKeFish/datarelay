@@ -22,7 +22,9 @@ import { failureOf, type Failure, type SourceReader } from './read'
 
 const batchSize = 8
 /** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
-const scannedFeeds = 40
+const scannedFeeds = 200
+/** Feeds asked about at the same time, so a round never floods the network node. */
+const atOnce = 20
 /** A single feed cannot be published again before this many seconds. */
 const pauseBetween = 60
 
@@ -129,15 +131,16 @@ export function createService(
     const size = Math.min(scannedFeeds, Number(count))
     const newest = Array.from({ length: size }, (_, i) => count - BigInt(i))
     const ids = [...new Set([...own, ...newest])]
-    const found = await Promise.all(
-      ids.map(async (id) => {
-        // A rule that cannot be loaded must not stop the round.
-        const entry = await load(id).catch(() => null)
-        // Each owner chose how often to check, through how long a reading stays valid.
-        const due = entry && isDue(await secondsSinceCheck(id), Number(entry.feed.rule.max_age))
-        return due ? entry : null
-      }),
-    )
+    const check = async (id: bigint) => {
+      // A rule that cannot be loaded must not stop the round.
+      const entry = await load(id).catch(() => null)
+      // Each owner chose how often to check, through how long a reading stays valid.
+      const due = entry && isDue(await secondsSinceCheck(id), Number(entry.feed.rule.max_age))
+      return due ? entry : null
+    }
+    const found: (Entry | null)[] = []
+    for (let i = 0; i < ids.length; i += atOnce)
+      found.push(...(await Promise.all(ids.slice(i, i + atOnce).map(check))))
     return found.filter((entry) => entry !== null)
   }
 
@@ -157,7 +160,8 @@ export function createService(
   }
   async function round() {
     await fund(address)
-    const due = await dueFeeds(await installOwnFeeds())
+    // Looking and reading take most of a round. Only what the key signs waits for its turn.
+    const due = await dueFeeds(await inTurn(installOwnFeeds))
     const results = await Promise.allSettled(due.map(prepare))
     const ready: Prepared[] = []
     const failed: Record<Failure, string[]> = { changed: [], blocked: [], unreachable: [] }
@@ -165,6 +169,9 @@ export function createService(
       if (result.status === 'fulfilled') ready.push(result.value)
       else failed[failureOf(result.reason)].push(String(due[i].id))
     })
+    return { ...(await inTurn(() => publishAll(ready))), ...failed }
+  }
+  async function publishAll(ready: Prepared[]) {
     const published: string[] = []
     const refused: string[] = []
     const numbers = (items: Prepared[]) => items.map((item) => String(item.entry.id))
@@ -182,7 +189,7 @@ export function createService(
           )
       }
     }
-    return { published, refused, ...failed }
+    return { published, refused }
   }
 
   return {
@@ -196,7 +203,7 @@ export function createService(
         return publishNow(group.feeds)
       }),
     /** Update every feed that is due. One broken source never stops the others. */
-    tick: () => inTurn(round),
+    tick: round,
   }
 }
 export type Service = ReturnType<typeof createService>
