@@ -1,10 +1,14 @@
-import { ArrowUpRight, Check, RefreshCw } from 'lucide-react'
-import { isPublished, meta, type Feed } from '../engine'
+import { ArrowUpRight, Check, Clock3 } from 'lucide-react'
+import { isPublished, isManaged, meta, type Feed } from '../engine'
 import { displayName, txUrl } from '../format'
 import { label, t } from '../i18n'
 import { ModalBox, Val } from './ui'
+import { Delivery } from './Delivery'
+import { host, type PublicationStages } from '../useWorkspace'
+import { intervalName } from '../sources'
 
 type Props = {
+  stages: PublicationStages
   feeds: Feed[]
   busy: string[]
   retry: (feed: Feed) => void
@@ -12,9 +16,15 @@ type Props = {
   close: () => void
 }
 
-export function Publication({ feeds, busy, retry, open, close }: Props) {
+export function Publication({ feeds, busy, stages, retry, open, close }: Props) {
   const running = feeds.some((f) => busy.includes(f.id))
   const pending = feeds.filter((f) => !isPublished(f))
+  const active =
+    pending.find((f) => stages[f.id] && busy.includes(f.id) && !f.chainError) ?? pending[0]
+  const phase = !active
+    ? 'complete'
+    : (stages[active.id] ?? (active.chain ? 'publish' : 'register'))
+  const failed = Boolean(active && !running)
   const group = feeds[0]?.group
   const batch = group && feeds.every((f) => !f.chain)
   const title = !pending.length
@@ -22,24 +32,63 @@ export function Publication({ feeds, busy, retry, open, close }: Props) {
     : running
       ? t('Publishing to Stellar Testnet…')
       : t('Publication incomplete')
+  const progress = {
+    prepare: t('Preparing the oracle and its test account…'),
+    register: t('Registering the oracle in the Stellar contract…'),
+    publish: t('Sending the first reading to the contract…'),
+    complete: t('Reading confirmed.'),
+  }[phase]
   const sharedTx =
     group && !pending.length && feeds.every((f) => f.chain?.tx === feeds[0].chain?.tx)
       ? feeds[0].chain?.tx
       : undefined
   return (
     <ModalBox title={title} close={close}>
-      <div role="status" aria-label={title}>
+      <Delivery phase={phase} failed={failed} receipt={feeds.map((f) => f.chain?.tx).join(',')} />
+      <div className="delivery-summary">
+        <div role="status" aria-live="polite" aria-atomic="true" className="delivery-status">
+          {failed ? (
+            <strong>
+              {phase === 'prepare'
+                ? t('Preparation interrupted.')
+                : active.chain
+                  ? t('Registered · awaiting first reading')
+                  : t('Registration not confirmed.')}
+            </strong>
+          ) : (
+            <>
+              <strong>
+                {active &&
+                  running &&
+                  feeds.length > 1 &&
+                  !group &&
+                  t('Oracle {n} of {total}', {
+                    n: feeds.indexOf(active) + 1,
+                    total: feeds.length,
+                  }) + ' · '}
+                {progress}
+              </strong>
+              {phase === 'complete' ? (
+                <div>
+                  <Clock3 />
+                  {t(
+                    feeds.every(isManaged)
+                      ? 'Checks every {interval}.'
+                      : 'Checks every {interval} while this tab is open.',
+                    { interval: intervalName(feeds[0].interval) },
+                  )}
+                </div>
+              ) : (
+                <div>{t('Keep this tab open until Stellar confirms the transaction.')}</div>
+              )}
+            </>
+          )}
+        </div>
         {group && (
           <strong>
             {group.name}
             {feeds[0].chain?.group && ' · #' + feeds[0].chain.group}
           </strong>
-        )}
-        {running && (
-          <p className="hint">
-            <RefreshCw className="spin" size={15} />{' '}
-            {t('Keep this tab open until Stellar confirms the transaction.')}
-          </p>
         )}
         {feeds.map((f) => (
           <div className="publication-item" key={f.id}>
@@ -55,7 +104,12 @@ export function Publication({ feeds, busy, retry, open, close }: Props) {
                 {t('View transaction')} <ArrowUpRight size={15} />
               </a>
             )}
-            {!isPublished(f) && !batch && (
+            {feeds.length === 1 && !isPublished(f) && (
+              <a className="source-link" href={meta(f).url} target="_blank" rel="noreferrer">
+                {host(f)} <ArrowUpRight size={15} />
+              </a>
+            )}
+            {feeds.length > 1 && !isPublished(f) && !batch && (
               <small>{f.chain ? t('Registered · awaiting first reading') : t('Pending')}</small>
             )}
             {!running && !batch && !isPublished(f) && (
@@ -82,7 +136,11 @@ export function Publication({ feeds, busy, retry, open, close }: Props) {
           </>
         )}
       </div>
-      {!running && (
+      {running ? (
+        <button className="wide" onClick={close}>
+          {t('Minimize')}
+        </button>
+      ) : (
         <button
           className={pending.length ? 'wide' : 'wide primary'}
           onClick={() => (feeds.length === 1 ? open(feeds[0]) : close())}

@@ -286,6 +286,7 @@ function App() {
       )}
       {modal === 'publication' && (
         <Publication
+          stages={workspace.stages}
           feeds={data.feeds.filter((f) => created.includes(f.id))}
           busy={busy}
           retry={workspace.publish}
