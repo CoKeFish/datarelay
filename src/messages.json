@@ -855,5 +855,20 @@
     "No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.",
     "Não foi possível conectar. Verifique sua conexão e tente novamente."
   ],
-  "Technical details": ["Detalles técnicos", "Detalhes técnicos"]
+  "Technical details": ["Detalles técnicos", "Detalhes técnicos"],
+  "Suggest data": ["Sugerir datos", "Sugerir dados"],
+  "What do you want to track? (optional)": [
+    "¿Qué quieres seguir? (opcional)",
+    "O que quer acompanhar? (opcional)"
+  ],
+  "For example, the current price": ["Por ejemplo, el precio actual", "Por exemplo, o preço atual"],
+  "What do you want to track?": ["¿Qué quieres seguir?", "O que quer acompanhar?"],
+  "Ask AI": ["Consultar IA", "Consultar IA"],
+  "AI suggestion": ["Sugerencia de IA", "Sugestão da IA"],
+  "Matches": ["Resultados", "Resultados"],
+  "Suggested data": ["Datos sugeridos", "Dados sugeridos"],
+  "Remove {name}": ["Quitar {name}", "Remover {name}"],
+  "Show fewer": ["Ver menos", "Ver menos"],
+  "See all ({n})": ["Ver todos ({n})", "Ver todos ({n})"],
+  "Clear search": ["Borrar búsqueda", "Limpar busca"]
 }

@@ -2,8 +2,10 @@ import { strict as assert } from 'node:assert'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import { authorFrom, commandAuthor, parseSuggestion } from '../server/author'
+import { authorFrom, commandAuthor, httpAuthor, parseSuggestion } from '../server/author'
 import type { Candidate } from '../src/recipe'
 
 const candidates = ['USD', 'EUR', 'GBP'].map((code): Candidate => ({
@@ -45,4 +47,35 @@ test('a server without an agent command has no agent', () => {
   assert.equal(authorFrom(undefined), undefined)
   assert.equal(authorFrom('  '), undefined)
   assert.equal(typeof authorFrom('claude -p'), 'function')
+})
+
+test('HTTP author sends a bounded request and accepts only a real candidate', async () => {
+  let requestBody = ''
+  let auth = ''
+  let line = 1
+  const endpoint = createServer(async (req, res) => {
+    auth = req.headers.authorization ?? ''
+    requestBody = ''
+    for await (const chunk of req) requestBody += chunk
+    res.end(
+      JSON.stringify({
+        choices: [
+          { message: { content: JSON.stringify({ line, name: 'Euro', unit: 'EUR', divide: 1 }) } },
+        ],
+      }),
+    )
+  })
+  await new Promise<void>((ready) => endpoint.listen(0, '127.0.0.1', ready))
+  try {
+    const url = 'http://127.0.0.1:' + (endpoint.address() as AddressInfo).port + '/chat'
+    const author = httpAuthor(url, 'test-model', 'test-key')
+    assert.equal((await author('precio', candidates, 'rates'))?.index, 1)
+    assert.equal(auth, 'Bearer test-key')
+    assert.equal(JSON.parse(requestBody).model, 'test-model')
+    assert.match(JSON.parse(requestBody).messages[0].content, /Request: precio/)
+    line = 99
+    assert.equal(await author('euro', candidates, 'rates'), undefined)
+  } finally {
+    endpoint.close()
+  }
 })

@@ -64,6 +64,11 @@ test('a page drawn by scripts is listed, read and pictured through the browser',
     assert.equal(found.via, 'browser')
     assert.deepEqual(found.data, [{ url: 'https://example.org/api/prices', numbers: 12 }])
     assert.equal(found.candidates[0].value, 4350)
+    assert.deepEqual(found.guidance.suggestions, [0])
+    assert.equal(found.guidance.fields[0].name, 'Leche')
+    const query = await get('inspect?url=' + page + '&browser=1&lang=es&request=otra')
+    assert.deepEqual(query.guidance.suggestions, [])
+    assert.equal(query.candidates.length, 1)
     const { locator } = found.candidates[0]
     const source = encodeSource({ url: address, locator, decimal: ',', divide: 1, via: 'browser' })
     assert.equal((await get('read?source=' + encodeURIComponent(source))).value, 4350)

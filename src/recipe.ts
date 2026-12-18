@@ -16,7 +16,9 @@ export class Refusal extends Error {
  * Where the number is. Nothing here depends on the number itself, so the same locator
  * finds the next value after the page changes.
  */
+export type OfferMetric = 'price' | 'original' | 'discount'
 export type Locator =
+  | { kind: 'offer'; packageId: string; currency: string; metric: OfferMetric }
   // Each step is a key. In a list it is a position, or a row step such as "?symbol=XLM".
   | { kind: 'json'; path: string[] }
   // A cell: the table by its caption, the row by its first cell and the column by position.
@@ -48,7 +50,11 @@ export type Candidate = {
 }
 /** An address that a page asked for its data, and how many numbers it holds. */
 export type PageData = { url: string; numbers: number }
+export type FieldDescription = { name: string; detail: string }
 export type Inspection = {
+  /** Guidance only. A candidate's original index and locator never change. */
+  guidance?: { request: string; fields: FieldDescription[]; suggestions: number[] }
+  baseCurrency?: string
   title: string
   decimal: Reader['decimal']
   total: number
@@ -118,6 +124,7 @@ function stepText(step: string) {
 export const pathText = (path: string[]) => path.reduce((out, step) => out + stepText(step), '$')
 /** A short name for a locator, for people. */
 export function locatorText(locator: Locator) {
+  if (locator.kind === 'offer') return '#' + locator.packageId + ' · ' + locator.metric
   if (locator.kind === 'json') return pathText(locator.path)
   if (locator.kind === 'text') return `${locator.before} … ${locator.after}`.trim()
   const row = locator.row || 'Row ' + (locator.rowNth + 1)
@@ -126,6 +133,7 @@ export function locatorText(locator: Locator) {
 
 // The order is part of the format: equal locators must give equal text.
 const members = {
+  offer: ['packageId', 'currency', 'metric'],
   json: ['path'],
   table: ['table', 'tableNth', 'row', 'rowNth', 'column'],
   text: ['before', 'after'],
@@ -142,6 +150,18 @@ function parseLocator(params: URLSearchParams): Locator | null {
   const text = (name: string) => params.get(name) ?? ''
   const count = (name: string) => Number(params.get(name))
   switch (params.get('kind')) {
+    case 'offer': {
+      const packageId = text('packageId'),
+        currency = text('currency'),
+        metric = text('metric')
+      if (
+        !/^\d{1,15}$/.test(packageId) ||
+        !/^[A-Z]{3}$/.test(currency) ||
+        !(metric === 'price' || metric === 'discount' || metric === 'original')
+      )
+        return null
+      return { kind: 'offer', packageId, currency, metric }
+    }
     case 'json':
       return { kind: 'json', path: params.getAll('path') }
     case 'table':

@@ -1,7 +1,8 @@
 import { t, label as translate, numberText } from '../i18n'
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { AppWindow, ArrowRight, RefreshCw, Sparkles } from 'lucide-react'
-import type { Inspection } from '../recipe'
+import type { Inspection, Suggestion } from '../recipe'
+import { rankFields } from '../suggestions'
 import { keys, sources, type Key } from '../sources'
 import { Mark } from './ui'
 
@@ -16,91 +17,174 @@ const presetNames: Partial<Record<Key, string>> = {
 const toggle = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((v) => v !== item)
 
-type Ask = (request: string) => Promise<number | null>
-
+type Ask = (request: string) => Promise<Suggestion | null>
 export function FoundNumbers({
   found,
   selected,
   kept,
   change,
   ask,
+  query,
+  setQuery,
 }: {
   found: Inspection
-  kept: number
   selected: number[]
-  change: (selected: number[]) => void
-  /** Present when the server has an agent that can choose from a description. */
+  kept: number
+  change: (selected: number[], hint?: Suggestion) => void
   ask?: Ask
+  query: string
+  setQuery: (value: string) => void
 }) {
-  const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
-  const { candidates, total } = found
-  const words = query.toLowerCase()
-  const rows = candidates
-    .map((candidate, i) => ({ ...candidate, i }))
-    .filter((row) => (row.label + ' ' + row.evidence).toLowerCase().includes(words))
+  const [match, setMatch] = useState<Suggestion>()
+  const list = useRef<HTMLDivElement>(null)
+  const { candidates, total, guidance } = found
+  const fields = useMemo(
+    () => guidance?.fields ?? candidates.map((c) => ({ name: c.label, detail: '' })),
+    [guidance, candidates],
+  )
+  const results = useMemo(() => rankFields(candidates, fields, query), [candidates, fields, query])
+  const first =
+    guidance && guidance.request === query.trim() ? guidance.suggestions : results.slice(0, 3)
+  const ordered = match ? [match.index, ...results.filter((i) => i !== match.index)] : results
+  const indices = expanded ? ordered : match ? ordered.slice(0, 3) : first
+  const hidden = selected.filter((i) => !indices.includes(i))
+  const full = kept + selected.length >= maxFields
+  function update(text: string) {
+    setQuery(text)
+    setExpanded(false)
+    setNote('')
+    setMatch(undefined)
+    list.current?.scrollTo(0, 0)
+  }
   async function choose(askAgent: Ask) {
     setAsking(true)
     setNote('')
     try {
-      const index = await askAgent(query)
-      if (index === null) return setNote(t('The agent found no match. Pick the number yourself.'))
-      change([index])
-      setQuery('')
-      setNote(t('The agent selected one number. Check it before you continue.'))
+      const answer = await askAgent(query)
+      if (!answer) return setNote(t('The agent found no match. Pick the number yourself.'))
+      setMatch(answer)
+      setExpanded(false)
+      list.current?.scrollTo(0, 0)
     } catch (e) {
-      setNote(e instanceof Error ? e.message : t('The agent did not answer.'))
+      setNote(e instanceof Error ? translate(e.message) : t('The agent did not answer.'))
     } finally {
       setAsking(false)
     }
   }
   return (
     <>
-      <div className="between picker-title">
-        <strong>{found.title || t('Numbers found')}</strong>
-        <small>
-          {t('{n} selected · max {max}', { n: kept + selected.length, max: maxFields })}
-        </small>
-      </div>
-      {(candidates.length > 6 || ask) && (
+      {(candidates.length > 3 || ask || query) && (
         <div className="find-row">
           <input
             type="search"
-            aria-label={ask ? t('Find or describe a number') : t('Find a number')}
-            placeholder={ask ? t('Find or describe the number you need...') : t('Find a number...')}
+            aria-label={t('What do you want to track?')}
+            maxLength={300}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            disabled={asking}
+            placeholder={t('What do you want to track?')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                if (ask && query.trim()) void choose(ask)
+              }
+            }}
+            onChange={(e) => update(e.target.value)}
           />
-          {ask && (
-            <button type="button" disabled={asking || !query.trim()} onClick={() => choose(ask)}>
+          {ask && query.trim() && (
+            <button type="button" disabled={asking} onClick={() => void choose(ask)}>
               {asking ? <RefreshCw className="spin" /> : <Sparkles />}
-              {t('Ask the agent')}
+              {t('Ask AI')}
             </button>
           )}
         </div>
       )}
       {note && (
         <p className="hint" role="status">
-          {translate(note)}
+          {note}
         </p>
       )}
-      <div className="field-pick">
-        {rows.map(({ i, label, value }) => (
-          <label className="check-label" key={i}>
-            <input
-              type="checkbox"
-              checked={selected.includes(i)}
-              disabled={!selected.includes(i) && kept + selected.length >= maxFields}
-              onChange={(e) => change(toggle(selected, i, e.target.checked))}
-            />
-            <code>{label}</code>
-            <strong>{numberText(value)}</strong>
-          </label>
-        ))}
-        {!rows.length && <p className="hint">{t('No matching numbers.')}</p>}
+      <div className="between picker-title" aria-live="polite">
+        <strong>{expanded || query.trim() ? t('Matches') : t('Suggested data')}</strong>
+        <small>
+          {t('{n} selected · max {max}', { n: kept + selected.length, max: maxFields })}
+        </small>
       </div>
-      {total > candidates.length && (
+      {hidden.length > 0 && (
+        <div className="chosen-fields">
+          {hidden.map((i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => change(toggle(selected, i, false))}
+              aria-label={t('Remove {name}', { name: fields[i].name })}
+            >
+              {fields[i].name}
+              {candidates[i].locator.kind === 'offer' ? ' · ' + fields[i].detail : ''} ·{' '}
+              {numberText(candidates[i].value)} ×
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={'field-pick suggested-fields' + (expanded ? ' expanded' : '')} ref={list}>
+        {indices.map((i) => {
+          const { name, detail } = fields[i]
+          const { unit, value, label } = candidates[i]
+          const picked = selected.includes(i)
+          return (
+            <label key={i} className="check-label" title={label}>
+              <input
+                type="checkbox"
+                checked={picked}
+                disabled={!picked && full}
+                onChange={(e) =>
+                  change(
+                    toggle(selected, i, e.target.checked),
+                    match?.index === i ? match : undefined,
+                  )
+                }
+              />
+              <span className="field-description">
+                <b>
+                  {match?.index === i ? t('AI suggestion') + ' · ' + (match.name || name) : name}
+                </b>
+                {detail && <small>{detail}</small>}
+                {expanded && label !== name && <code>{label}</code>}
+              </span>
+              <strong>
+                {numberText(value)}
+                {unit && (unit === '%' ? '%' : ' ' + unit)}
+              </strong>
+            </label>
+          )
+        })}
+        {!indices.length && <p className="hint">{t('No matching numbers.')}</p>}
+      </div>
+      {(ordered.length > 3 || query.trim()) && (
+        <div className="between field-tools">
+          {ordered.length > 3 && (
+            <button
+              className="flat"
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => {
+                setExpanded(!expanded)
+                list.current?.scrollTo(0, 0)
+              }}
+            >
+              {expanded ? t('Show fewer') : t('See all ({n})', { n: ordered.length })}
+            </button>
+          )}
+          {query.trim() && (
+            <button className="flat" type="button" onClick={() => update('')}>
+              {t('Clear search')}
+            </button>
+          )}
+        </div>
+      )}
+      {expanded && total > candidates.length && (
         <p className="hint">
           {t('Showing the first {n} of {total}.', { n: candidates.length, total })}
         </p>

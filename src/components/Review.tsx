@@ -66,7 +66,11 @@ function DraftRow({
       <div className="metric between">
         <div>
           <div className="small-title">
-            {multiple ? name : origin.web ? info.field : label(info.field)}
+            {multiple || origin.web?.locator.kind === 'offer'
+              ? name
+              : origin.web
+                ? info.field
+                : label(info.field)}
           </div>
           <Val k={origin.key} n={reading.value} unit={info.unit} />
         </div>

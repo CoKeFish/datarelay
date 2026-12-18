@@ -208,7 +208,7 @@ function App() {
                       />
                       <button className="primary">
                         <Plus size={18} />
-                        {url.trim() ? t('Find numbers') : t('Create oracle')}
+                        {url.trim() ? t('Suggest data') : t('Create oracle')}
                       </button>
                     </form>
                     <div className="examples">
