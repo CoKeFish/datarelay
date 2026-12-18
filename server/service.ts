@@ -1,5 +1,6 @@
 // Publishes, with the key of the DataRelay service, the sources that a rule says how to read.
-import { Keypair } from '@stellar/stellar-sdk'
+import { randomUUID } from 'node:crypto'
+import { Keypair, StrKey, type Operation, type Transaction, type xdr } from '@stellar/stellar-sdk'
 import {
   buildRule,
   connect,
@@ -29,6 +30,7 @@ import {
 import { keys, type Reading } from '../src/sources'
 import type { Wanted } from './create'
 import { failureOf, type Failure, type SourceReader } from './read'
+import { consentNeeded, deployWallet, sendSigned } from './wallet'
 
 const batchSize = 8
 /** Feeds looked at for the first time in one round. It bounds what a burst of new ones costs. */
@@ -48,6 +50,8 @@ type Published = { reading: Reading; version: number; seq: string; tx: string }
 /** What the service created for a visitor: public oracles that it owns and keeps updated. */
 export type Created = {
   owner: string
+  /** This service: it reads the sources and publishes, whoever the owner is. */
+  publisher: string
   group?: string
   feeds: (Published & { id: string; ruleHash: string; reused: boolean })[]
 }
@@ -112,7 +116,8 @@ export function createService(
   parserSha: string,
   readOrigin: SourceReader['readOrigin'],
 ) {
-  const signer = signerFor(Keypair.fromSecret(secret))
+  const keypair = Keypair.fromSecret(secret)
+  const signer = signerFor(keypair)
   const address = signer.publicKey
   /** A round and a request can arrive together. They sign with the same key, so they take turns. */
   const inTurn = oneAtATime()
@@ -238,13 +243,21 @@ export function createService(
     const text = [category, source, unit, maxAge, change].join('\n')
     return 'p' + toHex(await digest(text)).slice(0, 30)
   }
+  type Plan = {
+    origins: Origin[]
+    readings: Reading[]
+    rules: Awaited<ReturnType<typeof buildRule>>[]
+    ids: bigint[]
+    isNew: boolean[]
+    /** Oracles that do not exist yet, with the name each will get. */
+    missing: { i: number; name: string }[]
+    groupName?: string
+  }
   /**
-   * Create oracles that this service owns, for a visitor without an account. Nothing is
-   * registered for a page that cannot be read now. A group is created whole; a single
-   * oracle that already exists is reused.
+   * What a request needs: the readings of now, the rules, and which oracles exist already
+   * under that owner. Nothing is registered for a page that cannot be read now.
    */
-  async function create({ origins, minutes, change, group }: Wanted): Promise<Created> {
-    await fund(address)
+  async function plan(owner: string, { origins, minutes, change, group }: Wanted): Promise<Plan> {
     const readings = await Promise.all(origins.map(readOrigin)).catch((error) => {
       // Network errors can name hosts. Only our own refusals are passed on.
       throw error instanceof Refusal
@@ -257,30 +270,24 @@ export function createService(
         buildRule(origin, address, parserSha, limitsFor(origin, readings[i].value, change), maxAge),
       ),
     )
+    const base = { origins, readings, rules, ids: [] as bigint[], missing: [] as Plan['missing'] }
+    // A group is always created whole.
+    if (group)
+      return { ...base, isNew: origins.map(() => true), groupName: symbolOf(group, 'composite') }
     const client = await registry()
-    const ids: bigint[] = []
     const isNew: boolean[] = []
-    let groupId: bigint | undefined
-    if (group) {
-      const name = symbolOf(group, 'composite')
-      groupId = (await send(client.create_group({ owner: address, name, rules }))).result
-      ids.push(...(await client.get_group({ id: groupId })).result.feeds)
-      isNew.push(...ids.map(() => true))
-    } else {
-      const missing: { i: number; name: string }[] = []
-      for (const [i, origin] of origins.entries()) {
-        const name = await publicName(origin, maxAge, change)
-        const { result: known } = await client.feed_id({ owner: address, name })
-        isNew[i] = known == null
-        if (known == null) missing.push({ i, name })
-        else ids[i] = known
-      }
-      if (missing.length) {
-        const specs = missing.map(({ i, name }) => ({ name, rule: rules[i] }))
-        const { result } = await send(client.install_feeds({ owner: address, specs }))
-        missing.forEach(({ i }, k) => (ids[i] = result[k]))
-      }
+    for (const [i, origin] of origins.entries()) {
+      const name = await publicName(origin, maxAge, change)
+      const { result: known } = await client.feed_id({ owner, name })
+      isNew[i] = known == null
+      if (known == null) base.missing.push({ i, name })
+      else base.ids[i] = known
     }
+    return { ...base, isNew }
+  }
+  /** Publish the first reading of the new oracles and say what each one is now. */
+  async function finish(made: Plan, owner: string, groupId?: bigint): Promise<Created> {
+    const { origins, readings, rules, ids, isNew } = made
     // They are followed from now on, without waiting for the next look at the registry.
     followed.looked(0n, ids)
     const first = { seq: 0n, version: 1 }
@@ -292,6 +299,7 @@ export function createService(
       ]
     })
     const published = items.length ? await publish(items) : []
+    const client = await registry()
     const feeds = await Promise.all(
       origins.map(async (_, i) => {
         const base = { id: String(ids[i]), ruleHash: toHex(rules[i].rule_hash), reused: !isNew[i] }
@@ -308,8 +316,77 @@ export function createService(
         }
       }),
     )
-    return { owner: address, group: groupId === undefined ? undefined : String(groupId), feeds }
+    const group = groupId === undefined ? undefined : String(groupId)
+    return { owner, publisher: address, group, feeds }
   }
+  /**
+   * Create oracles that this service owns, for a visitor without an account. A group is
+   * created whole; a single oracle that already exists is reused.
+   */
+  async function create(wanted: Wanted): Promise<Created> {
+    await fund(address)
+    const made = await plan(address, wanted)
+    const client = await registry()
+    let groupId: bigint | undefined
+    if (made.groupName) {
+      const call = client.create_group({ owner: address, name: made.groupName, rules: made.rules })
+      groupId = (await send(call)).result
+      made.ids = (await client.get_group({ id: groupId })).result.feeds
+    } else if (made.missing.length) {
+      const specs = made.missing.map(({ i, name }) => ({ name, rule: made.rules[i] }))
+      const { result } = await send(client.install_feeds({ owner: address, specs }))
+      made.missing.forEach(({ i }, k) => (made.ids[i] = result[k]))
+    }
+    return finish(made, address, groupId)
+  }
+
+  /** What a wallet was asked to sign, until it answers or a few minutes pass. */
+  type Asked = { at: number; wallet: string; func: xdr.HostFunction; asked: string[]; made: Plan }
+  const asking = new Map<string, Asked>()
+  const answerWithin = 5 * 60_000
+  /**
+   * First half of creating oracles that a passkey wallet owns: read the sources, build the
+   * call and say what the wallet must sign. The wallet is the owner. This service stays
+   * the publisher and pays the fee.
+   */
+  async function prepareOwned(wallet: string, wanted: Wanted) {
+    if (!StrKey.isValidContract(wallet)) throw Error('Sign in with a passkey wallet first.')
+    await fund(address)
+    const made = await plan(wallet, wanted)
+    // Everything asked for already exists under this wallet: nothing to sign.
+    if (!made.groupName && !made.missing.length) return { created: await finish(made, wallet) }
+    const client = await registry()
+    const specs = made.missing.map(({ i, name }) => ({ name, rule: made.rules[i] }))
+    const call = made.groupName
+      ? await client.create_group({ owner: wallet, name: made.groupName, rules: made.rules })
+      : await client.install_feeds({ owner: wallet, specs })
+    const { built } = call as unknown as { built: Transaction }
+    const op = built.operations[0] as Operation.InvokeHostFunction
+    const asked = consentNeeded(op.auth ?? [], wallet)
+    const token = randomUUID()
+    for (const [key, job] of asking) if (Date.now() - job.at > answerWithin) asking.delete(key)
+    asking.set(token, { at: Date.now(), wallet, func: op.func, asked, made })
+    return { token, auth: asked }
+  }
+  /** Second half: send what the wallet signed, then publish the first readings. */
+  async function submitOwned(token: string, signed: string[]): Promise<Created> {
+    const job = asking.get(token)
+    asking.delete(token)
+    if (!job || Date.now() - job.at > answerWithin)
+      throw Error('This request expired. Review the data and try again.')
+    const { made, wallet } = job
+    const { result } = await sendSigned(keypair, job.func, job.asked, signed, wallet)
+    let groupId: bigint | undefined
+    if (made.groupName) {
+      groupId = BigInt(result as bigint)
+      made.ids = (await (await registry()).get_group({ id: groupId })).result.feeds
+    } else {
+      const created = result as bigint[]
+      made.missing.forEach(({ i }, k) => (made.ids[i] = BigInt(created[k])))
+    }
+    return finish(made, wallet, groupId)
+  }
+
   async function round() {
     await fund(address)
     // Looking and reading take most of a round. Only what the key signs waits for its turn.
@@ -356,6 +433,11 @@ export function createService(
       }),
     /** Create public oracles for a visitor. The service owns them and keeps them updated. */
     create: (wanted: Wanted) => inTurn(() => create(wanted)),
+    /** Pay for the creation of a passkey wallet. */
+    deployWallet: (signed: string) => inTurn(() => deployWallet(keypair, signed)),
+    /** Oracles that a passkey wallet owns: what it must sign, and then the creation itself. */
+    prepareOwned: (wallet: string, wanted: Wanted) => prepareOwned(wallet, wanted),
+    submitOwned: (token: string, signed: string[]) => inTurn(() => submitOwned(token, signed)),
     /** Update every feed that is due. One broken source never stops the others. */
     tick: round,
   }

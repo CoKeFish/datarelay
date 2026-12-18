@@ -148,7 +148,13 @@ async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Dr
   }
 }
 
-export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]) => void }) {
+type Props = {
+  initial: string
+  add: (feeds: Feed[]) => void
+  /** The passkey wallet of whoever is signed in. It can own what is created. */
+  wallet?: string
+}
+export function Builder({ initial, add, wallet }: Props) {
   const [url, setUrl] = useState(initial)
   const matched = choices(url)
   const [forceWeb, setForceWeb] = useState(false)
@@ -297,6 +303,7 @@ export function Builder({ initial, add }: { initial: string; add: (feeds: Feed[]
           minutes={custom ? 60 : sources[fields[0]].interval}
           saved={options}
           group={sharedList()}
+          wallet={wallet}
           back={back}
           add={add}
         />

@@ -130,12 +130,13 @@ function Detail({
 }
 
 /** Every oracle of the registry, for anyone: no account and no key. */
-export function Directory({ now }: { now: number }) {
+export function Directory({ now, wallet }: { now: number; wallet?: string }) {
   const [list, setList] = useState<List>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
+  const [onlyMine, setOnlyMine] = useState(false)
   const [open, setOpen] = useState<Listed>()
   const [service, setService] = useState<string>()
 
@@ -159,7 +160,9 @@ export function Directory({ now }: { now: number }) {
   const feeds = list?.feeds ?? []
   const current = feeds.filter((item) => isFresh(item, now / 1000))
   const words = query.trim().toLowerCase()
-  const shown = (all || words ? feeds : current).filter((item) => {
+  const mineOnly = Boolean(wallet) && onlyMine
+  const shown = (all || words || mineOnly ? feeds : current).filter((item) => {
+    if (mineOnly && item.owner !== wallet) return false
     const about = describeListed(item)
     return [item.id, about.title, about.host, item.unit, item.owner, item.group?.name]
       .join(' ')
@@ -183,6 +186,16 @@ export function Directory({ now }: { now: number }) {
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
+          {wallet && (
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={onlyMine}
+                onChange={(e) => setOnlyMine(e.target.checked)}
+              />
+              {t('Only mine')}
+            </label>
+          )}
           <label className="check-label">
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
             {t('Show expired too ({n})', { n: feeds.length - current.length })}
@@ -228,7 +241,13 @@ export function Directory({ now }: { now: number }) {
                 {unit && <small>{unit}</small>}
               </span>
               <span>
-                <small>{item.owner === service ? 'DataRelay' : short(item.owner)}</small>
+                <small>
+                  {item.owner === wallet
+                    ? t('You')
+                    : item.owner === service
+                      ? 'DataRelay'
+                      : short(item.owner)}
+                </small>
               </span>
               <span>
                 <Clock3 size={15} />

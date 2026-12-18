@@ -10,12 +10,14 @@ import {
   Compass,
   FlaskConical,
   Info,
+  KeyRound,
   Layers3,
   Link2,
   Plus,
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
+import { Account } from './components/Account'
 import { ActivityLog } from './components/ActivityLog'
 import { Publication } from './components/Publication'
 import { Builder } from './components/Builder'
@@ -27,17 +29,19 @@ import { OracleTable } from './components/OracleTable'
 import { Playground } from './components/Playground'
 import { Proof } from './components/Proof'
 import { ModalBox } from './components/ui'
-import { offline, type Feed } from './engine'
+import { offline, serviceInfo, type Feed } from './engine'
 import courier from './courier.png'
 import { Landing } from './Landing'
 import { Brand } from './Relay'
 import { examplePages, ODFL } from './sources'
+import { useWallet } from './useWallet'
 import { useWorkspace } from './useWorkspace'
 import './style.css'
 import './brand.css'
 
 type Page = 'Overview' | 'Oracles' | 'Explore' | 'Activity' | 'Playground'
-type Modal = 'publication' | 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | null
+type Modal =
+  'publication' | 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | 'account' | null
 const links = [
   ['Oracles', Layers3],
   ['Explore', Compass],
@@ -98,6 +102,12 @@ function App() {
       )
   }, [language])
   const workspace = useWorkspace()
+  const wallet = useWallet()
+  // A server with a key pays the fees of passkey wallets, so people can sign in.
+  const [canSignIn, setCanSignIn] = useState(false)
+  useEffect(() => {
+    if (!offline) void serviceInfo().then((info) => setCanSignIn(Boolean(info.wallets)))
+  }, [])
   const { data, busy, temporary } = workspace
   const now = useNow(10000)
   const [modal, show] = useState<Modal>(null)
@@ -170,6 +180,14 @@ function App() {
               </nav>
               <div className="right">
                 <LanguagePicker />
+                {canSignIn && (
+                  <button className="flat" onClick={() => show('account')}>
+                    <KeyRound />
+                    {wallet.who
+                      ? wallet.who.name || wallet.who.wallet.slice(0, 6) + '…'
+                      : t('Sign in')}
+                  </button>
+                )}
                 <button className="flat" onClick={() => show('docs')}>
                   <BookOpen />
                   {t('Docs')}
@@ -265,7 +283,7 @@ function App() {
                     'Every oracle in the registry on Stellar Testnet. Any contract can read them, and nobody has to sign in.',
                   )}
                 </p>
-                <Directory now={now} />
+                <Directory now={now} wallet={wallet.who?.wallet} />
               </>
             ) : page === 'Activity' ? (
               <>
@@ -302,7 +320,7 @@ function App() {
       )}
       {modal === 'new' && (
         <ModalBox title={t('Create oracle')} close={close}>
-          <Builder initial={url} add={add} />
+          <Builder initial={url} add={add} wallet={wallet.who?.wallet} />
         </ModalBox>
       )}
       {modal === 'publication' && (
@@ -315,6 +333,7 @@ function App() {
           open={details}
         />
       )}
+      {modal === 'account' && <Account wallet={wallet} close={close} />}
       {modal === 'proof' && (
         <ModalBox title={t('Testnet proof')} close={close}>
           <Proof />

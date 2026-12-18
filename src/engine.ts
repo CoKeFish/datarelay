@@ -63,6 +63,8 @@ export type FeedState = {
   maxChange?: number | null
   /** Set on every member of a composite oracle. */
   group?: { id: string; name: string }
+  /** The passkey wallet that will own it. Without one, the service owns a public oracle. */
+  ownedBy?: string
   chain?: ChainState
   chainError?: string
 }
@@ -116,6 +118,8 @@ export type ServiceInfo = {
   browser?: boolean
   /** The server registers public oracles for visitors, so they need no account. */
   creates?: boolean
+  /** The server pays the fees of passkey wallets, so a person can own oracles. */
+  wallets?: boolean
 }
 let info: Promise<ServiceInfo> | undefined
 /** What this server offers besides reading: a publisher, an agent and a browser. Asked once. */
@@ -222,7 +226,7 @@ export function makeFeed(
   name: string,
   interval: number,
   r: Reading,
-  extra: Pick<FeedState, 'maxChange' | 'group'> = {},
+  extra: Pick<FeedState, 'maxChange' | 'group' | 'ownedBy'> = {},
   id = crypto.randomUUID().slice(0, 8),
 ): Feed {
   return {

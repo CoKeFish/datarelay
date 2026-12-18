@@ -151,6 +151,7 @@ export type ReviewOptions = {
 export function Review({
   saved,
   group,
+  wallet,
   initial,
   minutes,
   back,
@@ -161,6 +162,8 @@ export function Review({
   saved?: ReviewOptions
   /** The table or list that every value came from, if they share one. */
   group?: string
+  /** The passkey wallet of whoever is signed in. */
+  wallet?: string
   back: (rows: Draft[], options: ReviewOptions) => void
   add: (feeds: Feed[]) => void
 }) {
@@ -171,6 +174,8 @@ export function Review({
     Boolean((saved ? saved.composite : group) && initial.length > 1),
   )
   const [groupName, setGroupName] = useState(saved?.groupName ?? group ?? '')
+  // Signed in, the oracle is yours unless you choose to make it public.
+  const [mine, setMine] = useState(Boolean(wallet))
   // Whether the server creates the oracle for the visitor, and then owns it.
   const [byService, setByService] = useState(false)
   useEffect(() => {
@@ -197,7 +202,8 @@ export function Review({
       drafts.map(({ origin, reading }, i) => {
         // Presets keep their reviewed limits.
         const maxChange = origin.key === 'web' ? changes[change][1] : undefined
-        return makeFeed(origin, names[i], frequency, reading, { maxChange, group })
+        const ownedBy = mine ? wallet : undefined
+        return makeFeed(origin, names[i], frequency, reading, { maxChange, group, ownedBy })
       }),
     )
   }
@@ -303,17 +309,27 @@ export function Review({
           </p>
         )}
       </details>
+      {wallet && !offline && (
+        <label className="check-label">
+          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+          {t('Make it mine: my passkey wallet owns it')}
+        </label>
+      )}
       <p className="hint" id="review-note" role="status">
         {error ||
           (offline
             ? t('Samples replay the same example and stay in this browser.')
-            : byService
+            : mine && wallet
               ? t(
-                  'It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.',
+                  'Your passkey wallet will own it, and your device will ask for the passkey. DataRelay keeps it updated. The URL and values are public on Stellar Testnet.',
                 )
-              : t(
-                  'The URL and values will be public on Stellar Testnet. Only test funds are used.',
-                ))}
+              : byService
+                ? t(
+                    'It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.',
+                  )
+                : t(
+                    'The URL and values will be public on Stellar Testnet. Only test funds are used.',
+                  ))}
       </p>
       <div className="actions">
         <button

@@ -167,31 +167,40 @@ export async function publishGroup(
  */
 export async function createPublic(members: Feed[]): Promise<Published[]> {
   if (!members.every(canPublish)) throw Error('Fetch a live reading before publishing.')
-  const [first] = members
   const response = await fetch('/api/create', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     signal: AbortSignal.timeout(90000),
-    body: JSON.stringify({
-      items: members.map((feed) =>
-        feed.web ? { source: encodeSource(feed.web), unit: feed.web.unit } : { key: feed.key },
-      ),
-      minutes: first.interval,
-      change: first.maxChange === undefined ? defaultChange : first.maxChange,
-      group: members.length > 1 ? first.group?.name : undefined,
-    }),
+    body: JSON.stringify(wantedOf(members)),
   })
   const body = await response.json()
   if (!response.ok) throw Error(body.error ?? 'The publishing service is unavailable.')
-  type Made = ServicePublication & { id: string; ruleHash: string }
+  return madeBy(members, body)
+}
+/** What to ask the service for: the sources and settings of these oracles, never a value. */
+export function wantedOf(members: Feed[]) {
+  const [first] = members
+  return {
+    items: members.map((feed) =>
+      feed.web ? { source: encodeSource(feed.web), unit: feed.web.unit } : { key: feed.key },
+    ),
+    minutes: first.interval,
+    change: first.maxChange === undefined ? defaultChange : first.maxChange,
+    group: members.length > 1 ? first.group?.name : undefined,
+  }
+}
+type Made = ServicePublication & { id: string; ruleHash: string }
+export type Creation = { owner: string; publisher: string; group?: string; feeds: Made[] }
+/** The state of each oracle after the service created it, whoever owns it. */
+export function madeBy(members: Feed[], made: Creation): Published[] {
   return members.map(({ id }, i) => {
-    const { reading, ruleHash, version, seq, tx, id: feedId }: Made = body.feeds[i]
+    const { reading, ruleHash, version, seq, tx, id: feedId } = made.feeds[i]
     const chain: ChainState = {
       registry: registryId,
-      owner: body.owner,
-      publisher: body.owner,
-      public: true,
-      group: body.group,
+      owner: made.owner,
+      publisher: made.publisher,
+      public: made.owner === made.publisher,
+      group: made.group,
       id: feedId,
       ruleHash,
       version,

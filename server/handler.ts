@@ -143,13 +143,10 @@ export function createHandler(
     if (method === 'GET' && path === 'directory') return reading(() => directory.list())
     if (method === 'GET' && path === 'service') {
       const address = loadKey ? (await requireService()).address : null
-      // `creates`: this server registers public oracles for visitors, so they need no account.
-      const offers = {
-        agent: Boolean(author),
-        browser: reader.hasBrowser,
-        creates: Boolean(loadKey),
-      }
-      return { body: { address, ...offers } }
+      const offers = { agent: Boolean(author), browser: reader.hasBrowser }
+      // With a key, the server creates public oracles and pays the fees of passkey wallets.
+      const signs = Boolean(loadKey)
+      return { body: { address, ...offers, creates: signs, wallets: signs } }
     }
     if (method === 'POST' && path === 'publish') {
       const number = param('group') || param('id')
@@ -175,6 +172,31 @@ export function createHandler(
       } catch (error) {
         if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
         throw new HttpError(502, error instanceof Error ? error.message : 'Could not create it.')
+      }
+    }
+    if (method === 'POST' && path.startsWith('wallet/')) {
+      const service = await requireService()
+      const sent = (body ?? {}) as Record<string, unknown>
+      const text = (name: string) => (typeof sent[name] === 'string' ? (sent[name] as string) : '')
+      try {
+        if (path === 'wallet/deploy') {
+          if (!creations.allow(caller)) throw new HttpError(429, 'Too many requests. Try later.')
+          return { body: { hash: await service.deployWallet(text('xdr')) } }
+        }
+        if (path === 'wallet/prepare') {
+          const wanted = parseWanted(body)
+          if (!creations.allow(caller, wanted.origins.length))
+            throw new HttpError(429, 'Too many oracles were created from this connection.')
+          return { body: await service.prepareOwned(text('wallet'), wanted) }
+        }
+        if (path === 'wallet/submit') {
+          const signed = Array.isArray(sent.auth) ? sent.auth.map(String) : []
+          return { body: await service.submitOwned(text('token'), signed) }
+        }
+      } catch (error) {
+        if (error instanceof HttpError) throw error
+        if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
+        throw new HttpError(400, error instanceof Error ? error.message : 'Request refused.')
       }
     }
     if (method === 'POST' && path === 'tick') {

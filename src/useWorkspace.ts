@@ -134,16 +134,23 @@ export function useWorkspace() {
     },
     [log, patch, stage],
   )
-  /** The service creates the oracles and owns them. This browser signs nothing. */
-  const sendPublic = useCallback(
+  /**
+   * The service creates the oracles. Without a passkey it also owns them and this browser
+   * signs nothing. With one, the wallet consents and becomes the owner.
+   */
+  const sendThroughService = useCallback(
     async (members: Feed[]) => {
       const [first] = members
+      const wallet = first.ownedBy
       for (const member of members)
         if (member.chainError) patch(member.id, { chainError: undefined })
-      stage(members, 'register')
+      stage(members, wallet ? 'prepare' : 'register')
       try {
-        const { createPublic } = await import('./testnet')
-        const published = await createPublic(members)
+        const published = wallet
+          ? await (
+              await import('./wallet')
+            ).createOwned(members, wallet, () => stage(members, 'register'))
+          : await (await import('./testnet')).createPublic(members)
         published.forEach(({ id, chain, reading }, i) => {
           const { readings } = members[i]
           const isNew = reading.time !== readings[0].time
@@ -158,14 +165,8 @@ export function useWorkspace() {
         const detail = group
           ? `composite #${group} · ${members.length} values`
           : `Feed #${id} · sequence ${published[0].chain.seq}`
-        log(
-          event(
-            first,
-            group ? 'Composite published to Testnet' : 'Published to Testnet',
-            detail,
-            'ok',
-          ),
-        )
+        const title = group ? 'Composite published to Testnet' : 'Published to Testnet'
+        log(event(first, title, detail, 'ok'))
       } catch (e) {
         const chainError = messageOf(e, 'Publication failed.')
         for (const member of members) patch(member.id, { chainError })
@@ -177,13 +178,13 @@ export function useWorkspace() {
   /** Who registers: the service when it offers to, and otherwise an account of this browser. */
   const create = useCallback(
     async (feeds: Feed[]) => {
-      if ((await serviceInfo()).creates) return sendPublic(feeds)
+      if (feeds[0].ownedBy || (await serviceInfo()).creates) return sendThroughService(feeds)
       // Independent transactions share one signer and must be submitted in sequence.
       // Group creation uses the contract's batch call.
       if (feeds[0].group) return sendGroupToTestnet(feeds)
       for (const feed of feeds) await sendToTestnet(feed)
     },
-    [sendPublic, sendGroupToTestnet, sendToTestnet],
+    [sendThroughService, sendGroupToTestnet, sendToTestnet],
   )
   /** A composite oracle goes on-chain as a whole. Afterwards each member updates alone. */
   function publish(f: Feed) {

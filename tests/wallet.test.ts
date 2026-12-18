@@ -1,0 +1,111 @@
+import { strict as assert } from 'node:assert'
+import { test } from 'node:test'
+import {
+  Account,
+  Address,
+  Asset,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+  xdr,
+} from '@stellar/stellar-sdk'
+import { walletWasmHash } from '../src/chain'
+import { consentNeeded, deployWallet, sendSigned } from '../server/wallet'
+
+const payer = Keypair.random()
+const deployer = Keypair.random()
+const wallet = 'CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY'
+const other = 'CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4'
+
+const call = (name: string) =>
+  new xdr.SorobanAuthorizedInvocation({
+    function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+      new xdr.InvokeContractArgs({
+        contractAddress: new Address(other).toScAddress(),
+        functionName: name,
+        args: [],
+      }),
+    ),
+    subInvocations: [],
+  })
+/** What a simulation asks an address to sign, or the same already signed. */
+const entryFor = (address: string, name = 'install_feeds', signature = xdr.ScVal.scvVoid()) =>
+  new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(address).toScAddress(),
+        nonce: 7n,
+        signatureExpirationLedger: 100,
+        signature,
+      }),
+    ),
+    rootInvocation: call(name),
+  })
+const bySource = new xdr.SorobanAuthorizationEntry({
+  credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+  rootInvocation: call('install_feeds'),
+})
+const carrying = (operation: xdr.Operation) =>
+  new TransactionBuilder(new Account(deployer.publicKey(), '1'), {
+    fee: '100',
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(operation)
+    .setTimeout(60)
+    .build()
+    .toXDR()
+const creation = (hash: string, auth: xdr.SorobanAuthorizationEntry[]) =>
+  carrying(
+    Operation.createCustomContract({
+      address: new Address(deployer.publicKey()),
+      wasmHash: Buffer.from(hash, 'hex'),
+      salt: Buffer.alloc(32, 1),
+      constructorArgs: [],
+      auth,
+    }),
+  )
+
+test('a wallet is asked to sign only what a call needs from it', () => {
+  const asked = consentNeeded([entryFor(wallet)], wallet)
+  assert.equal(asked.length, 1)
+  assert.equal(typeof asked[0], 'string')
+  // No consent needed, consent of someone else, or consent of this server: not the wallet's call.
+  assert.throws(() => consentNeeded([], wallet), /cannot give/)
+  assert.throws(() => consentNeeded([entryFor(other)], wallet), /cannot give/)
+  assert.throws(() => consentNeeded([entryFor(wallet), bySource], wallet), /cannot give/)
+})
+
+test('what a wallet signed is sent only for the same call and the same wallet', async () => {
+  const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({
+      contractAddress: new Address(other).toScAddress(),
+      functionName: 'install_feeds',
+      args: [],
+    }),
+  )
+  const asked = consentNeeded([entryFor(wallet)], wallet)
+  const signedFor = (entry: xdr.SorobanAuthorizationEntry) => [entry.toXDR('base64')]
+  const send = (signed: string[]) => sendSigned(payer, func, asked, signed, wallet)
+  await assert.rejects(send([]), /Sign every part/)
+  await assert.rejects(send(signedFor(entryFor(wallet, 'pause_feed'))), /another request/)
+  await assert.rejects(send(signedFor(entryFor(other))), /another request/)
+  await assert.rejects(send(signedFor(bySource)), /another request/)
+})
+
+test('this server pays only for the creation of a passkey wallet', async () => {
+  const consent = [entryFor(deployer.publicKey(), 'x')]
+  const payment = carrying(
+    Operation.payment({ destination: payer.publicKey(), asset: Asset.native(), amount: '1' }),
+  )
+  await assert.rejects(deployWallet(payer, payment), /not the creation of a wallet/)
+  const otherCode = creation('ab'.repeat(32), consent)
+  await assert.rejects(deployWallet(payer, otherCode), /Only a passkey wallet/)
+  // The right code, but a consent that this server would be giving itself.
+  await assert.rejects(
+    deployWallet(payer, creation(walletWasmHash, [bySource])),
+    /cannot be created/,
+  )
+  const ours = [entryFor(payer.publicKey(), 'x')]
+  await assert.rejects(deployWallet(payer, creation(walletWasmHash, ours)), /cannot be created/)
+})

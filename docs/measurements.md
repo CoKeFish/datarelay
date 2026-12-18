@@ -18,3 +18,5 @@ Every figure we quote, with how it was measured. The [README](../README.md) show
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 | Gathering the whole registry for the directory | 9.1 s the first time for 189 oracles, then 50 ms from memory for a minute | Two calls to `GET /api/directory` on a local copy on December 18, 2026 |
 | Creating a public oracle through the service | 11 s for one number and 11 s for a group of three. The same number asked for again took 2 s and gave the same oracle | Three runs on a local copy on December 18, 2026 |
+| Signing in with a new passkey | 7 s from the click to the wallet created on Testnet. An oracle owned by that wallet took 14 s, and a group of three 15 s | Two runs on a local copy with a virtual authenticator on December 18, 2026 |
+| Size of the page | 2.4 MB in one file, up from 1.9 MB before the passkey library and its own copy of the Stellar SDK | `npm run build` on December 18, 2026 |

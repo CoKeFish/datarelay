@@ -6,11 +6,14 @@ import { definition, rulePreimage, toObservation, type Limits, type Origin } fro
 import type { Reading } from './sources'
 
 // Nothing here can reach an account that holds real money.
-const rpcUrl = 'https://soroban-testnet.stellar.org'
-const networkPassphrase = Networks.TESTNET
+export const rpcUrl = 'https://soroban-testnet.stellar.org'
+export const networkPassphrase = Networks.TESTNET
 const friendbot = 'https://friendbot.stellar.org/?addr='
 const server = new rpc.Server(rpcUrl)
+export const rpcServer = server
 export const registryId = bridge.contracts.registry.id
+/** The smart-wallet code of a passkey wallet: the one passkey-kit 0.20 names as canonical. */
+export const walletWasmHash = '97ce047884106b1c6c3bb40b8973cc48db1c4dad95c9e20462bf2c701daa764e'
 export const freightId = bridge.contracts.freight.id
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))

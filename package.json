@@ -33,6 +33,7 @@
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@stellar/stellar-sdk": "17.5.0",
     "lucide-react": "^0.577.0",
+    "passkey-kit": "^0.20.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "topojson-client": "^3.1.0",
