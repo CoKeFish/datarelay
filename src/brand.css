@@ -1253,7 +1253,7 @@ a:focus-visible {
     padding-inline: 5px;
   }
   .options {
-    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 405px) {
@@ -1289,4 +1289,112 @@ a:focus-visible {
     font-size: 10px;
     padding: 2px;
   }
+}
+
+.flow-title {
+  font-size: 16px;
+  color: var(--accent);
+  outline: none;
+}
+.flow-more {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.flow-more summary,
+.group-rows summary {
+  font-size: 14px;
+  font-weight: 580;
+  color: var(--accent);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.group-rows summary {
+  padding: 14px 20px;
+  background: #f1eaff;
+}
+.publication-item {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.publication-item .between,
+.review-row .metric {
+  flex-wrap: wrap;
+}
+.publication-item .val {
+  white-space: normal;
+}
+.limit-line {
+  display: block;
+}
+.dialog-body .hint {
+  font-size: 13px;
+}
+.panel h2 {
+  font-size: 19px;
+}
+.panel h2 svg {
+  color: var(--accent);
+}
+.panel .examples button,
+.hero .examples button {
+  min-height: 40px;
+}
+.panel .examples {
+  margin: 14px 0 4px;
+  gap: 10px;
+}
+@media (max-width: 540px) {
+  .options button,
+  .row .status,
+  .row .val small,
+  .identity small,
+  .environment {
+    font-size: 12px;
+  }
+  .dialog-body .actions button {
+    min-height: 42px;
+  }
+  .dialog-body .actions .primary {
+    flex: 1;
+  }
+  .dialog-body .actions .primary,
+  .dialog-body .wide,
+  .panel .wide {
+    white-space: normal;
+    height: auto;
+    min-height: 44px;
+    padding-block: 8px;
+  }
+  .panel .examples button {
+    min-height: 44px;
+  }
+}
+
+.Pending {
+  background: #fff0ca;
+  color: #865010;
+}
+.review-row.compact .metric {
+  padding: 10px 14px;
+}
+.review-row.compact .metric .val {
+  font-size: 21px;
+}
+.review-row.compact .flow-more {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.review-row.compact summary {
+  padding-block: 6px;
+  font-size: 13px;
+}
+.review-row.compact .metric > div {
+  min-width: 0;
+}
+.review-row.compact + .review-row.compact {
+  margin-top: 6px;
 }

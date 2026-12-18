@@ -33,16 +33,16 @@ The registry can serve other applications. The freight contract is one independe
 | Task | Where to start | Outcome |
 | --- | --- | --- |
 | Review the example | How it works | Trace the container rate through to the recorded Testnet receipt. |
-| Create an oracle | Create oracle or Launch app | Choose a preset or a public HTML or JSON address, review the readings and interval, then create separate oracles or group their values under one ID. |
-| Inspect a reading | Oracles | Review evidence, freshness, units and publication state. A live reading can be published to Testnet. |
-| Test a decision | Playground | Try a wrong category, an expired rate, a valid order and a duplicate. Activity records the local results. |
+| Create an oracle | Create oracle or Launch app | Choose a preset or a public HTML or JSON address, review the readings and interval, then create and publish the selected data to Stellar Testnet, optionally grouped under one ID. |
+| Inspect a reading | Oracles | Review evidence, freshness, units and publication state. Verify the transaction or retry a pending publication. |
+| Test a decision | Payments | Try a wrong category, an expired rate, a valid order and a duplicate. Inspect the contract response and the transaction for a successful payment. |
 | Verify delivery | Testnet proof | Inspect recorded contract IDs and transactions, or open Templates to inspect the deployments. |
 
 ## Capabilities and Constraints
 
 | Source | Who checks it | When it updates |
 | --- | --- | --- |
-| Built-in sample | Browser | Replays an example locally. Samples cannot be published. |
+| Offline HTML sample | Browser | Replays an example locally. Samples cannot be published. |
 | Reviewed source | Browser and configured publishing service | Once registered with the service, the service reads the source independently and can keep publishing after the browser closes. Without a service publisher the browser handles updates. |
 | Custom public HTML or JSON | DataRelay server | The server reads the chosen location on the page. The publishing service can keep managed oracles updated after the browser closes. |
 
@@ -50,7 +50,7 @@ The registry can serve other applications. The freight contract is one independe
 - The [service schedule](.github/workflows/update-oracles.yml) requests checks twice an hour. Execution can be late. A requested interval is not a delivery guarantee.
 - A failed refresh retains the previous reading and exposes the error. The contract also checks authorization, limits and freshness. A designated publisher attests to the observation. An evidence hash identifies the retained text but cannot establish that the source was accurate.
 - Browser state includes local history and a disposable Testnet account. Never use real funds or paste API credentials. Published source metadata is public.
-- **Simulate payment** runs the shared Rust rule locally and displays simulated USDC. **Pay on Testnet** requires a published oracle and submits an order in test XLM. Keep the actions and units distinct.
+- The website uses live readings and test XLM. Creation requires registration and a confirmed publication. Only the offline HTML walkthrough uses simulated USDC.
 - The standalone HTML supports a sample walkthrough offline. Publisher reads and Testnet operations require a connection.
 
 ## Brand Commitments

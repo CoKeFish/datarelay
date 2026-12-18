@@ -1,10 +1,10 @@
-import { t, label } from '../i18n'
+import { t, label, numberText } from '../i18n'
 import { useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
-import { makeFeed, meta, type Feed } from '../engine'
+import { makeFeed, meta, offline, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
-import { defaultChange, type Origin } from '../rule'
-import { periods, type Reading } from '../sources'
+import { defaultChange, limitsFor, webDecimals, type Origin } from '../rule'
+import { intervalName, periods, type Reading } from '../sources'
 import { Evidence, Val } from './ui'
 
 export type Draft = { origin: Origin; reading: Reading; name: string }
@@ -37,14 +37,37 @@ function rescale(draft: Draft, divide: number): Partial<Draft> | undefined {
   }
 }
 
-function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>) => void }) {
+function DraftRow({
+  draft,
+  edit,
+  multiple,
+  invalid,
+}: {
+  multiple: boolean
+  invalid: boolean
+  draft: Draft
+  edit: (patch: Partial<Draft>) => void
+}) {
   const { origin, reading, name } = draft
   const info = meta(origin)
+  const nameField = (
+    <label>
+      {t('Oracle name')}
+      <input
+        maxLength={50}
+        required
+        value={name}
+        onChange={(e) => edit({ name: e.target.value })}
+      />
+    </label>
+  )
   return (
-    <div className="review-row">
+    <div className={multiple ? 'review-row compact' : 'review-row'}>
       <div className="metric between">
         <div>
-          <div className="small-title">{origin.web ? info.field : label(info.field)}</div>
+          <div className="small-title">
+            {multiple ? name : origin.web ? info.field : label(info.field)}
+          </div>
           <Val k={origin.key} n={reading.value} unit={info.unit} />
         </div>
         <span className="passed">
@@ -52,57 +75,51 @@ function DraftRow({ draft, edit }: { draft: Draft; edit: (patch: Partial<Draft>)
           {t('Checks passed')}
         </span>
       </div>
-      <Evidence k={origin.key} r={reading} web={origin.web} />
-      <div className={origin.key === 'web' ? 'two-field' : ''}>
-        <label>
-          {t('Oracle name')}
-          <input
-            maxLength={50}
-            required
-            value={label(name)}
-            onChange={(e) => edit({ name: e.target.value })}
-          />
-        </label>
+      <details className="flow-more" open={invalid || undefined}>
+        <summary>
+          {multiple ? t('Details and name') : t('Source evidence')} ·{' '}
+          {reading.sample ? t('Sample') : info.org}
+        </summary>
+        <Evidence k={origin.key} r={reading} web={origin.web} />
+        {multiple && nameField}
+      </details>
+      <div>
+        {!multiple && nameField}
         {origin.key === 'web' && (
-          <>
-            <label>
-              {t('Unit (optional)')}
-              <input
-                maxLength={10}
-                placeholder="USD, %, °C"
-                value={origin.web.unit}
-                onChange={(e) =>
-                  edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
-                }
-              />
-            </label>
-            <label>
-              {t('Scale')}
-              <select
-                value={origin.web.divide}
-                onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
-              >
-                {scales.map((scale) => (
-                  <option key={scale} value={scale} disabled={!rescale(draft, scale)}>
-                    {label(scaleNames[scale])}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
+          <details className="flow-more">
+            <summary>{t('Unit and scale')}</summary>
+            <div className="two-field">
+              <label>
+                {t('Unit (optional)')}
+                <input
+                  maxLength={10}
+                  placeholder="USD, %, °C"
+                  value={origin.web.unit}
+                  onChange={(e) =>
+                    edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
+                  }
+                />
+              </label>
+              <label>
+                {t('Scale')}
+                <select
+                  value={origin.web.divide}
+                  onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
+                >
+                  {scales.map((scale) => (
+                    <option key={scale} value={scale} disabled={!rescale(draft, scale)}>
+                      {label(scaleNames[scale])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
         )}
       </div>
     </div>
   )
 }
-function hint(valid: boolean, sample: boolean) {
-  if (!valid) return t('Give each oracle a distinct name, and the composite a name too.')
-  if (sample) return t('Samples replay the same example and stay in this browser.')
-  return t(
-    'Scheduled checks run while this dashboard is open. Publish to Testnet from the next screen.',
-  )
-}
-
 export type ReviewOptions = {
   frequency: number
   change: number
@@ -130,7 +147,15 @@ export function Review({
   const [groupName, setGroupName] = useState(saved?.groupName ?? '')
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
-  const valid = distinct && (!composite || Boolean(groupName.trim()))
+  const error = !names.every(Boolean)
+    ? t('Name each value.')
+    : !distinct
+      ? t('Use a different name for each value.')
+      : composite && !groupName.trim()
+        ? t('Enter a group name.')
+        : ''
+  const valid = !error
+  const share = changes[change][1]
   const hasFree = drafts.some((d) => d.origin.key === 'web')
 
   function create() {
@@ -152,39 +177,6 @@ export function Review({
         if (valid) create()
       }}
     >
-      {drafts.map((draft, i) => (
-        <DraftRow
-          key={i}
-          draft={draft}
-          edit={(patch) =>
-            setDrafts((rows) => rows.map((row, n) => (n === i ? { ...row, ...patch } : row)))
-          }
-        />
-      ))}
-      <div className={hasFree ? 'two-field' : ''}>
-        <label>
-          {t('Refresh every')}
-          <select value={frequency} onChange={(e) => setFrequency(Number(e.target.value))}>
-            {Object.entries(periods).map(([value, name]) => (
-              <option key={value} value={value}>
-                {name === 'hour' ? t('1 hour') : name === 'day' ? t('24 hours') : label(name)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {hasFree && (
-          <label>
-            {t('Largest change accepted')}
-            <select value={change} onChange={(e) => setChange(Number(e.target.value))}>
-              {changes.map(([name], i) => (
-                <option key={name} value={i}>
-                  {label(name)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
       {drafts.length > 1 && (
         <>
           <label className="check-label">
@@ -193,15 +185,15 @@ export function Review({
               checked={composite}
               onChange={(e) => setComposite(e.target.checked)}
             />
-            {t('Keep them in one composite oracle')}
+            {t('Group these values under one ID')}
           </label>
           {composite && (
             <label>
-              {t('Composite name')}
+              {t('Group name')}
               <input
                 maxLength={32}
                 required
-                placeholder={t('Game prices')}
+                aria-describedby={!groupName.trim() ? 'review-note' : undefined}
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
               />
@@ -209,7 +201,69 @@ export function Review({
           )}
         </>
       )}
-      <p className="hint">{hint(valid, drafts[0].reading.sample)}</p>
+      {drafts.map((draft, i) => (
+        <DraftRow
+          key={i}
+          draft={draft}
+          multiple={drafts.length > 1}
+          invalid={!names[i] || names.indexOf(names[i]) !== i}
+          edit={(patch) =>
+            setDrafts((rows) => rows.map((row, n) => (n === i ? { ...row, ...patch } : row)))
+          }
+        />
+      ))}
+      <details className="flow-more">
+        <summary>
+          {t('Refresh every')} {intervalName(frequency)}
+          {hasFree ? ' · ' + t('Change limit') + ' ' + label(changes[change][0]) : ''}
+        </summary>
+        <div className={hasFree ? 'two-field' : ''}>
+          <label>
+            {t('Refresh every')}
+            <select value={frequency} onChange={(e) => setFrequency(Number(e.target.value))}>
+              {Object.entries(periods).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name === 'hour' ? t('1 hour') : name === 'day' ? t('24 hours') : label(name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {hasFree && (
+            <label>
+              {t('Largest change accepted')}
+              <select value={change} onChange={(e) => setChange(Number(e.target.value))}>
+                {changes.map(([name], i) => (
+                  <option key={name} value={i}>
+                    {label(name)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+        {hasFree && share !== null && (
+          <p className="hint">
+            {t('Changes between readings are limited to a percentage of the initial value.')}
+            {drafts.map(({ origin, reading, name }, i) => {
+              const { maxDelta, min, max } = limitsFor(origin, reading.value, share)
+              return (
+                <span key={i} className="limit-line">
+                  {name} ·{' '}
+                  {maxDelta === max - min
+                    ? t('Any change')
+                    : '±' + numberText(Number(maxDelta) / 10 ** webDecimals)}
+                </span>
+              )
+            })}
+          </p>
+        )}
+      </details>
+      <p className="hint" id="review-note" role="status">
+        {error ||
+          (offline
+            ? t('Samples replay the same example and stay in this browser.')
+            : t('The URL and values will be public on Stellar Testnet. Only test funds are used.'))}
+      </p>
       <div className="actions">
         <button
           type="button"
@@ -220,11 +274,11 @@ export function Review({
         </button>
         <button className="primary" disabled={!valid}>
           <Check />
-          {composite
-            ? t('Create composite oracle')
-            : drafts.length === 1
-              ? t('Approve & create')
-              : t('Create {n} oracles', { n: drafts.length })}
+          {offline
+            ? t('Approve & create')
+            : composite || drafts.length === 1
+              ? t('Create and publish')
+              : t('Create and publish {n}', { n: drafts.length })}
         </button>
       </div>
     </form>

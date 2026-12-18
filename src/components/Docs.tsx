@@ -13,7 +13,7 @@ export function Docs() {
         [
           Globe2,
           'Choose a source',
-          'Paste any public HTTPS page or JSON address, or choose a preset. DataRelay lists the numbers it finds in tables, text and JSON. Each one you select becomes an oracle. Units are labels you supply.',
+          'Paste a public page or API URL. Choose the values you need. You can group several under one ID.',
         ],
         [
           ShieldCheck,
@@ -28,12 +28,12 @@ export function Docs() {
         [
           FlaskConical,
           'Try a payment',
-          'In Playground, test a freight order with the wrong category, an expired rate or a repeated order ID. If its oracle is published, the same order can be settled by the contract with test XLM.',
+          'Publish a freight rate and open Payments. The contract checks the category, service date and order ID before paying in test XLM.',
         ],
         [
           Database,
           'What is local',
-          'Feeds, history and simulated payments stay in this browser until you publish. Publishing uses a disposable Testnet account whose key is stored here. Never send it real funds. Initial trends are illustrative.',
+          'The account key and history stay in this browser. Published data is public on Stellar Testnet. Never send real funds to this account.',
         ],
       ].map(([Icon, title, copy]) => {
         const Symbol = Icon as typeof Globe2

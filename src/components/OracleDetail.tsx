@@ -1,6 +1,6 @@
 import { t, label } from '../i18n'
 import { ArrowRight, FlaskConical, Pause, Play, RefreshCw, ScanSearch, Trash2 } from 'lucide-react'
-import { meta, offline, type Feed } from '../engine'
+import { meta, offline, onChain, type Feed } from '../engine'
 import { stamp, displayName } from '../format'
 import { Chart } from '../Relay'
 import { intervalName, isFreight } from '../sources'
@@ -84,17 +84,12 @@ export function OracleDetail({
       )}
       <Evidence web={feed.web} k={feed.key} r={reading} />
       <TestnetPanel feed={feed} busy={busy} publish={publish} />
-      <LocalId key={feed.id} id={feed.id} />
-      {feed.key !== 'web' && (
-        <details className="template-details">
-          <summary>{t('Deploy a separate registry')}</summary>
-          <p className="hint">
-            {t(
-              'Export this preset with default limits to install your own contracts from the CLI.',
-            )}
-          </p>
-          <DownloadTemplate template={makeTemplate('oracle-' + feed.key, [feed.key])} />
-        </details>
+      {isFreight(feed.key) && (offline || onChain(feed)) && (
+        <button className="wide" onClick={test}>
+          <FlaskConical />
+          {offline ? t('Test in Playground') : t('Payments')}
+          <ArrowRight />
+        </button>
       )}
       <div className="actions">
         <button
@@ -114,13 +109,21 @@ export function OracleDetail({
           {refreshLabel(feed, busy)}
         </button>
       </div>
-      {isFreight(feed.key) && (
-        <button className="wide" onClick={test}>
-          <FlaskConical />
-          {t('Test in Playground')}
-          <ArrowRight />
-        </button>
-      )}
+      <details className="flow-more">
+        <summary>{t('Technical details')}</summary>
+        <LocalId key={feed.id} id={feed.id} />
+        {feed.key !== 'web' && (
+          <details className="template-details">
+            <summary>{t('Deploy a separate registry')}</summary>
+            <p className="hint">
+              {t(
+                'Export this preset with default limits to install your own contracts from the CLI.',
+              )}
+            </p>
+            <DownloadTemplate template={makeTemplate('oracle-' + feed.key, [feed.key])} />
+          </details>
+        )}
+      </details>
     </ModalBox>
   )
 }

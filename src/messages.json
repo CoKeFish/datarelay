@@ -558,14 +558,8 @@
     "Las verificaciones locales se ejecutan con la página abierta. El servicio sigue actualizando los oráculos que gestiona al cerrar la página. Los ejemplos repiten su valor.",
     "As verificações locais são feitas com a página aberta. O serviço continua atualizando os oráculos que gerencia depois que você fecha a página. Os exemplos repetem o mesmo valor."
   ],
-  "Composite published to Testnet": [
-    "Oráculo compuesto publicado en Testnet",
-    "Oráculo composto publicado na Testnet"
-  ],
-  "composite #{id} · {n} values": [
-    "compuesto n.º {id} · {n} valores",
-    "composto nº {id} · {n} valores"
-  ],
+  "Composite published to Testnet": ["Grupo publicado en Testnet", "Grupo publicado na Testnet"],
+  "composite #{id} · {n} values": ["grupo n.º {id} · {n} datos", "grupo nº {id} · {n} dados"],
   "No numbers found. The page may draw its content with scripts or ask for a login.": [
     "No se encontraron cifras. La página podría usar scripts o pedir que inicies sesión.",
     "Nenhum número encontrado. A página pode usar scripts ou exigir login."
@@ -762,5 +756,104 @@
   "This page needs a browser, and this server has none.": [
     "Esta página necesita un navegador y este servidor no tiene.",
     "Esta página precisa de um navegador, e este servidor não tem."
-  ]
+  ],
+  "Paste a URL": ["Pega una URL", "Cole uma URL"],
+  "Verify the data": ["Verifica los datos", "Confira os dados"],
+  "Choose your data": ["Elige los datos", "Escolha os dados"],
+  "Or try a source": ["O prueba una fuente", "Ou experimente uma fonte"],
+  "Review data": ["Verificar datos", "Verificar dados"],
+  "You can group these values in the next step.": [
+    "En el siguiente paso puedes agrupar estos datos.",
+    "Você pode agrupar estes dados na próxima etapa."
+  ],
+  "{n} selected · max {max}": [
+    "{n} seleccionados · máximo {max}",
+    "{n} selecionados · máximo {max}"
+  ],
+  "Unit and scale": ["Unidad y escala", "Unidade e escala"],
+  "Name each value.": ["Dale un nombre a cada dato.", "Dê um nome a cada dado."],
+  "Use a different name for each value.": [
+    "Usa nombres distintos para cada dato.",
+    "Use nomes diferentes para cada dado."
+  ],
+  "Enter a group name.": ["Escribe el nombre del grupo.", "Digite o nome do grupo."],
+  "Group these values under one ID": [
+    "Agrupar datos con un mismo ID",
+    "Agrupar dados com um único ID"
+  ],
+  "Group name": ["Nombre del grupo", "Nome do grupo"],
+  "Change limit": ["Límite de cambio", "Limite de variação"],
+  "Changes between readings are limited to a percentage of the initial value.": [
+    "El cambio máximo entre lecturas se calcula sobre el valor inicial.",
+    "A variação máxima entre leituras é calculada sobre o valor inicial."
+  ],
+  "The URL and values will be public on Stellar Testnet. Only test funds are used.": [
+    "La URL y los datos serán públicos en Stellar Testnet. Solo se usan fondos de prueba.",
+    "A URL e os dados serão públicos na Stellar Testnet. Só são usados fundos de teste."
+  ],
+  "Create and publish": ["Crear y publicar", "Criar e publicar"],
+  "Create and publish {n}": ["Crear y publicar {n}", "Criar e publicar {n}"],
+  "Pending": ["Pendiente", "Pendente"],
+  "{n} values": ["{n} datos", "{n} dados"],
+  "Published on Stellar Testnet": ["Publicado en Stellar Testnet", "Publicado na Stellar Testnet"],
+  "Publishing to Stellar Testnet…": [
+    "Publicando en Stellar Testnet…",
+    "Publicando na Stellar Testnet…"
+  ],
+  "Publication incomplete": ["Publicación incompleta", "Publicação incompleta"],
+  "Keep this tab open until Stellar confirms the transaction.": [
+    "Mantén esta pestaña abierta hasta que Stellar confirme la transacción.",
+    "Mantenha esta aba aberta até a Stellar confirmar a transação."
+  ],
+  "Registered · awaiting first reading": [
+    "Registrado · falta la primera lectura",
+    "Registrado · aguardando a primeira leitura"
+  ],
+  "Retry publication": ["Reintentar publicación", "Tentar publicar novamente"],
+  "View oracle": ["Ver oráculo", "Ver oráculo"],
+  "Payments": ["Pagos", "Pagamentos"],
+  "Pay the freight surcharge in test XLM using a published rate.": [
+    "Paga el recargo de flete con XLM de prueba usando una tarifa publicada.",
+    "Pague o adicional de frete em XLM de teste com uma tarifa publicada."
+  ],
+  "Try freight": ["Probar con flete", "Testar com frete"],
+  "Previous Testnet payment": ["Pago anterior en Testnet", "Pagamento anterior na Testnet"],
+  "Group #{id}": ["Grupo n.º {id}", "Grupo nº {id}"],
+  "Publish group to Testnet": ["Publicar grupo en Testnet", "Publicar grupo na Testnet"],
+  "Publish all values in “{name}” under one Testnet ID.": [
+    "Publica todos los datos de «{name}» con un mismo ID en Testnet.",
+    "Publique todos os dados de “{name}” com o mesmo ID na Testnet."
+  ],
+  "Publish a freight rate to pay your first order.": [
+    "Publica una tarifa de flete para pagar tu primer pedido.",
+    "Publique uma tarifa de frete para pagar seu primeiro pedido."
+  ],
+  "Estimated surcharge": ["Recargo estimado", "Adicional estimado"],
+  "Base amount (test XLM)": ["Importe base (XLM de prueba)", "Valor base (XLM de teste)"],
+  "View a previous Testnet payment": [
+    "Ver un pago anterior en Testnet",
+    "Ver um pagamento anterior na Testnet"
+  ],
+  "Paste a public page or API URL. Choose the values you need. You can group several under one ID.": [
+    "Pega la URL de una página o API pública. Elige los datos que necesitas. Puedes agrupar varios con un mismo ID.",
+    "Cole a URL de uma página ou API pública. Escolha os dados necessários. Você pode agrupar vários em um único ID."
+  ],
+  "Publish a freight rate and open Payments. The contract checks the category, service date and order ID before paying in test XLM.": [
+    "Publica una tarifa de flete y abre Pagos. El contrato verifica la categoría, la fecha del servicio y el ID del pedido antes de pagar en XLM de prueba.",
+    "Publique uma tarifa de frete e abra Pagamentos. O contrato verifica a categoria, a data do serviço e o ID do pedido antes de pagar em XLM de teste."
+  ],
+  "The account key and history stay in this browser. Published data is public on Stellar Testnet. Never send real funds to this account.": [
+    "La clave de la cuenta y el historial se guardan en este navegador. Los datos publicados son públicos en Stellar Testnet. Nunca envíes fondos reales a esta cuenta.",
+    "A chave da conta e o histórico ficam neste navegador. Os dados publicados são públicos na Stellar Testnet. Nunca envie fundos reais para esta conta."
+  ],
+  "Details and name": ["Detalles y nombre", "Detalhes e nome"],
+  "Public HTTPS page or API. Never paste passwords or API keys.": [
+    "Página o API pública con HTTPS. No pegues claves ni contraseñas.",
+    "Página ou API pública com HTTPS. Não cole chaves nem senhas."
+  ],
+  "Failed to fetch": [
+    "No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.",
+    "Não foi possível conectar. Verifique sua conexão e tente novamente."
+  ],
+  "Technical details": ["Detalles técnicos", "Detalhes técnicos"]
 }

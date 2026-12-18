@@ -1,5 +1,5 @@
 import { t, label as translate, numberText, label } from '../i18n'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Copy,
   ExternalLink,
@@ -11,13 +11,19 @@ import {
   Truck,
   X,
 } from 'lucide-react'
-import { fromServer, serviceInfo, type Feed } from '../engine'
+import { fromServer, serviceInfo, onChain, type Feed } from '../engine'
 import { shortDate, localizedValue as valueText } from '../format'
 import { spotUrl, type Spot, type WebField } from '../recipe'
 import { isFreight, sources, type Reading } from '../sources'
 
 export function badge(f: Feed) {
-  return f.error ? 'Blocked' : f.paused ? 'Paused' : 'Active'
+  return f.error
+    ? 'Blocked'
+    : f.paused
+      ? 'Paused'
+      : !f.readings[0].sample && !onChain(f)
+        ? 'Pending'
+        : 'Active'
 }
 const problems = { changed: 'Page changed', blocked: 'Site blocked', unreachable: 'No answer' }
 export function Status({ feed }: { feed: Feed }) {
@@ -91,7 +97,7 @@ export function ModalBox({
   title: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     document.body.style.overflow = 'hidden'

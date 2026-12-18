@@ -115,7 +115,7 @@ function PaymentProof() {
   return (
     <div className="proof">
       <p>
-        {t('Recorded on')}{' '}
+        {t('Previous Testnet payment')} · {t('Recorded on')}{' '}
         {shortDate(new Date(Number(payment.settledAt) * 1000).toISOString().slice(0, 10))} · Stellar
         Testnet
       </p>
@@ -147,11 +147,6 @@ function PaymentProof() {
         {t('The recipient balance stayed at')} {xlm(payment.afterDuplicate)}{' '}
         {t('XLM after the second attempt.')}
       </div>
-      <p className="hint">
-        {t(
-          'This receipt comes from a separate Testnet run. Playground simulations and new dashboard oracles stay local.',
-        )}
-      </p>
     </div>
   )
 }
