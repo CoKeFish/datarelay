@@ -1,6 +1,6 @@
 // What the public directory shows for each oracle of the registry. Everything comes from
 // the chain: nobody has to sign in to read it, and no name is invented for it.
-import { decodeSource, locatorText } from './recipe'
+import { decodeSource, locatorText, type Locator } from './recipe'
 import { refreshSeconds } from './rule'
 import { keys, sources, type Key } from './sources'
 
@@ -29,6 +29,31 @@ export const isFresh = (item: Listed, now: number) =>
   !item.paused && item.at !== undefined && now - item.at <= item.maxAge
 export const checkedEvery = (item: Listed) => refreshSeconds(item.maxAge)
 
+/** Steps of a JSON address that only hold other data and say nothing about the number. */
+const holders = new Set(['data', '_embedded', 'records', 'results', 'result', 'items', 'rows'])
+const spaced = (key: string) =>
+  key
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+const metrics = { price: 'Price', original: 'Price before discount', discount: 'Discount' }
+
+/**
+ * Where the number is, the way a person would say it. Nothing is invented: every word
+ * comes from the rule on the chain. `locatorText` stays as the exact position.
+ */
+export function nameOf(locator: Locator) {
+  if (locator.kind === 'offer') return metrics[locator.metric] + ' · package ' + locator.packageId
+  if (locator.kind !== 'json') return locatorText(locator)
+  const parts = locator.path
+    // A row step such as "?code=AQUA" is known by its value.
+    .map((step) => (step.startsWith('?') ? step.slice(step.indexOf('=') + 1) : step))
+    .filter((step) => !holders.has(step))
+    .map(spaced)
+    .filter(Boolean)
+  return parts.length ? parts.join(' · ') : locatorText(locator)
+}
+
 /** What an oracle reads, in words: where the number is, and on which site. */
 export function describeListed({ category, source }: Listed) {
   const key = keys.find((k) => k === category) as Key | undefined
@@ -36,9 +61,50 @@ export function describeListed({ category, source }: Listed) {
   const recipe = category === 'web' ? decodeSource(source) : null
   if (!recipe) return { title: category, host: '', url: '' }
   return {
-    title: locatorText(recipe.locator),
+    title: nameOf(recipe.locator),
     host: new URL(recipe.url).hostname,
     url: recipe.url,
     browser: recipe.via === 'browser',
+    position: locatorText(recipe.locator),
   }
 }
+
+/** Two oracles read the same data when their rules name the same number of the same page. */
+const sameData = (item: Listed) => [item.category, item.source, item.unit].join('\n')
+export type Row = { item: Listed; copies: Listed[] }
+
+/**
+ * One row for each piece of data. Anyone can register an oracle, so the same number is
+ * often registered many times. The row shows the copy a contract should prefer: one with
+ * a reading in force, then one the service keeps updated, then the one with most readings.
+ */
+export function collapse(feeds: Listed[], now: number, service?: string): Row[] {
+  const rank = (item: Listed) => [
+    isFresh(item, now) ? 0 : 1,
+    item.publisher === service ? 0 : 1,
+    -item.seq,
+    item.id,
+  ]
+  const better = (a: Listed, b: Listed) => {
+    const x = rank(a)
+    const y = rank(b)
+    const at = x.findIndex((value, i) => value !== y[i])
+    return at < 0 ? 0 : x[at] - y[at]
+  }
+  const groups = new Map<string, Listed[]>()
+  for (const item of feeds)
+    groups.set(sameData(item), [...(groups.get(sameData(item)) ?? []), item])
+  return [...groups.values()].map((group) => {
+    const [item, ...copies] = group.sort(better)
+    return { item, copies }
+  })
+}
+
+/** Readings in force first, then the oracles with most readings, then the oldest. */
+export const inOrder = (rows: Row[], now: number) =>
+  rows.sort(
+    (a, b) =>
+      Number(isFresh(b.item, now)) - Number(isFresh(a.item, now)) ||
+      b.item.seq - a.item.seq ||
+      a.item.id - b.item.id,
+  )

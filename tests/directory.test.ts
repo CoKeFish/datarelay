@@ -2,8 +2,16 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { createDirectory } from '../server/directory'
 import type { Registry } from '../src/chain'
-import { checkedEvery, describeListed, isFresh, type Listed } from '../src/directory'
-import { encodeSource } from '../src/recipe'
+import {
+  checkedEvery,
+  collapse,
+  describeListed,
+  inOrder,
+  isFresh,
+  nameOf,
+  type Listed,
+} from '../src/directory'
+import { encodeSource, locatorText, type Locator } from '../src/recipe'
 
 const source = encodeSource({
   url: 'https://www.example.org/rates',
@@ -87,6 +95,7 @@ test('a listed oracle says what it reads and whether its reading can still be us
     host: 'www.example.org',
     url: 'https://www.example.org/rates',
     browser: false,
+    position: 'JPY · column 3',
   })
   assert.equal(checkedEvery(item), 3600)
   assert.equal(isFresh(item, 1000 + 10800), true)
@@ -94,4 +103,77 @@ test('a listed oracle says what it reads and whether its reading can still be us
   assert.equal(isFresh({ ...item, paused: true }, 1001), false)
   assert.equal(isFresh({ ...item, at: undefined }, 1001), false)
   assert.equal(describeListed({ ...item, category: 'container', source: 'x' }).host, 'Old Dominion')
+})
+
+test('a number is named the way a person would say it, with words from its rule only', () => {
+  const json = (...path: string[]): Locator => ({ kind: 'json', path })
+  assert.equal(nameOf(json('rates', 'JPY')), 'rates · JPY')
+  assert.equal(nameOf(json('_embedded', 'records', '?code=AQUA', 'price')), 'AQUA · price')
+  assert.equal(
+    nameOf(json('1174180', 'data', 'price_overview', 'final')),
+    '1174180 · price overview · final',
+  )
+  assert.equal(
+    nameOf({ kind: 'offer', packageId: '82712', currency: 'COP', metric: 'price' }),
+    'Price · package 82712',
+  )
+  // With nothing left to say, the exact position is the name.
+  assert.equal(nameOf(json('data')), locatorText(json('data')))
+})
+
+test('a list nobody asked for in a while is renewed before it is given', async (t) => {
+  const start = 1_800_000_000_000
+  t.mock.timers.enable({ apis: ['Date'], now: start })
+  const { seq, registry } = fakeRegistry()
+  const directory = createDirectory(() => Promise.resolve(registry))
+  await directory.list()
+  seq[2] = 1n
+  t.mock.timers.setTime(start + 10 * 60 * 1000)
+  const { feeds, updated } = await directory.list()
+  assert.equal(feeds.find((f) => f.id === 2)?.seq, 1)
+  assert.equal(updated, (start + 10 * 60 * 1000) / 1000)
+})
+
+test('the same data registered many times is one row, with the copy to prefer', () => {
+  const base: Listed = {
+    id: 0,
+    owner: 'GOWNER',
+    publisher: 'GPUB',
+    category: 'web',
+    source,
+    unit: 'JPY',
+    maxAge: 10800,
+    paused: false,
+    seq: 1,
+    value: 172.65,
+    at: 15000,
+  }
+  const feeds: Listed[] = [
+    // The most readings, but the last one expired.
+    { ...base, id: 1, seq: 9, at: 1000 },
+    { ...base, id: 2 },
+    // Kept updated by the service.
+    { ...base, id: 3, publisher: 'GSERVICE' },
+    // Another unit is other data.
+    { ...base, id: 4, seq: 5, unit: 'USD' },
+  ]
+  const rows = collapse(feeds, 20000, 'GSERVICE')
+  assert.deepEqual(
+    rows.map((row) => [row.item.id, row.copies.map((copy) => copy.id)]),
+    [
+      [3, [2, 1]],
+      [4, []],
+    ],
+  )
+  // The oracle with most readings comes first.
+  assert.deepEqual(
+    inOrder(rows, 20000).map((row) => row.item.id),
+    [4, 3],
+  )
+  // An expired reading goes after every reading in force.
+  const expired = collapse([{ ...base, id: 5, seq: 50, at: 1000, unit: 'EUR' }], 20000)
+  assert.deepEqual(
+    inOrder([...expired, ...rows], 20000).map((row) => row.item.id),
+    [4, 3, 5],
+  )
 })

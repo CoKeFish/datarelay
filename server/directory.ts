@@ -5,6 +5,8 @@ import type { Directory, Listed } from '../src/directory'
 
 /** The list is gathered again after this many seconds. */
 const keepFor = 60
+/** A list older than this is renewed before it is given: an oracle checked every five minutes has a newer reading by then. */
+const waitAfter = 180
 /** Oracles asked about at the same time, so gathering never floods the network node. */
 const atOnce = 20
 const now = () => Math.floor(Date.now() / 1000)
@@ -74,10 +76,16 @@ export function createDirectory(
   }
 
   return {
-    /** Every oracle, newest first. A list that is a minute old is renewed behind the answer. */
+    /**
+     * Every oracle, newest first. A list that is a minute old is renewed behind the answer,
+     * and one that nobody asked for in a while is renewed first.
+     */
     async list(): Promise<Directory> {
+      const age = now() - updated
       if (!updated) await start()
-      else if (now() - updated > keepFor) void start().catch(() => {})
+      // When the registry cannot be read, an old list is better than none.
+      else if (age > waitAfter) await start().catch(() => {})
+      else if (age > keepFor) void start().catch(() => {})
       const listed: Listed[] = [...feeds].map(([id, { feed, value, at }]) => ({
         id,
         owner: feed.owner,

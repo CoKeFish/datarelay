@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Clock3, Copy, Layers3, RefreshCw, Search } from 'lucide-react'
 import {
   checkedEvery,
+  collapse,
   describeListed,
+  inOrder,
   isFresh,
   type Directory as List,
   type Listed,
+  type Row,
 } from '../directory'
 import { fromServer, serviceInfo } from '../engine'
 import { contractUrl, relative, stamp } from '../format'
@@ -24,6 +27,21 @@ const written: Record<string, string> = {
 const unitText = (unit: string) => written[unit] ?? unit
 const account = (address: string) =>
   contractUrl(address).replace('/contract/', address.startsWith('C') ? '/contract/' : '/account/')
+
+/** Seconds after which a list counts as old. A five-minute oracle has a newer reading by then. */
+const tooOld = 120
+/**
+ * The server answers with the list it has and renews it behind the answer, so the first
+ * visitor after a quiet hour gets an old one. Show it, and ask again a moment later.
+ */
+async function latest(show: (list: List) => void, tries = 2): Promise<void> {
+  // Gathering the registry for the first visitor takes a few seconds.
+  const found = await fromServer<List>('directory', 60000)
+  show(found)
+  if (!tries || Date.now() / 1000 - found.updated <= tooOld) return
+  await new Promise((done) => setTimeout(done, 6000))
+  return latest(show, tries - 1)
+}
 
 function state(item: Listed, now: number) {
   if (item.paused) return 'Paused'
@@ -55,19 +73,21 @@ function Snippet({ text }: { text: string }) {
 }
 
 function Detail({
-  item,
+  row: { item, copies },
   registry,
   service,
   now,
   close,
 }: {
-  item: Listed
+  row: Row
   registry: string
   service?: string
   now: number
   close: () => void
 }) {
   const about = describeListed(item)
+  const others = copies.slice(0, 6).map((copy) => '#' + copy.id)
+  if (copies.length > others.length) others.push('+' + (copies.length - others.length))
   const call = item.group ? `get_group_latest(${item.group.id})` : `get_latest(${item.id})`
   const flag = item.group ? `get_group_latest --id ${item.group.id}` : `get_latest --id ${item.id}`
   const unit = unitText(item.unit)
@@ -98,6 +118,14 @@ function Detail({
             </dd>
           </>
         )}
+        {about.position && about.position !== about.title && (
+          <>
+            <dt>{t('Position on the page')}</dt>
+            <dd>
+              <code>{about.position}</code>
+            </dd>
+          </>
+        )}
         <dt>{t('Updated')}</dt>
         <dd>
           {item.at === undefined ? '—' : stamp(item.at * 1000)} ·{' '}
@@ -115,6 +143,14 @@ function Detail({
           <>
             <dt>{t('Group #{id}', { id: item.group.id })}</dt>
             <dd>{item.group.name.replaceAll('_', ' ')}</dd>
+          </>
+        )}
+        {copies.length > 0 && (
+          <>
+            <dt>{t('Same data')}</dt>
+            <dd>
+              {t('{n} more oracles read this number', { n: copies.length })}: {others.join(', ')}
+            </dd>
           </>
         )}
       </dl>
@@ -137,38 +173,55 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
   const [query, setQuery] = useState('')
   const [all, setAll] = useState(false)
   const [onlyMine, setOnlyMine] = useState(false)
-  const [open, setOpen] = useState<Listed>()
+  const [open, setOpen] = useState<Row>()
   const [service, setService] = useState<string>()
 
-  // Gathering the registry for the first visitor takes a few seconds.
-  const fetchList = () => fromServer<List>('directory', 60000)
   const failed = () => setError(t('Could not load the directory.'))
   function load() {
     setLoading(true)
     setError('')
-    void fetchList()
-      .then(setList, failed)
+    void latest(setList)
+      .catch(failed)
       .finally(() => setLoading(false))
   }
   useEffect(() => {
-    void fetchList()
-      .then(setList, failed)
+    void latest(setList)
+      .catch(failed)
       .finally(() => setLoading(false))
     void serviceInfo().then((info) => setService(info.address ?? undefined))
   }, [])
 
   const feeds = list?.feeds ?? []
-  const current = feeds.filter((item) => isFresh(item, now / 1000))
+  const at = now / 1000
   const words = query.trim().toLowerCase()
   const mineOnly = Boolean(wallet) && onlyMine
-  const shown = (all || words || mineOnly ? feeds : current).filter((item) => {
+  // What a visitor sees first: each piece of data once, and only readings in force.
+  const usual = collapse(
+    feeds.filter((item) => isFresh(item, at)),
+    at,
+    service,
+  )
+  const found = feeds.filter((item) => {
     if (mineOnly && item.owner !== wallet) return false
+    if (!all && !words && !mineOnly && !isFresh(item, at)) return false
     const about = describeListed(item)
-    return [item.id, about.title, about.host, item.unit, item.owner, item.group?.name]
+    return [
+      item.id,
+      about.title,
+      about.position,
+      about.host,
+      item.unit,
+      item.owner,
+      item.group?.name,
+    ]
       .join(' ')
       .toLowerCase()
       .includes(words)
   })
+  const shown = inOrder(
+    all ? found.map((item) => ({ item, copies: [] })) : collapse(found, at, service),
+    at,
+  )
   return (
     <>
       <div className="toolbar">
@@ -198,7 +251,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
           )}
           <label className="check-label">
             <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
-            {t('Show expired too ({n})', { n: feeds.length - current.length })}
+            {t('Show expired and repeated too ({n})', { n: feeds.length - usual.length })}
           </label>
           <button type="button" className="flat" disabled={loading} onClick={load}>
             <RefreshCw size={15} className={loading ? 'spin' : undefined} />
@@ -214,12 +267,13 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
             ))}
           </div>
         )}
-        {shown.map((item) => {
+        {shown.map((row) => {
+          const { item, copies } = row
           const about = describeListed(item)
           const status = state(item, now)
           const unit = unitText(item.unit)
           return (
-            <button className="row" key={item.id} onClick={() => setOpen(item)}>
+            <button className="row" key={item.id} onClick={() => setOpen(row)}>
               <span className="identity">
                 <Mark k={item.category as Key} />
                 <span>
@@ -227,6 +281,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
                   <small>
                     #{item.id} · {about.host}
                     {item.group && ' · ' + item.group.name.replaceAll('_', ' ')}
+                    {copies.length > 0 && ' · ' + t('{n} more read the same', { n: copies.length })}
                   </small>
                 </span>
               </span>
@@ -270,7 +325,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
       </div>
       {open && list && (
         <Detail
-          item={open}
+          row={open}
           registry={list.registry}
           service={service}
           now={now}

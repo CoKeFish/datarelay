@@ -952,7 +952,17 @@
     "Buscar por sitio, dato o dueño...",
     "Buscar por site, dado ou dono..."
   ],
-  "Show expired too ({n})": ["Ver también los vencidos ({n})", "Ver também os vencidos ({n})"],
+  "Show expired and repeated too ({n})": [
+    "Ver también vencidos y repetidos ({n})",
+    "Ver também vencidos e repetidos ({n})"
+  ],
+  "{n} more read the same": ["{n} más leen lo mismo", "mais {n} leem o mesmo"],
+  "Same data": ["Mismo dato", "Mesmo dado"],
+  "{n} more oracles read this number": [
+    "{n} oráculos más leen este número",
+    "Mais {n} oráculos leem este número"
+  ],
+  "Position on the page": ["Posición en la página", "Posição na página"],
   "Owner": ["Dueño", "Dono"],
   "Expired": ["Vencido", "Vencido"],
   "No reading yet": ["Sin lectura aún", "Sem leitura ainda"],

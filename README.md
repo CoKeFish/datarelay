@@ -68,7 +68,7 @@ Creating an oracle needs no key. Paying an order does: the page keeps a test acc
 ### 3. More to try
 
 - **An oracle of your own.** Select **Sign in** and **Create a passkey**. Your device keeps the passkey and a wallet is created for it on Testnet. With **Make it mine** ticked, the oracles you create belong to that wallet, and **Explore → Only mine** lists them.
-- **Every oracle, without creating one.** **Explore** lists all the oracles of the registry with their value, owner and how old the reading is. Select one to see the line a contract uses to read it.
+- **Every oracle, without creating one.** **Explore** lists the oracles of the registry with their value, owner and how old the reading is. Each piece of data appears once, however many times it was registered. Select one to see the line a contract uses to read it.
 - **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server and says so. **Data this page loads** lists the addresses behind the page, and the one with `/asset/?` gives every field of the 30 assets as a list.
 - **A store price.** Paste `https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co`. The suggestions are the current price in Colombian pesos and, during a sale, the original price and the discount.
 - **A whole list in one oracle.** Paste `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY` and choose **Select all** on **rates · per USD · 3 rows**. The review groups the three values under the name of the list, and one transaction registers them.
@@ -175,7 +175,7 @@ npm run dev
 
 Open the local URL printed by Vite. No environment variables are required. The optional ones are listed in [.env.example](.env.example). After editing Rust, restart the dev command to rebuild the embedded module.
 
-A local copy has no browser for pages drawn by scripts and no publishing service: those pages give no numbers, and an oracle is refreshed only while its page is open. [Hosting DataRelay](docs/hosting.md) adds both.
+`npm run dev` has no browser for pages drawn by scripts and no publishing service: those pages give no numbers, and an oracle is refreshed only while its page is open. [The service and the browser](#run-the-service-and-the-browser-too) start both on your machine.
 
 Run the linter and tests, type-check, build and serve the single-file app with web readings enabled.
 
@@ -187,6 +187,24 @@ npm run preview
 ```
 
 For offline use, open `dist/index.html` directly in a modern browser. That copy has five built-in samples and the **Playground**, which simulates payments in USDC. Nothing in it reaches Testnet.
+
+### Run the service and the browser too
+
+These commands start everything the hosted demo has. Use one terminal for each `node` command.
+
+```bash
+npm run server:build
+# Terminal 1: the browser that opens pages drawn by scripts, on port 8090.
+BROWSER_CHANNEL=chrome node build/browser.cjs
+# Terminal 2: the page, its API and the publishing service, on http://localhost:8080.
+DATARELAY_BROWSER=http://127.0.0.1:8090 node build/server.cjs
+```
+
+- `BROWSER_CHANNEL=chrome` uses the Google Chrome installed on the machine. Without Chrome, run `npx playwright-core install chromium` once and leave the variable out.
+- In PowerShell, set a variable on its own line before the command: `$env:BROWSER_CHANNEL = 'chrome'`.
+- If a port is taken, set `PORT` for that command and use the new port in `DATARELAY_BROWSER`.
+- On its first start the server creates a Testnet account, funded by Friendbot, and keeps its key in `data/`. It registers the seven preset oracles under that account on the shared registry, and then checks every five minutes for oracles that are due. Keep `data/` to start again with the same account.
+- With the service running, **Create and publish** needs no key in the browser and **Sign in** appears.
 
 ### Build and verify the contracts
 
@@ -218,7 +236,7 @@ npm run testnet:verify
 | A 5-minute oracle left alone | One publication every 5 minutes while the page answers as expected. On December 18, 2026 it paused for about six hours: in 69 of 132 rounds the guard reported the page as changed and nothing was published | The log of the service, from 04:00 to 15:00 UTC |
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 100 passed, including locale handling, suggestions, tables, the directory, public creation, passkey wallets, API keys and repeat payments | `npm test` on December 18, 2026 |
+| TypeScript tests | 103 passed, including locale handling, suggestions, tables, the directory, public creation, passkey wallets, API keys and repeat payments | `npm test` on December 18, 2026 |
 
 [Measured results](docs/measurements.md) has the rest: composites, a request that arrives during a round, the cost of the registry and the size of the contracts.
 
