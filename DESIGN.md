@@ -143,7 +143,7 @@ Ink outlines and four-point stars connect the illustrations. Use capsules for la
 ## Components
 
 - **Brand.** Pair the winged letter with DataRelay. The [favicon](src/favicon.svg) omits the wing for clarity. Workspace branding returns home.
-- **Actions.** Create oracle opens the builder. Try freight opens it on the freight page. In the copy that opens from disk, Try demo opens Playground. The Stellar postmark opens recorded proof. Preserve visible focus, hover feedback and Escape dismissal.
+- **Actions.** Create oracle opens the builder. Try an example opens it on a public page with a table. The desk offers four examples of different kinds, and freight is one of them. In the copy that opens from disk, Try demo opens Playground. The Stellar postmark opens recorded proof. Preserve visible focus, hover feedback and Escape dismissal.
 - **Fields.** Label the source, highlight the focused group and give failed reads a recovery action. Pair every status dot with text.
 - **Guide.** Use one third of the [strip](src/route.png) per step. Hide connector arrows on mobile.
 - **Receipt.** Read the calculation from the [recorded run](contracts/deployments/settlement.json). Reserve space for the separate Simulated stamp in the offline Playground.

@@ -18,7 +18,7 @@ import { Globe } from './Globe'
 import courier from './courier.png'
 import { Brand } from './Relay'
 import receipt from '../contracts/deployments/settlement.json'
-import { sources, ODFL } from './sources'
+import { sources, examplePages, ODFL } from './sources'
 
 function Postmark({ open }: { open: () => void }) {
   return (
@@ -148,6 +148,7 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
           <Globe />
         </div>
         <div className="order">
+          <p className="small-title">{t('One example of a contract that uses an oracle')}</p>
           <h3>{t('Freight order #{id}', { id: payment.orderId })}</h3>
           <p>
             {t('A')} <strong>{rate}</strong> {t('container surcharge triggered a')}{' '}
@@ -274,11 +275,11 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
                 <button className="create" onClick={() => create('')}>
                   {t('Create oracle')} <ArrowRight />
                 </button>
-                <button className="try" onClick={offline ? demo : () => create(ODFL)}>
+                <button className="try" onClick={offline ? demo : () => create(examplePages.rates)}>
                   <span>
                     <Play />
                   </span>
-                  {offline ? t('Try demo') : t('Try freight')}
+                  {offline ? t('Try demo') : t('Try an example')}
                 </button>
               </div>
             </div>

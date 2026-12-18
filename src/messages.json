@@ -82,9 +82,7 @@
   ],
   "Source URL": ["URL de origen", "URL da fonte"],
   "Paste a URL...": ["Pega una URL…", "Cole uma URL…"],
-  "Try a source": ["Prueba una fuente", "Teste uma fonte"],
   "Freight rates": ["Tarifas de flete", "Tarifas de frete"],
-  "Fuel prices": ["Combustibles", "Combustíveis"],
   "Initial values and trends are examples.": [
     "Los valores y las tendencias iniciales son ejemplos.",
     "Os valores e as tendências iniciais são exemplos."
@@ -799,11 +797,6 @@
   "Retry publication": ["Reintentar publicación", "Tentar publicar novamente"],
   "View oracle": ["Ver oráculo", "Ver oráculo"],
   "Payments": ["Pagos", "Pagamentos"],
-  "Pay the freight surcharge in test XLM using a published rate.": [
-    "Paga el recargo de flete con XLM de prueba usando una tarifa publicada.",
-    "Pague o adicional de frete em XLM de teste com uma tarifa publicada."
-  ],
-  "Try freight": ["Probar con flete", "Testar com frete"],
   "Previous Testnet payment": ["Pago anterior en Testnet", "Pagamento anterior na Testnet"],
   "Group #{id}": ["Grupo n.º {id}", "Grupo nº {id}"],
   "Publish group to Testnet": ["Publicar grupo en Testnet", "Publicar grupo na Testnet"],
@@ -933,5 +926,16 @@
   "A new reading that differs from the previous one by more than this share of the first value is not published. It guards against a broken page. Use No limit for prices that go on sale.": [
     "Una lectura nueva que difiera de la anterior en más que este porcentaje del primer valor no se publica. Protege contra una página rota. Usa Sin límite para precios con rebajas.",
     "Uma leitura nova que difira da anterior em mais do que esta porcentagem do primeiro valor não é publicada. Protege contra uma página quebrada. Use Sem limite para preços em promoção."
+  ],
+  "Try an example": ["Probar un ejemplo", "Testar um exemplo"],
+  "Store price": ["Precio de tienda", "Preço de loja"],
+  "Stellar assets": ["Activos de Stellar", "Ativos da Stellar"],
+  "One example of a contract that uses an oracle": [
+    "Un ejemplo de contrato que usa un oráculo",
+    "Um exemplo de contrato que usa um oráculo"
+  ],
+  "An example of a contract that uses an oracle: it pays a freight surcharge in test XLM from a published rate.": [
+    "Un ejemplo de contrato que usa un oráculo: paga un recargo de flete en XLM de prueba con una tarifa publicada.",
+    "Um exemplo de contrato que usa um oráculo: paga um adicional de frete em XLM de teste com uma tarifa publicada."
   ]
 }

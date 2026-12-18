@@ -1,4 +1,14 @@
 export const ODFL = 'https://www.odfl.com/us/en/resources/fuel-surcharge.html'
+/** Public addresses of different kinds, to try without having one at hand. */
+export const examplePages = {
+  // A page with a table: the reference rates of the European Central Bank.
+  rates:
+    'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html',
+  // A store page: the price of a game, with its currency.
+  store: 'https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co',
+  // A JSON list: the assets of the Stellar network, one row for each.
+  assets: 'https://api.stellar.expert/explorer/public/asset/?limit=30&order=desc&sort=rating',
+}
 export const EIA = 'https://www.eia.gov/petroleum/gasdiesel/'
 export const sources = {
   xlm: {

@@ -6,24 +6,31 @@
 
 <!-- TODO: add the demo video link to the line above. -->
 
-[![DataRelay home screen with Create oracle, Try freight and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
+[![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
 
 Paste an address, pick a number and set how often to check it. DataRelay publishes it to a Soroban registry and keeps it updated on its own. Publish one number or combine up to eight under a single ID. A contract then reads the values and decides when to act.
 
 What you can verify on Stellar Testnet:
 
-- **A contract used a reading and refused to use it twice.** It applied a 62.30% fuel surcharge to a 1,000 XLM order, transferred [623 test XLM](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) and [rejected a second charge](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b) for the same order.
-- **An oracle made from a web page updates with nobody watching.** "XLM payments" is read from a page that only a browser can draw. We [published it once](https://stellar.expert/explorer/testnet/tx/7689e09d3d2226bdaf94971e44f71920275c80fe0b2c0d21161c07a4eaf85a1a) from the live demo, and the [service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) has published every reading since.
+- **Oracles made from web pages, updated with nobody watching.** A [page that only a browser can draw](https://stellar.expert/explorer/testnet/tx/7689e09d3d2226bdaf94971e44f71920275c80fe0b2c0d21161c07a4eaf85a1a), a [table of asset prices](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9), [store prices from three addresses](https://stellar.expert/explorer/testnet/tx/12eb1fc5cd9e4c057aad20dd61f1093d24e8caef97091d9357dc077451df0386) and a [list of exchange rates](https://stellar.expert/explorer/testnet/tx/dbfc6386c08393d4f7bff1190388c718b2cb325232544897b48b8ae56949ad5e). We published each once from the live demo, and the [service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) has published every reading since.
+- **A contract that uses a reading.** Our example pays the fuel surcharge of a freight order: it transferred [623 test XLM](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) and [rejected a second charge](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b) for the same order.
 
-**Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Freight Consumer](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
+**Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Example consumer contract](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
 
 Built for the [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon) hackathon on Stellar.
 
 ## The problem
 
-A carrier invoices a container shipment of 1,000 XLM plus the fuel surcharge of the week. Old Dominion publishes that surcharge on [a public page](https://www.odfl.com/us/en/resources/fuel-surcharge.html). On December 17, 2026 it listed 62.30% for containers and 40.82% for LTL freight. A contract cannot open a web page, so someone has to bring the number on-chain. If that someone takes the LTL row, the order pays 408.20 XLM instead of 623.00, and nothing on-chain says where the number came from or which week it belongs to.
+A smart contract cannot open a web page. Yet most numbers a business depends on are published only there:
 
-Price oracles do not cover this. They carry asset prices, and most numbers a business depends on are only on a web page: a freight rate, a store price, a reference rate, a measurement. A team that needs one has to write and host its own reader.
+- the reference exchange rates of a central bank, in a table of 29 rows;
+- the price of a product in a store, in the currency of one country;
+- the statistics of a network, on a page that draws them with scripts;
+- the fuel surcharge of a carrier, with one row for each kind of shipment and a new value every week.
+
+Price oracles do not cover these: they carry asset prices. A team that needs any other number has to write and host its own reader, and nothing on-chain then says where the number came from or which row it was.
+
+The row matters. On December 17, 2026 one carrier listed 62.30% for containers and 40.82% for other freight [on the same page](https://www.odfl.com/us/en/resources/fuel-surcharge.html). An order of 1,000 XLM pays 623.00 with the right row and 408.20 with the wrong one. That case is our example of a contract that reads an oracle. The oracles themselves come from any page.
 
 ## How it works
 
@@ -41,13 +48,15 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 ### 1. Create an oracle from a web page
 
-1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Launch app**. Paste `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` and select **Suggest data**. DataRelay reads the reference rates of the European Central Bank and shows their table under **Tables and lists**: **Euro foreign exchange reference rates · Spot · 29 rows** on December 18, 2026.
+1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Try an example**. It opens the reference rates of the European Central Bank, the same as pasting `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` after **Launch app** and selecting **Suggest data**. DataRelay shows the table of the page under **Tables and lists**: **Euro foreign exchange reference rates · Spot · 29 rows** on December 18, 2026.
 2. Tick the **JPY** row and select **Review data**. To reach another currency, select **Show all 29 rows** or type its code in **What do you want to track?**. The review shows the value, **Checks passed** and the excerpt of the page under **Source evidence**.
 3. Select **Create and publish**. The first time, Friendbot funds a test account. The dialog follows the three steps, **Prepare**, **Register** and **First reading**. Keep the tab open until it says **Published on Stellar Testnet**, with the number of the oracle and **View transaction**. **View oracle** opens its detail. From then on the DataRelay service refreshes it.
 
-### 2. Watch a contract refuse a bad order
+### 2. Watch an example contract use a reading
 
-1. On the home page select **Try freight**, or **Launch app → Freight rates**. Keep **Container · ODFL 705** selected, select **Review data** and then **Create and publish**. The rate is read from the page of Old Dominion and published.
+Any contract can read an oracle. This one is an example: it pays the fuel surcharge of a freight order and refuses the orders it should not pay.
+
+1. Select **Launch app** and choose **Freight rates** under **Try an example**. Keep **Container · ODFL 705** selected, select **Review data** and then **Create and publish**. The rate is read from the page of the carrier and published.
 2. Select **View oracle → Payments**. The page estimates the surcharge of the order with the Rust rule of the contract: 623.00 XLM for a base of 1,000 test XLM at 62.30%, the rate of the week of December 16, 2026.
 3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract answers **Shipment type does not match the selected oracle** and pays nothing. **Expired rate** gets **No published rate covers the service date**.
 4. Choose **Valid order** and pay. The page shows **Paid 623.00 test XLM** and a link to the transaction. Pay the same order again and the contract answers **This order was already paid. Duplicate payment blocked.** **Activity** keeps every result.
@@ -66,7 +75,21 @@ The secret key of the test account is stored in the local storage of this browse
 
 ## Proof on testnet
 
-### A contract uses a reading
+### Oracles made from web pages
+
+We created these from the live demo on December 17 and 18, 2026, and did nothing else to them. The DataRelay service signed every publication with its own key.
+
+| Claim | Evidence |
+|---|---|
+| A page drawn by scripts. A download of the [asset list of StellarExpert](https://stellar.expert/explorer/public/asset) gave no numbers. The browser gave 61, and four data addresses. "XLM payments" is read from the page as drawn | [First publication](https://stellar.expert/explorer/testnet/tx/7689e09d3d2226bdaf94971e44f71920275c80fe0b2c0d21161c07a4eaf85a1a) |
+| A whole table from its data address. The composite "Stellar assets" holds the prices of XLM, USDC and AQUA, each found as `$._embedded.records[code=…].price` | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9) |
+| Several addresses under one ID. The composite "Game prices" reads three Steam addresses, and `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/12eb1fc5cd9e4c057aad20dd61f1093d24e8caef97091d9357dc077451df0386) |
+| Updates with nobody on the page. We asked for "XLM payments" once. On December 18, 2026 at 01:10 UTC the service signed [its reading number 21](https://stellar.expert/explorer/testnet/tx/0415ab87937f0f413b5aafcbaa6003e94cab0ecdaff03277fd33113ed1bfd15d) | [Every transaction of the service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) |
+| Created and published in one step. Oracle number 72, "JPY", comes from the page of the European Central Bank by the steps of [the walkthrough](#1-create-an-oracle-from-a-web-page) | [First publication](https://stellar.expert/explorer/testnet/tx/b8aa847533c50b1c6dac7fb21257597623bd15f3875c459972f4f8f17f63c3da) |
+| A payment from the **Payments** page. Oracle number 73 holds the container rate. The contract refused a wrong category and a date outside the rate period, paid 623 test XLM for a valid order and refused to pay it twice | [Rate published](https://stellar.expert/explorer/testnet/tx/4d90cfadd7377e4e8f4b149e0fdd827e21a50c199fcc087738cf0d1ff8a999ca) · [Payment](https://stellar.expert/explorer/testnet/tx/b5f66003017304ff251418957fc14d61c0f20d24f02f66340a1d9caf28c57ec6) |
+| A whole list in one oracle. **Select all** on the list of three rates of a JSON address gave composite number 8, "rates per USD", with the name of the list | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/dbfc6386c08393d4f7bff1190388c718b2cb325232544897b48b8ae56949ad5e) |
+
+### An example contract uses a reading
 
 The [recorded run](contracts/deployments/settlement.json) used fresh Friendbot-funded accounts on December 17, 2026. The publisher and payer were distinct from the registry owner. The owner received the demonstration payment. All balances in the JSON file are in stroops (10,000,000 per XLM).
 
@@ -83,20 +106,6 @@ The [recorded run](contracts/deployments/settlement.json) used fresh Friendbot-f
 Wrong category (105) and out-of-period (110) were rejected during RPC simulation. The duplicate was also submitted to the ledger. The recipient balance stayed at 17,349.7008485 test XLM after the retry. Failed transactions can still cost the payer network fees.
 
 The same registry code also powers a weather oracle. Open **Testnet proof → Templates** in the app to inspect both deployments, or [deploy your own](contracts/DEPLOY.md).
-
-### Oracles made from web pages
-
-We created these from the live demo on December 17 and 18, 2026, and did nothing else to them. The DataRelay service signed every publication with its own key.
-
-| Claim | Evidence |
-|---|---|
-| A page drawn by scripts. A download of the [asset list of StellarExpert](https://stellar.expert/explorer/public/asset) gave no numbers. The browser gave 61, and four data addresses. "XLM payments" is read from the page as drawn | [First publication](https://stellar.expert/explorer/testnet/tx/7689e09d3d2226bdaf94971e44f71920275c80fe0b2c0d21161c07a4eaf85a1a) |
-| A whole table from its data address. The composite "Stellar assets" holds the prices of XLM, USDC and AQUA, each found as `$._embedded.records[code=…].price` | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9) |
-| Several addresses under one ID. The composite "Game prices" reads three Steam addresses, and `get_group_latest` returned 59,700, 131,235 and 59,999 COP in one call | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/12eb1fc5cd9e4c057aad20dd61f1093d24e8caef97091d9357dc077451df0386) |
-| Updates with nobody on the page. We asked for "XLM payments" once. On December 18, 2026 at 01:10 UTC the service signed [its reading number 21](https://stellar.expert/explorer/testnet/tx/0415ab87937f0f413b5aafcbaa6003e94cab0ecdaff03277fd33113ed1bfd15d) | [Every transaction of the service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) |
-| Created and published in one step. Oracle number 72, "JPY", comes from the page of the European Central Bank by the steps of [the walkthrough](#1-create-an-oracle-from-a-web-page) | [First publication](https://stellar.expert/explorer/testnet/tx/b8aa847533c50b1c6dac7fb21257597623bd15f3875c459972f4f8f17f63c3da) |
-| A payment from the **Payments** page. Oracle number 73 holds the container rate. The contract refused a wrong category and a date outside the rate period, paid 623 test XLM for a valid order and refused to pay it twice | [Rate published](https://stellar.expert/explorer/testnet/tx/4d90cfadd7377e4e8f4b149e0fdd827e21a50c199fcc087738cf0d1ff8a999ca) · [Payment](https://stellar.expert/explorer/testnet/tx/b5f66003017304ff251418957fc14d61c0f20d24f02f66340a1d9caf28c57ec6) |
-| A whole list in one oracle. **Select all** on the list of three rates of a JSON address gave composite number 8, "rates per USD", with the name of the list | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/dbfc6386c08393d4f7bff1190388c718b2cb325232544897b48b8ae56949ad5e) |
 
 ## Why Stellar
 

@@ -29,8 +29,7 @@ import { offline, type Feed } from './engine'
 import courier from './courier.png'
 import { Landing } from './Landing'
 import { Brand } from './Relay'
-import { exampleUrl } from './recipe'
-import { EIA, ODFL } from './sources'
+import { examplePages, ODFL } from './sources'
 import { useWorkspace } from './useWorkspace'
 import './style.css'
 import './brand.css'
@@ -212,17 +211,21 @@ function App() {
                       </button>
                     </form>
                     <div className="examples">
-                      <span>{t('Try a source')}</span>
+                      <span>{t('Try an example')}</span>
+                      <button onClick={() => start(examplePages.rates)}>
+                        {t('Exchange rates')}
+                        <ArrowUpRight />
+                      </button>
+                      <button onClick={() => start(examplePages.store)}>
+                        {t('Store price')}
+                        <ArrowUpRight />
+                      </button>
+                      <button onClick={() => start(examplePages.assets)}>
+                        {t('Stellar assets')}
+                        <ArrowUpRight />
+                      </button>
                       <button onClick={() => start(ODFL)}>
                         {t('Freight rates')}
-                        <ArrowUpRight />
-                      </button>
-                      <button onClick={() => start(EIA)}>
-                        {t('Fuel prices')}
-                        <ArrowUpRight />
-                      </button>
-                      <button onClick={() => start(exampleUrl)}>
-                        {t('Exchange rates')}
                         <ArrowUpRight />
                       </button>
                     </div>
@@ -260,7 +263,9 @@ function App() {
                 <p>
                   {offline
                     ? t('Test how a freight payment responds to a published fuel surcharge.')
-                    : t('Pay the freight surcharge in test XLM using a published rate.')}
+                    : t(
+                        'An example of a contract that uses an oracle: it pays a freight surcharge in test XLM from a published rate.',
+                      )}
                 </p>
                 <Playground
                   workspace={workspace}
