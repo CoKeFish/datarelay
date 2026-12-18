@@ -279,7 +279,19 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[]
     const all = words([label, field.name, field.detail, evidence, unit].join(' ')).map(token)
     if (unit === '%') all.push('%')
     const keys = primary.join(' ')
-    let score = (useful.test(keys) ? 14 : 0) + (unit ? 8 : 0) + (locator.kind === 'table' ? 8 : 0)
+    // A field takes the meaning of the group it is in: `price_overview.final` is a price.
+    const group =
+      locator.kind === 'json'
+        ? (locator.path
+            .slice(0, -1)
+            .filter((step) => !parseRowStep(step) && !/^\d+$/.test(step))
+            .at(-1) ?? '')
+        : ''
+    const inherited = !metadata.test(keys) && useful.test(words(group).map(token).join(' '))
+    let score =
+      (useful.test(keys) ? 14 : inherited ? 10 : 0) +
+      (unit ? 8 : 0) +
+      (locator.kind === 'table' ? 8 : 0)
     if (locator.kind === 'offer') {
       score += 40 + (sameOffer(first, locator) ? 32 : 0)
       if (locator.metric === 'price') {

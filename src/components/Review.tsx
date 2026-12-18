@@ -9,19 +9,17 @@ import { Evidence, Val } from './ui'
 
 export type Draft = { origin: Origin; reading: Reading; name: string }
 
+/** The two divisors that need a word. The others are shown as plain numbers. */
 const scaleNames: Record<number, string> = {
-  1: 'As written',
-  10: '÷ 10',
-  100: t('÷ 100 (cents)'),
-  1000: '÷ 1,000',
-  1000000: '÷ 1,000,000',
+  1: '1 · as the page writes it',
+  100: '100 · cents to units',
 }
 /** Shares of the first value. `null` accepts any change. */
 const changes: [string, number | null][] = [
   ['25%', defaultChange],
   ['50%', 0.5],
   ['100%', 1],
-  ['Any change', null],
+  ['No limit', null],
 ]
 
 /** Apply another scale to the number that was read. Nothing is fetched again. */
@@ -91,33 +89,46 @@ function DraftRow({
         {!multiple && nameField}
         {origin.key === 'web' && (
           <details className="flow-more">
-            <summary>{t('Unit and scale')}</summary>
-            <div className="two-field">
-              <label>
-                {t('Unit (optional)')}
-                <input
-                  maxLength={10}
-                  placeholder="USD, %, °C"
-                  value={origin.web.unit}
-                  onChange={(e) =>
-                    edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
-                  }
-                />
-              </label>
-              <label>
-                {t('Scale')}
-                <select
-                  value={origin.web.divide}
-                  onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
-                >
-                  {scales.map((scale) => (
-                    <option key={scale} value={scale} disabled={!rescale(draft, scale)}>
-                      {label(scaleNames[scale])}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            <summary>{t('Unit and number adjustment')}</summary>
+            <label>
+              {t('Unit of measure (optional)')}
+              <input
+                maxLength={10}
+                placeholder="USD, %, °C"
+                value={origin.web.unit}
+                onChange={(e) =>
+                  edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
+                }
+              />
+              <small className="field-help">
+                {t(
+                  'What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.',
+                )}
+              </small>
+            </label>
+            <label>
+              {t('Divide the number by')}
+              <select
+                value={origin.web.divide}
+                onChange={(e) => edit(rescale(draft, Number(e.target.value)) ?? {})}
+              >
+                {scales.map((scale) => (
+                  <option key={scale} value={scale} disabled={!rescale(draft, scale)}>
+                    {scaleNames[scale] ? label(scaleNames[scale]) : numberText(scale)}
+                  </option>
+                ))}
+              </select>
+              <small className="field-help">
+                {t('For a page that gives a smaller unit than you want, such as cents.')}
+                <span className="limit-line">
+                  {t('Page: {page} → oracle: {value}', {
+                    // What the page wrote, before dividing.
+                    page: numberText(Number((reading.value * origin.web.divide).toFixed(6))),
+                    value: numberText(reading.value),
+                  })}
+                </span>
+              </small>
+            </label>
           </details>
         )}
       </div>
@@ -239,7 +250,7 @@ export function Review({
           </label>
           {hasFree && (
             <label>
-              {t('Largest change accepted')}
+              {t('Reject a change above')}
               <select value={change} onChange={(e) => setChange(Number(e.target.value))}>
                 {changes.map(([name], i) => (
                   <option key={name} value={i}>
@@ -250,20 +261,26 @@ export function Review({
             </label>
           )}
         </div>
+        {hasFree && share === null && (
+          <p className="hint">
+            {t(
+              'Every reading is published, however much it changes. Use it for prices that go on sale.',
+            )}
+          </p>
+        )}
         {hasFree && share !== null && (
           <p className="hint">
-            {t('Changes between readings are limited to a percentage of the initial value.')}
-            {drafts.map(({ origin, reading, name }, i) => {
-              const { maxDelta, min, max } = limitsFor(origin, reading.value, share)
-              return (
-                <span key={i} className="limit-line">
-                  {name} ·{' '}
-                  {maxDelta === max - min
-                    ? t('Any change')
-                    : '±' + numberText(Number(maxDelta) / 10 ** webDecimals)}
-                </span>
-              )
-            })}
+            {t(
+              'A new reading that differs from the previous one by more than this is not published. It guards against a broken page. The margin is this share of the first value:',
+            )}
+            {drafts.map(({ origin, reading, name }, i) => (
+              <span key={i} className="limit-line">
+                {name} · ±
+                {numberText(
+                  Number(limitsFor(origin, reading.value, share).maxDelta) / 10 ** webDecimals,
+                )}
+              </span>
+            ))}
           </p>
         )}
       </details>

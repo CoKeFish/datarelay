@@ -187,3 +187,19 @@ test('every number that stands out is suggested, however many, and no other', ()
   const bare = inspect('<html lang="en"><body><p>Room 12 and room 14 are open.</p></body></html>')
   assert.deepEqual(guidanceFor(bare, 'en').suggestions, [])
 })
+test('a field takes the meaning of its group, so the price inside a price block is suggested', () => {
+  const result = inspect(
+    JSON.stringify({
+      413150: {
+        success: true,
+        data: { price_overview: { initial: 3200000, final: 1920000, discount_percent: 40 } },
+      },
+    }),
+    'application/json',
+  )
+  const { suggestions } = guidanceFor(result, 'en')
+  assert.deepEqual(
+    suggestions.map((i) => result.candidates[i].value).sort((a, b) => a - b),
+    [40, 1920000, 3200000],
+  )
+})

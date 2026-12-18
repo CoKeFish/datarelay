@@ -1453,6 +1453,15 @@ a:focus-visible {
 .suggested-fields .check-label {
   padding: 11px 12px;
 }
+/* What a field means, right under it. */
+.field-help {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.4;
+  color: var(--dim);
+}
 /* The full list is the way out when a number was not suggested: give it room. */
 .field-pick.every {
   max-height: min(46vh, 380px);

@@ -168,7 +168,6 @@
   "Weather": ["Clima", "Clima"],
   "Checks passed": ["Verificado", "Verificado"],
   "Oracle name": ["Nombre del oráculo", "Nome do oráculo"],
-  "Unit (optional)": ["Unidad (opcional)", "Unidade (opcional)"],
   "Refresh every": ["Actualizar cada", "Atualizar a cada"],
   "Back": ["Volver", "Voltar"],
   "Sample": ["Ejemplo", "Exemplo"],
@@ -624,17 +623,12 @@
     "Mostrando os primeiros {n} de {total}."
   ],
   "Find the numbers of this address": ["Buscar cifras en esta URL", "Buscar números nesta URL"],
-  "As written": ["Sin cambios", "Como está"],
-  "÷ 100 (cents)": ["÷ 100 (centavos)", "÷ 100 (centavos)"],
   "÷ 1,000": ["÷ 1.000", "÷ 1.000"],
   "÷ 1,000,000": ["÷ 1.000.000", "÷ 1.000.000"],
-  "Any change": ["Cualquier cambio", "Qualquer alteração"],
-  "Scale": ["Escala", "Escala"],
   "Give each oracle a distinct name, and the composite a name too.": [
     "Asigna un nombre distinto a cada oráculo y nombra el compuesto si lo activaste.",
     "Dê um nome diferente a cada oráculo e nomeie o composto se você o ativou."
   ],
-  "Largest change accepted": ["Cambio máximo aceptado", "Variação máxima aceita"],
   "Keep them in one composite oracle": [
     "Agrupar en un oráculo compuesto",
     "Agrupar em um oráculo composto"
@@ -770,7 +764,6 @@
     "{n} seleccionados · máximo {max}",
     "{n} selecionados · máximo {max}"
   ],
-  "Unit and scale": ["Unidad y escala", "Unidade e escala"],
   "Name each value.": ["Dale un nombre a cada dato.", "Dê um nome a cada dado."],
   "Use a different name for each value.": [
     "Usa nombres distintos para cada dato.",
@@ -783,10 +776,6 @@
   ],
   "Group name": ["Nombre del grupo", "Nome do grupo"],
   "Change limit": ["Límite de cambio", "Limite de variação"],
-  "Changes between readings are limited to a percentage of the initial value.": [
-    "El cambio máximo entre lecturas se calcula sobre el valor inicial.",
-    "A variação máxima entre leituras é calculada sobre o valor inicial."
-  ],
   "The URL and values will be public on Stellar Testnet. Only test funds are used.": [
     "La URL y los datos serán públicos en Stellar Testnet. Solo se usan fondos de prueba.",
     "A URL e os dados serão públicos na Stellar Testnet. Só são usados fundos de teste."
@@ -892,5 +881,35 @@
     "Todos os números encontrados, na ordem da página e com a localização. Pesquise para filtrar a lista."
   ],
   "Back to suggestions": ["Volver a las sugerencias", "Voltar às sugestões"],
-  "Not here? See all {n} numbers": ["¿No está? Ver los {n} números", "Não está? Ver os {n} números"]
+  "Not here? See all {n} numbers": [
+    "¿No está? Ver los {n} números",
+    "Não está? Ver os {n} números"
+  ],
+  "Unit and number adjustment": ["Unidad y ajuste del número", "Unidade e ajuste do número"],
+  "Unit of measure (optional)": ["Unidad de medida (opcional)", "Unidade de medida (opcional)"],
+  "What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.": [
+    "Qué mide el número: una moneda (COP), % o °C. Es solo una etiqueta y no convierte el valor.",
+    "O que o número mede: uma moeda (BRL), % ou °C. É só um rótulo e não converte o valor."
+  ],
+  "Divide the number by": ["Dividir el número entre", "Dividir o número por"],
+  "1 · as the page writes it": ["1 · como lo escribe la página", "1 · como a página escreve"],
+  "100 · cents to units": ["100 · de centavos a unidades", "100 · de centavos para unidades"],
+  "For a page that gives a smaller unit than you want, such as cents.": [
+    "Para una página que da una unidad más pequeña que la que quieres, como centavos.",
+    "Para uma página que dá uma unidade menor do que a desejada, como centavos."
+  ],
+  "Page: {page} → oracle: {value}": [
+    "Página: {page} → oráculo: {value}",
+    "Página: {page} → oráculo: {value}"
+  ],
+  "Reject a change above": ["Rechazar cambios mayores a", "Rejeitar variações acima de"],
+  "No limit": ["Sin límite", "Sem limite"],
+  "A new reading that differs from the previous one by more than this is not published. It guards against a broken page. The margin is this share of the first value:": [
+    "Una lectura nueva que difiera de la anterior en más que esto no se publica. Protege contra una página rota. El margen es este porcentaje del primer valor:",
+    "Uma leitura nova que difira da anterior em mais do que isto não é publicada. Protege contra uma página quebrada. A margem é esta porcentagem do primeiro valor:"
+  ],
+  "Every reading is published, however much it changes. Use it for prices that go on sale.": [
+    "Se publica toda lectura, cambie lo que cambie. Úsalo para precios con rebajas.",
+    "Toda leitura é publicada, por mais que mude. Use para preços em promoção."
+  ]
 }

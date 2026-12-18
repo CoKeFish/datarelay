@@ -218,7 +218,7 @@ For a separate disposable demo, run `npm run testnet:demo`. This command publish
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 78 passed, including locale handling, suggestions, tables and repeat payments | `npm test` on December 18, 2026 |
+| TypeScript tests | 79 passed, including locale handling, suggestions, tables and repeat payments | `npm test` on December 18, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 
 ## What is real and what is not
