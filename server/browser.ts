@@ -17,6 +17,8 @@ const maxAddresses = 12
 const maxWaiting = 6
 const loadWait = 15_000
 const quietWait = 7_000
+/** How long to wait for the words a recipe looks for, on a page whose data arrives late. */
+const appearWait = 15_000
 const totalWait = 40_000
 /** Answers that mean the site does not want this reader, not that it is down. */
 const refusals = new Set([401, 403, 407, 429, 451])
@@ -121,8 +123,8 @@ async function numbersIn(response: Response): Promise<PageData | undefined> {
   return numbers ? { url: response.url(), numbers } : undefined
 }
 
-type Query = { url: string; mark?: Spot; shot: boolean }
-async function open(context: BrowserContext, { url, mark, shot }: Query) {
+type Query = { url: string; mark?: Spot; shot: boolean; expect?: string }
+async function open(context: BrowserContext, { url, mark, shot, expect }: Query) {
   const page = await context.newPage()
   // A page may not open others.
   context.on('page', (other) => void other.close().catch(() => {}))
@@ -144,6 +146,16 @@ async function open(context: BrowserContext, { url, mark, shot }: Query) {
     throw new Refusal(`The address answered with status ${status}.`, 'unreachable')
   // The data arrives after the page. A page that never goes quiet is read as it is.
   await page.waitForLoadState('networkidle', { timeout: quietWait }).catch(() => {})
+  // A table can fill after the page looks quiet, or the page may never go quiet. A reading
+  // knows the words next to its number, so wait for them. Without them the page is read as it is.
+  if (expect)
+    await page
+      .waitForFunction(
+        (words) => (document.body?.textContent ?? '').replace(/\s+/g, ' ').includes(words),
+        expect,
+        { timeout: appearWait, polling: 300 },
+      )
+      .catch(() => {})
   const html = await page.evaluate(strip)
   if (html.length > maxHtml) throw new Refusal('The page is larger than 2 MB.')
   const box = mark ? await page.evaluate(frame, mark) : undefined
@@ -224,6 +236,7 @@ async function main() {
         url: publicUrl(searchParams.get('url') ?? ''),
         mark,
         shot: searchParams.has('shot'),
+        expect: searchParams.get('expect')?.slice(0, 200) || undefined,
       }
       send(200, await inTurn(() => serve(query)))
     } catch (error) {

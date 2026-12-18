@@ -1,6 +1,6 @@
 // Reads any origin: a reviewed parser, or a recipe that travels with the rule.
 import { createHash } from 'node:crypto'
-import { Refusal, type Inspection, type Spot } from '../src/recipe'
+import { Refusal, type Inspection, type Locator, type Spot } from '../src/recipe'
 import type { Origin } from '../src/rule'
 import type { Reading } from '../src/sources'
 import { extract } from './extract'
@@ -16,17 +16,23 @@ const fresh = 15_000
 const choosing = 120_000
 const maxKept = 20
 
+/** The words a page must show for a recipe to find its number: the row, or the text before it. */
+function expected(locator: Locator) {
+  if (locator.kind === 'table') return locator.row || undefined
+  if (locator.kind === 'text') return locator.before.slice(-40).trim() || undefined
+}
+
 /**
  * The readers of a server. `browse` is present when the server has a browser for the
  * pages that draw their numbers with scripts.
  */
 export function createReader(browse?: Browse) {
   const kept = new Map<string, { time: number; page: Promise<Opened> }>()
-  function opened(url: string, maxAge: number) {
+  function opened(url: string, maxAge: number, expect?: string) {
     if (!browse) throw new Refusal('This page needs a browser, and this server has none.')
     const hit = kept.get(url)
     if (hit && Date.now() - hit.time < maxAge) return hit.page
-    const entry = { time: Date.now(), page: browse(url) }
+    const entry = { time: Date.now(), page: browse(url, { expect }) }
     kept.delete(url)
     kept.set(url, entry)
     if (kept.size > maxKept) kept.delete(kept.keys().next().value!)
@@ -35,9 +41,9 @@ export function createReader(browse?: Browse) {
     return entry.page
   }
   /** The text of an address and its kind, through the browser when the recipe says so. */
-  async function textOf(url: string, inBrowser: boolean, maxAge: number) {
+  async function textOf(url: string, inBrowser: boolean, maxAge: number, expect?: string) {
     if (!inBrowser) return { ...(await fetchPublic(url)), data: undefined }
-    const { html, data } = await opened(url, maxAge)
+    const { html, data } = await opened(url, maxAge, expect)
     return { body: html, contentType: 'text/html', time: Date.now(), data }
   }
 
@@ -60,8 +66,20 @@ export function createReader(browse?: Browse) {
   async function readOrigin(origin: Origin): Promise<Reading> {
     if (origin.key !== 'web') return extract(origin.key)
     const { web } = origin
-    const page = await textOf(web.url, web.via === 'browser', fresh)
-    const { value, evidence, spot } = pick(page.body, page.contentType, web)
+    const inBrowser = web.via === 'browser'
+    const expect = expected(web.locator)
+    let page = await textOf(web.url, inBrowser, fresh, expect)
+    let found: ReturnType<typeof pick>
+    try {
+      found = pick(page.body, page.contentType, web)
+    } catch (error) {
+      // A page drawn by scripts can be caught half drawn. Open it once more before
+      // telling its owner that it changed.
+      if (!inBrowser || !(error instanceof Refusal) || error.reason !== 'changed') throw error
+      page = await textOf(web.url, true, 0, expect)
+      found = pick(page.body, page.contentType, web)
+    }
+    const { value, evidence, spot } = found
     const hash = createHash('sha256').update(evidence).digest('hex')
     return { value, evidence, time: page.time, sample: false, hash, spot }
   }

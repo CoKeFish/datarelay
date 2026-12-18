@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { oneAtATime } from '../server/service'
+import { following, oneAtATime } from '../server/service'
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
@@ -26,4 +26,32 @@ test('a failure reaches whoever asked and the next in line still runs', async ()
   const next = inTurn(async () => 'published')
   await assert.rejects(failed, /refused/)
   assert.equal(await next, 'published')
+})
+
+test('the service remembers its feeds, however many others are registered after them', () => {
+  const followed = following(3)
+  // The first look covers a bounded part of the registry.
+  assert.deepEqual(followed.next(5n, 2), [1n, 2n])
+  followed.looked(2n, [2n])
+  assert.deepEqual(followed.next(5n, 2), [3n, 4n])
+  followed.looked(4n, [3n])
+  assert.deepEqual(followed.next(5n, 2), [5n])
+  followed.looked(5n, [])
+  // Nothing new: nothing to look at, and the old feeds keep their turn.
+  assert.deepEqual(followed.next(5n), [])
+  assert.deepEqual(followed.ids(), [2n, 3n])
+  // Hundreds of feeds of strangers do not push them out.
+  followed.looked(900n, [])
+  assert.deepEqual(followed.ids(), [2n, 3n])
+  // Past the limit, the oldest followed feed gives up its place.
+  followed.looked(902n, [901n, 902n])
+  assert.deepEqual(followed.ids().sort(), [3n, 901n, 902n])
+  // A part that did not answer is not counted as seen.
+  const again = following()
+  again.looked(0n, [])
+  assert.deepEqual(again.next(3n), [1n, 2n, 3n])
+  // Looking again from the start keeps what is followed.
+  followed.restart()
+  assert.deepEqual(followed.next(2n), [1n, 2n])
+  assert.deepEqual(followed.ids().sort(), [3n, 901n, 902n])
 })

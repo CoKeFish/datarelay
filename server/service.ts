@@ -21,8 +21,12 @@ import { keys, type Reading } from '../src/sources'
 import { failureOf, type Failure, type SourceReader } from './read'
 
 const batchSize = 8
-/** Newest feeds of other owners looked at in each round. It bounds the work they cause. */
-const scannedFeeds = 200
+/** Feeds looked at for the first time in one round. It bounds what a burst of new ones costs. */
+const perRound = 400
+/** Feeds of other owners that this service keeps updated, newest first. */
+export const mostFollowed = 1000
+/** The whole registry is looked at again after this many seconds, in case a rule changed hands. */
+const lookAgain = 6 * 3600
 /** Feeds asked about at the same time, so a round never floods the network node. */
 const atOnce = 20
 /** A single feed cannot be published again before this many seconds. */
@@ -32,6 +36,38 @@ type Entry = { id: bigint; origin: Origin; feed: ChainFeed }
 type Prepared = { entry: Entry; reading: Reading; next: Observation }
 type Published = { reading: Reading; version: number; seq: string; tx: string }
 const now = () => Math.floor(Date.now() / 1000)
+
+/**
+ * The feeds a service keeps updated. It remembers them instead of looking at the newest
+ * few of the registry, so its oracles keep their turn however many others are registered.
+ */
+export function following(most = mostFollowed) {
+  const ids = new Set<bigint>()
+  /** Every feed up to this number was looked at. */
+  let seen = 0n
+  return {
+    ids: () => [...ids],
+    /** The numbers to look at now, at most `limit` of them. */
+    next(count: bigint, limit = perRound) {
+      const last = count < seen + BigInt(limit) ? count : seen + BigInt(limit)
+      const fresh: bigint[] = []
+      for (let id = seen + 1n; id <= last; id++) fresh.push(id)
+      return fresh
+    },
+    /** Record what a look found. `upTo` only moves forward when every feed answered. */
+    looked(upTo: bigint, mine: bigint[]) {
+      if (upTo > seen) seen = upTo
+      for (const id of mine) ids.add(id)
+      // Past the limit the oldest give up their place.
+      const sorted = [...ids].sort((a, b) => (a < b ? -1 : 1))
+      for (const id of sorted.slice(0, Math.max(0, sorted.length - most))) ids.delete(id)
+    },
+    /** Start over from the first feed, keeping what is already followed. */
+    restart() {
+      seen = 0n
+    },
+  }
+}
 
 /**
  * One piece of work at a time, in the order asked. Every transaction of an account takes
@@ -126,11 +162,33 @@ export function createService(
     // Someone can register a feed in between, so trust only the confirmed numbers.
     return (await send(Promise.resolve(call))).result
   }
-  async function dueFeeds(own: bigint[]) {
+  const followed = following()
+  let lookedFrom = now()
+  /** Whether this key publishes a feed, whatever its state today. */
+  async function publishes(id: bigint) {
+    const { result: feed } = await (await registry()).get_feed({ id })
+    return feed.rule.publisher === address && originOf(feed.rule) !== null
+  }
+  /** Look at the feeds registered since the last round and remember the ones to update. */
+  async function lookForNew() {
+    if (now() - lookedFrom > lookAgain) {
+      followed.restart()
+      lookedFrom = now()
+    }
     const { result: count } = await (await registry()).feed_count()
-    const size = Math.min(scannedFeeds, Number(count))
-    const newest = Array.from({ length: size }, (_, i) => count - BigInt(i))
-    const ids = [...new Set([...own, ...newest])]
+    const fresh = followed.next(count)
+    for (let i = 0; i < fresh.length; i += atOnce) {
+      const part = fresh.slice(i, i + atOnce)
+      const answers = await Promise.allSettled(part.map(publishes))
+      // A feed that did not answer is asked again in the next round, with all after it.
+      if (answers.some((answer) => answer.status === 'rejected')) return
+      const mine = part.filter((_, k) => (answers[k] as PromiseFulfilledResult<boolean>).value)
+      followed.looked(part.at(-1)!, mine)
+    }
+  }
+  async function dueFeeds(own: bigint[]) {
+    await lookForNew()
+    const ids = [...new Set([...own, ...followed.ids()])]
     const check = async (id: bigint) => {
       // A rule that cannot be loaded must not stop the round.
       const entry = await load(id).catch(() => null)
