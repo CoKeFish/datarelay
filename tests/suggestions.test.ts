@@ -90,6 +90,16 @@ test('noise is demoted and currency codes are searchable by name', () => {
       .sort(),
     [0.7, 1.2, 20],
   )
+  for (const [language, request] of [
+    ['es', 'divisas'],
+    ['en', 'currency'],
+    ['pt', 'câmbio'],
+  ]) {
+    assert.deepEqual(
+      guidanceFor(result, language, request).suggestions.map((i) => result.candidates[i].value),
+      [0.7, 1.2, 20],
+    )
+  }
   assert.deepEqual(guidanceFor(result, 'en', 'banana').suggestions, [])
 })
 test('a description can find a field beyond the first three and keeps its original index', () => {
