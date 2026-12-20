@@ -1,8 +1,9 @@
+import { referenceUrl, temperatureCheck } from './alternatives'
 // The recipe that reads one number from a public address. A person or an agent writes it,
 // and the server only does what it says. The browser, the server and the scripts share it.
 
 /** What stopped a reading: the request itself, the site, or a page that no longer matches. */
-export type RefusalReason = 'request' | 'blocked' | 'changed' | 'unreachable'
+export type RefusalReason = 'request' | 'blocked' | 'changed' | 'unreachable' | 'disagreement'
 /** A refusal that is safe to show to whoever asked. */
 export class Refusal extends Error {
   reason: RefusalReason
@@ -34,7 +35,12 @@ export type Reader = {
   divide: number
 }
 /** `via` is set when the page draws its numbers with scripts, so a browser must open it. */
-export type Recipe = { url: string; locator: Locator; via?: 'browser' } & Reader
+export type Recipe = {
+  url: string
+  locator: Locator
+  via?: 'browser'
+  check?: typeof temperatureCheck
+} & Reader
 export type WebField = Recipe & { unit: string }
 /** Where a number sits in the page: its own text and the words just before it. */
 export type Spot = { before: string; text: string }
@@ -219,9 +225,14 @@ function parseLocator(params: URLSearchParams): Locator | null {
  * The source of a rule: the address, with the rest of the recipe in its fragment. It is
  * stored on-chain, so anyone can see what is read and repeat the reading.
  */
-export function encodeSource({ url, locator, decimal, divide, via }: Recipe) {
+export function encodeSource(recipe: Recipe) {
+  const { url, locator, decimal, divide, via, check } = recipe
   const reader = new URLSearchParams({ decimal, divide: String(divide) })
   if (via) reader.set('via', via)
+  if (check) {
+    if (!referenceUrl(recipe)) throw new Refusal('Invalid temperature comparison.')
+    reader.set('check', check)
+  }
   const source = `${publicUrl(url)}#${locatorKey(locator)}&${reader}`
   if (source.length > maxSource)
     throw new Refusal('This address and field are too long to store. Try a shorter address.')
@@ -241,6 +252,7 @@ export function decodeSource(source: string): Recipe | null {
   try {
     const recipe: Recipe = { url: source.slice(0, mark), locator, decimal, divide }
     if (via) recipe.via = via
+    if (params.get('check') === temperatureCheck) recipe.check = temperatureCheck
     return encodeSource(recipe) === source ? recipe : null
   } catch {
     return null

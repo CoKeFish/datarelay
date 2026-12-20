@@ -1206,5 +1206,76 @@
   "For teams building on Stellar whose contract needs a number that only a web page publishes: a rate table, a store price, a public statistic.": [
     "Para equipos que construyen en Stellar y cuyo contrato necesita un número que solo publica una página web: una tabla de tasas, el precio de una tienda, una estadística pública.",
     "Para equipes que constroem na Stellar e cujo contrato precisa de um número que só uma página web publica: uma tabela de taxas, o preço de uma loja, uma estatística pública."
+  ],
+  "City": ["Ciudad", "Cidade"],
+  "For example, Bogotá": ["Por ejemplo, Bogotá", "Por exemplo, Bogotá"],
+  "Location": ["Ubicación", "Localização"],
+  "Finding cities…": ["Buscando ciudades…", "Buscando cidades…"],
+  "No city found. Check the spelling.": [
+    "No encontramos esa ciudad. Revisa el nombre.",
+    "Cidade não encontrada. Confira o nome."
+  ],
+  "Enter a city name.": ["Escribe una ciudad.", "Digite uma cidade."],
+  "Use this source": ["Usar esta fuente", "Usar esta fonte"],
+  "Temperature in {city}": ["Temperatura en {city}", "Temperatura em {city}"],
+  "Check every reading with MET Norway (±{n} °C)": [
+    "Contrastar cada lectura con MET Norway (±{n} °C)",
+    "Conferir cada leitura com o MET Norway (±{n} °C)"
+  ],
+  "Difference {delta} °C (limit {limit} °C)": [
+    "Diferencia de {delta} °C (límite de {limit} °C)",
+    "Diferença de {delta} °C (limite de {limit} °C)"
+  ],
+  "Weather via Open-Meteo": ["Clima con Open-Meteo", "Clima com Open-Meteo"],
+  "Football via OpenLigaDB": ["Fútbol con OpenLigaDB", "Futebol com OpenLigaDB"],
+  "We can’t reliably read {host}.": [
+    "No podemos leer {host} de forma fiable.",
+    "Não conseguimos ler {host} de forma confiável."
+  ],
+  "Choose a city for the current temperature.": [
+    "Elige una ciudad para consultar la temperatura actual.",
+    "Escolha uma cidade para consultar a temperatura atual."
+  ],
+  "Choose a team’s goals at full time. Only selected competitions are available.": [
+    "Elige los goles de un equipo al final del partido. Solo hay algunas competiciones disponibles.",
+    "Escolha os gols de uma equipe ao fim do jogo. Apenas algumas competições estão disponíveis."
+  ],
+  "Competition": ["Competición", "Competição"],
+  "Finished match": ["Partido finalizado", "Partida encerrada"],
+  "No final scores available for this round.": [
+    "Todavía no hay resultados finales en esta jornada.",
+    "Ainda não há resultados finais nesta rodada."
+  ],
+  "Goals · {team} · {date}": ["Goles · {team} · {date}", "Gols · {team} · {date}"],
+  "Could not load alternatives. Try again.": [
+    "No se pudieron cargar las alternativas. Inténtalo de nuevo.",
+    "Não foi possível carregar as alternativas. Tente novamente."
+  ],
+  "MET Norway could not confirm this temperature. Try again later.": [
+    "MET Norway no pudo confirmar la temperatura. Inténtalo más tarde.",
+    "O MET Norway não conseguiu confirmar a temperatura. Tente mais tarde."
+  ],
+  "The temperature readings are too far apart in time. Try again later.": [
+    "Los horarios de las lecturas no coinciden. Inténtalo más tarde.",
+    "Os horários das leituras não coincidem. Tente mais tarde."
+  ],
+  "The source did not return a temperature in °C.": [
+    "La fuente no devolvió una temperatura en °C.",
+    "A fonte não retornou uma temperatura em °C."
+  ],
+  "Open-Meteo reported {first} °C and MET Norway {second} °C. The difference exceeds 3 °C.": [
+    "Open-Meteo indicó {first} °C y MET Norway {second} °C. La diferencia supera los 3 °C.",
+    "Open-Meteo indicou {first} °C e o MET Norway {second} °C. A diferença supera 3 °C."
+  ],
+  "Invalid temperature comparison.": [
+    "Comparación de temperatura no válida.",
+    "Comparação de temperatura inválida."
+  ],
+  "goals": ["goles", "gols"],
+  "Try again": ["Reintentar", "Tentar novamente"],
+  "Sources disagree": ["Fuentes en desacuerdo", "Fontes divergentes"],
+  "The weather provider returned another location.": [
+    "El proveedor devolvió otra ubicación.",
+    "O provedor retornou outra localização."
   ]
 }

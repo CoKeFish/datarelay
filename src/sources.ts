@@ -100,6 +100,7 @@ export type Reading = {
   start?: string
   end?: string
   sourceDate?: string
+  comparison?: { value: number; time: number }
   time: number
   sample: boolean
   hash?: string

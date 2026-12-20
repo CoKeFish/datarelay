@@ -19,6 +19,8 @@ import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
+import { alternativeFor, locationHint, providerAddress } from '../alternatives'
+import { SourceAlternative, type Recovery } from './SourceAlternative'
 import { Problem } from './ui'
 
 type Edits = { name: string; unit?: string; divide?: number }
@@ -205,6 +207,7 @@ export function Builder({ initial, add, wallet }: Props) {
     setDrafts([])
   }
   const [busy, setBusy] = useState(Boolean(initial.trim() && custom && !offline))
+  const [recovery, setRecovery] = useState<Recovery>()
   const [error, setError] = useState('')
   const [server, setServer] = useState<ServiceInfo>({})
 
@@ -224,6 +227,7 @@ export function Builder({ initial, add, wallet }: Props) {
 
   function open(text: string, asWeb = false) {
     if (!basket.length) setOptions(undefined)
+    setRecovery(undefined)
     setUrl(text)
     if (!text.trim() || (found && !asWeb)) setRequest('')
     setFields(choices(text).slice(0, 1))
@@ -258,12 +262,33 @@ export function Builder({ initial, add, wallet }: Props) {
   }
   /** List the numbers of an address: as it is downloaded, or as a browser draws it. */
   async function look(address: string, inBrowser: boolean) {
-    const result = await inspect(
-      address,
-      inBrowser,
-      Boolean((await serviceInfo()).browser),
-      request,
-    )
+    const source = new URL(publicUrl(providerAddress(address)))
+    function recover(failed = false) {
+      const kind = alternativeFor(source, request, failed)
+      if (!kind) return false
+      setFound(undefined)
+      setSelected([])
+      setRecovery({
+        kind,
+        host: source.hostname,
+        city: kind === 'weather' ? locationHint(source, request) : '',
+        league: /champions-league/i.test(source.pathname)
+          ? 'ucl'
+          : /2-bundesliga/i.test(source.pathname)
+            ? 'bl2'
+            : 'bl1',
+      })
+      return true
+    }
+    // Offer the known public provider before sending a request to a restricted page.
+    if (recover()) return
+    let result: Found
+    try {
+      result = await inspect(address, inBrowser, Boolean((await serviceInfo()).browser), request)
+    } catch (error) {
+      if (recover(true)) return
+      throw error
+    }
     setFound(result)
     setSelected(request.trim() ? [] : suggested(result).slice(0, maxFields - basket.length))
     setHints({})
@@ -279,9 +304,29 @@ export function Builder({ initial, add, wallet }: Props) {
       setBusy(false)
     }
   }
+  function useAlternative(web: WebField, name: string) {
+    void attempt(async () => {
+      if (basket.length >= maxFields)
+        throw Error(t('Choose up to {n} numbers in total.', { n: maxFields }))
+      const saved = edits.current.get(fieldId(web.url, web.locator))
+      const origin: Origin = {
+        key: 'web',
+        web: web.check
+          ? web
+          : { ...web, divide: saved?.divide ?? web.divide, unit: saved?.unit ?? web.unit },
+      }
+      const [reading, ...other] = await Promise.all([
+        read(origin, false),
+        ...basket.map((item) =>
+          draftWeb(item, edits.current.get(fieldId(item.url, item.candidate.locator))),
+        ),
+      ] as const)
+      setDrafts([...other, { origin, reading, name: saved?.name ?? name, alternative: true }])
+    })
+  }
   function submit(e: FormEvent) {
     e.preventDefault()
-    void attempt(next)
+    if (!recovery) void attempt(next)
   }
   /** Read the address that a page asked for its data, instead of the page. */
   function useData(address: string) {
@@ -311,33 +356,37 @@ export function Builder({ initial, add, wallet }: Props) {
     title?.closest('dialog')?.scrollTo(0, 0)
     title?.focus({ preventScroll: true })
   }, [reviewing])
-  const picking = !custom || Boolean(found)
+  const picking = !custom || Boolean(found || recovery)
   const steps = (
     <h3 className="flow-title" tabIndex={-1} ref={heading}>
       {reviewing ? t('Verify the data') : picking ? t('Choose your data') : t('Paste a URL')}
     </h3>
   )
-  if (reviewing)
+  const review = reviewing && (
+    <Review
+      initial={drafts}
+      minutes={custom ? 60 : sources[fields[0]].interval}
+      saved={options}
+      group={sharedList()}
+      wallet={wallet}
+      back={back}
+      add={add}
+    />
+  )
+  if (reviewing && !recovery)
     return (
       <>
         {steps}
-        <Review
-          initial={drafts}
-          minutes={custom ? 60 : sources[fields[0]].interval}
-          saved={options}
-          group={sharedList()}
-          wallet={wallet}
-          back={back}
-          add={add}
-        />
+        {review}
       </>
     )
   const unavailable = custom && offline
   return (
     <>
       {steps}
-      <form onSubmit={submit}>
-        <fieldset disabled={busy}>
+      {review}
+      <form hidden={reviewing} onSubmit={submit}>
+        <fieldset disabled={busy || reviewing}>
           {custom && basket.length > 0 && (
             <div className="notice kept">
               <div className="between">
@@ -380,12 +429,12 @@ export function Builder({ initial, add, wallet }: Props) {
               />
             </div>
           </label>
-          {!found && custom && !onlyBasket && !offline && (
+          {!recovery && !found && custom && !onlyBasket && !offline && (
             <p className="hint">
               {t('Public HTTPS page or API. Never paste passwords or API keys.')}
             </p>
           )}
-          {url.trim() && custom && !offline && !found && (
+          {!recovery && url.trim() && custom && !offline && !found && (
             <label>
               {t('What do you want to track? (optional)')}
               <input
@@ -441,25 +490,38 @@ export function Builder({ initial, add, wallet }: Props) {
           {(custom ? basket.length + selected.length : fields.length) > 1 && (
             <p className="hint">{t('You can group these values in the next step.')}</p>
           )}
-          {error && <Problem text={error} />}
-          <button
-            className="primary wide"
-            disabled={
-              busy ||
-              unavailable ||
-              (!custom ? !fields.length : found ? !selected.length : !url.trim() && !onlyBasket)
-            }
-          >
-            {busy && <RefreshCw className="spin" />}
-            {busy
-              ? t('Reading source…')
-              : custom && !found && !onlyBasket
-                ? t('Suggest data')
-                : t('Review data')}
-            {!busy && <ArrowRight />}
-          </button>
+          {!recovery && error && <Problem text={error} />}
+          {!recovery && (
+            <button
+              className="primary wide"
+              disabled={
+                busy ||
+                unavailable ||
+                (!custom ? !fields.length : found ? !selected.length : !url.trim() && !onlyBasket)
+              }
+            >
+              {busy && <RefreshCw className="spin" />}
+              {busy
+                ? t('Reading source…')
+                : custom && !found && !onlyBasket
+                  ? t('Suggest data')
+                  : t('Review data')}
+              {!busy && <ArrowRight />}
+            </button>
+          )}
         </fieldset>
       </form>
+      {recovery && (
+        <div hidden={reviewing}>
+          <SourceAlternative
+            recovery={recovery}
+            onUse={useAlternative}
+            busy={busy}
+            error={error}
+            clear={() => setError('')}
+          />
+        </div>
+      )}
     </>
   )
 }

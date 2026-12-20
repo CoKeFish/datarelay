@@ -1,3 +1,4 @@
+import { compareTemperature } from './alternatives'
 // Reads any origin: a reviewed parser, or a recipe that travels with the rule.
 import { createHash } from 'node:crypto'
 import { encodeSource, Refusal, type Inspection, type Locator, type Spot } from '../src/recipe'
@@ -110,10 +111,12 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
       refuseLab(page.labProfile)
       found = pick(page.body, page.contentType, web)
     }
-    const { value, evidence, spot, label } = found
+    const { value, spot, label } = found
     if (web.locator.kind === 'table' && named.size < maxNamed) named.set(encodeSource(web), label)
+    const checked = web.check ? await compareTemperature(web, page.body, value) : undefined
+    const evidence = checked?.evidence ?? found.evidence
     const hash = createHash('sha256').update(evidence).digest('hex')
-    return { value, evidence, time: page.time, sample: false, hash, spot }
+    return { value, evidence, time: page.time, sample: false, hash, spot, ...checked }
   }
 
   return {
@@ -133,13 +136,16 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
 }
 export type SourceReader = ReturnType<typeof createReader>
 
-export type Failure = 'changed' | 'blocked' | 'unreachable'
+export type Failure = 'changed' | 'blocked' | 'unreachable' | 'disagreement'
 /**
  * The guard: sorts a failed reading, so an owner knows whether to approve a new rule,
- * find another source or just wait. Nothing is published in any of the three cases.
+ * find another source or just wait. A disagreement also withholds the publication.
  */
 export function failureOf(error: unknown): Failure {
-  if (error instanceof Refusal && (error.reason === 'changed' || error.reason === 'blocked'))
+  if (
+    error instanceof Refusal &&
+    (error.reason === 'changed' || error.reason === 'blocked' || error.reason === 'disagreement')
+  )
     return error.reason
   // The reviewed parsers report a changed page in their message.
   return error instanceof Error && error.message.includes('withheld') ? 'changed' : 'unreachable'

@@ -156,7 +156,10 @@ export async function fromServer<T>(path: string, wait = 15000): Promise<T> {
 }
 function readLive(origin: Origin) {
   if (origin.key !== 'web') return fromServer<Reading>('read/' + origin.key)
-  return fromServer<Reading>('read?source=' + encodeURIComponent(definition(origin).source))
+  return fromServer<Reading>(
+    'read?source=' + encodeURIComponent(definition(origin).source),
+    origin.web.check ? 22_000 : undefined,
+  )
 }
 /** Read a source and refuse values outside its limits or too far from the last one. */
 export async function read(origin: Origin, useSample: boolean, check?: Check): Promise<Reading> {

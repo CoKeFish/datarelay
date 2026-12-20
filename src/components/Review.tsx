@@ -5,9 +5,10 @@ import { makeFeed, meta, offline, serviceInfo, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
 import { defaultChange, limitsFor, monthlyFees, webDecimals, type Origin } from '../rule'
 import { intervalName, periods, type Reading } from '../sources'
+import { referenceUrl, tolerance } from '../alternatives'
 import { Evidence, Help, Val } from './ui'
 
-export type Draft = { origin: Origin; reading: Reading; name: string }
+export type Draft = { origin: Origin; reading: Reading; name: string; alternative?: boolean }
 
 /** The two divisors that need a word. The others are shown as plain numbers. */
 const scaleNames: Record<number, string> = {
@@ -64,7 +65,7 @@ function DraftRow({
       <div className="metric between">
         <div>
           <div className="small-title">
-            {multiple || origin.web?.locator.kind === 'offer'
+            {multiple || draft.alternative || origin.web?.locator.kind === 'offer'
               ? name
               : origin.web
                 ? info.field
@@ -77,6 +78,18 @@ function DraftRow({
           {t('Checks passed')}
         </span>
       </div>
+      {reading.comparison && origin.web?.check && (
+        <p className="hint">
+          <a href={referenceUrl(origin.web)} target="_blank" rel="noreferrer">
+            MET Norway ↗
+          </a>{' '}
+          · {numberText(reading.comparison.value)} °C ·{' '}
+          {t('Difference {delta} °C (limit {limit} °C)', {
+            delta: numberText(Math.abs(reading.comparison.value - reading.value), 1),
+            limit: tolerance,
+          })}
+        </p>
+      )}
       <details className="flow-more" open={invalid || undefined}>
         <summary>
           {multiple ? t('Details and name') : t('Source evidence')} ·{' '}
@@ -87,7 +100,7 @@ function DraftRow({
       </details>
       <div>
         {!multiple && nameField}
-        {origin.key === 'web' && (
+        {origin.key === 'web' && !origin.web.check && (
           <details className="flow-more">
             <summary>{t('Unit and number adjustment')}</summary>
             <label>

@@ -25,4 +25,22 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 
 - **Refresh every** sets the interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](hosting.md#publish-the-site) for hosting limits.
 - **Reject a change above** is 25% of the first value unless the owner chooses otherwise. A new reading that differs from the previous one by more than that is not published, which guards against a broken page. A price that goes on sale needs **No limit**.
-- A reading that fails says why: **Page changed**, **Site blocked** or **No answer**. When the page changed, **Find the number again** starts a new recipe for the same address.
+- A reading that fails says why: **Page changed**, **Site blocked**, **No answer** or **Sources disagree**. When the page changed, **Find the number again** starts a new recipe for the same address.
+
+## Alternative sources
+
+The builder recognizes Weather.com and supported Flashscore domains before inspection. When another page fails, a request mentioning temperature or football can also trigger the corresponding suggestion. The choice uses a small catalog of providers. It does not infer that two sites report the same figure. The user chooses the place or match and reviews the replacement before creating a rule. The replacement URL goes into the recipe. The original address stays out of the rule.
+
+### Temperature
+
+[Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) uses GeoNames to resolve a city. Check the country and region when multiple cities have the same name. An opaque location ID needs a city. The location coordinates, rounded to four decimal places, are public in the approved URL.
+
+With the checkbox selected, the recipe includes `check=met-no-3c-v1`. Only a fixed [Open-Meteo forecast](https://open-meteo.com/en/docs) query for current temperature at two metres in Celsius can carry that flag. The reader derives the [MET Norway Locationforecast](https://api.met.no/weatherapi/locationforecast/2.0/documentation) address from the same coordinates. Each worker caches the hourly estimates for three hours. It compares the closest estimate to the time Open-Meteo reports. A gap over 30 minutes, a difference over 3 °C, missing data or unexpected units withholds the reading. These thresholds are project choices. Weather models may share inputs, so agreement is a consistency check.
+
+The server keeps the Open-Meteo value and hashes evidence containing both values and UTC timestamps. Soroban commits to the rule and checks the publisher and numeric limits. It cannot fetch the forecasts itself. A recipe without the check keeps the original single-source behavior.
+
+Weather data and location names are attributed to Open-Meteo, MET Norway and GeoNames under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Review [Open-Meteo usage terms](https://open-meteo.com/en/terms) and [MET Norway's API terms](https://api.met.no/doc/TermsOfService) before scaling the demo.
+
+### Football
+
+The builder lists recent completed matches from [OpenLigaDB](https://www.openligadb.de/lizenz) under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). When the current round has no completed results, it tries the preceding round of the same season. A selection binds the match ID, the result with type ID 2 and the home or away score. Reordering the rows cannot replace a full-time result with a half-time result. This option does not provide in-play scores.

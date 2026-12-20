@@ -1,3 +1,4 @@
+import { matches, places } from './alternatives'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
@@ -116,6 +117,9 @@ export function createHandler(
   async function route(method: string, url: URL, caller = '', body?: unknown): Promise<Answer> {
     const path = url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
     const param = (name: string) => url.searchParams.get(name) ?? ''
+    if (method === 'GET' && path === 'places')
+      return reading(() => places(param('city'), param('lang')))
+    if (method === 'GET' && path === 'matches') return reading(() => matches(param('league')))
     if (method === 'GET' && path.startsWith('read/')) {
       const key = path.slice(5) as Key
       if (!keys.includes(key)) throw new HttpError(404, 'Unknown source.')

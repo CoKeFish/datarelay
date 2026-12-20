@@ -1,0 +1,82 @@
+.alternative {
+  margin-top: 20px;
+  border-top: 1px dashed var(--line);
+  padding-top: 18px;
+  min-width: 0;
+}
+.alternative-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 800 19px/1.15 var(--display);
+  letter-spacing: -0.02em;
+}
+.alternative-head svg {
+  width: 25px;
+  height: 25px;
+  fill: var(--mail);
+  stroke-width: 1.8;
+  flex-shrink: 0;
+}
+.alternative > p:not(.notice) {
+  margin: 8px 0 14px;
+  color: var(--dim);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.alternative > small {
+  display: block;
+  margin: 12px 0 0;
+  color: var(--dim);
+  font-size: 12px;
+  text-align: center;
+}
+.alternative > small a {
+  color: inherit;
+}
+.alternative > select {
+  margin-top: 8px;
+}
+.alternative-value {
+  background: #ede8ff;
+  padding: 14px;
+  border-radius: 12px;
+  margin: 16px 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.alternative-value b {
+  font: 500 21px Plex;
+  white-space: nowrap;
+}
+.alternative-value a {
+  display: block;
+  margin-top: 4px;
+}
+.alternative .check-label {
+  margin: 12px 0;
+  cursor: pointer;
+  text-wrap: pretty;
+}
+.alternative-goals {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.alternative-goals .check-label {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.alternative-goals .check-label:has(:checked) {
+  border-color: var(--accent);
+  background: #ede8ff;
+}
+.alternative-goals b {
+  margin-left: auto;
+  font: 500 17px Plex;
+}
+.alternative .primary {
+  margin-top: 12px;
+}

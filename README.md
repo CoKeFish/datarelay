@@ -41,10 +41,16 @@ The row matters. On December 17, 2026 one carrier listed 62.30% for containers a
 2. **Pick the numbers.** Tick rows of a table, type what you want to track, or open the full list. Select up to eight, from one address or several. On a server with an agent, **Ask AI** picks the number that a sentence describes.
 3. **Review.** Check each value against the excerpt of the page it came from. Set its unit, how often to check it and the largest change to accept, and see what that interval costs in network fees each month. Keep the numbers as separate oracles or group them under one ID.
 4. **Create and publish.** The DataRelay service registers the rule in the Oracle Registry and publishes the first reading in one step. You need no account and no key: it is a public oracle that anyone can read. Signed in with a passkey, your own wallet owns it instead. The rule holds the recipe, which is the address and where the number is, so anyone can repeat the reading. From then on the service reads the page and publishes by itself.
-5. **A contract reads it.** `get_latest` returns one reading and `get_group_latest` every reading of a composite. A reading expires after three intervals without a new check. If the page changes, blocks the reader or stops answering, nothing is published and the dashboard says which of the three happened.
+5. **A contract reads it.** `get_latest` returns one reading and `get_group_latest` every reading of a composite. A reading expires after three intervals without a new check. If the page changes, blocks the reader, stops answering or disagrees with a second source it is compared with, nothing is published and the dashboard says which happened.
 6. **Anyone can pay for its updates.** A deposit in test USDC covers the network fees of the next readings, priced with [Reflector](https://reflector.network). It waits in a [Trustless Work](https://www.trustlesswork.com) escrow and is paid in parts: the service says when the readings of a part are on the registry, and the payer approves. The payer can take back what is left at any time, without the service.
 
 The [freight consumer](contracts/freight/src/lib.rs) is one example of such a contract. It looks up the rate of the service day, checks the shipment category and the age of the reading, transfers the surcharge and stores a receipt. It rejects a category mismatch, a date outside the rate period, an old or future reading, an invalid amount and an order that was already paid.
+
+### When a source is unavailable
+
+In a local build, paste `weather.com` and enter **Bogotá**. Choose the city, inspect the current [Open-Meteo](https://open-meteo.com/) temperature and select **Use this source**. With the optional check enabled, DataRelay compares it with [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) on every read. The service withholds the value if it cannot confirm it within 3 °C and 30 minutes. The rule stores this choice, and the evidence records both estimates and their times.
+
+Paste `flashscore.com` to select a finished match and a team's goals from [OpenLigaDB](https://www.openligadb.de/). Coverage is limited to recent rounds of the Bundesliga, 2. Bundesliga and Champions League. This is a final score from a single provider. DataRelay never switches the source of an existing oracle. See [source selection and checks](docs/reading.md#alternative-sources).
 
 ## Try it in 2 minutes
 
@@ -154,7 +160,7 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 - **By position, never by value.** A table cell by its row and column, a number in text by the words around it, a JSON field by its path. The recipe is public in the rule, so anyone can repeat the reading.
 - **Pages drawn by scripts.** A browser on the server opens them, without passing as a person.
 - **The reader names itself.** Every request says `DataRelay`, its version and where to learn about it. A site that refuses it stays unread.
-- **Failures are named.** A reading that fails says whether the page changed, blocked the reader or did not answer, and nothing is published in its place.
+- **Failures are named.** A reading that fails says whether the page changed, blocked the reader, did not answer or disagreed with a comparison source, and nothing is published in its place.
 
 [How a page is read](docs/reading.md) has the details: tables and lists, decimal marks and scale, store prices, the optional agent, refresh intervals and change limits.
 
@@ -255,7 +261,7 @@ npm run testnet:verify
 | A 5-minute oracle left alone | One publication every 5 minutes while the page answers. On December 18, 2026 it paused for six hours: the guard reported the page as changed in 69 of 132 rounds | The log of the service, from 04:00 to 15:00 UTC |
 | Opening a deposit | 20 s from its first transaction to the money in the escrow. Creating the escrow cost the service 0.174 test XLM | Ledger times and `fee_charged` of [the deposit above](#a-deposit-pays-for-updates), from Horizon on December 20, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 121 passed, from locale handling and suggestions to passkey wallets, deposits and repeat payments | `npm test` on December 20, 2026 |
+| TypeScript tests | @N@ passed, from locale handling and suggestions to alternative sources, passkey wallets, deposits and repeat payments | `npm test` on December 20, 2026 |
 
 [Measured results](docs/measurements.md) has the rest.
 
@@ -279,7 +285,7 @@ npm run testnet:verify
 ## Design decisions
 
 - **The recipe is the rule.** A rule holds the address and where the number is, never the value, so anyone can repeat a reading.
-- **A failed reading publishes nothing.** The guard says whether the page changed, blocked the reader or did not answer, and the last reading expires on its own.
+- **A failed reading publishes nothing.** The guard says whether a page changed, blocked access, failed to answer or disagreed with a comparison source, and the last reading expires on its own.
 - **One oracle per number, grouped when they belong together.** Each keeps its own limits and history, and a silent member leaves a gap instead of a stale value.
 - **The reader never disguises itself.** A site that refuses automated readers stays unread.
 - **Updates are paid per reading published, from an escrow the payer controls.** The service is paid only for what the registry shows, and it never holds money that is not yet its own.

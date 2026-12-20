@@ -125,6 +125,14 @@ const adviceFor: Record<string, Advice> = {
  * labels and known errors: an unknown message of a provider comes back as it is.
  */
 export function explain(text: string): { what: string; next?: string } {
+  const mismatch = /^Temperature mismatch: (-?[\d.]+) \/ (-?[\d.]+)$/.exec(text)
+  if (mismatch)
+    return {
+      what: t(
+        'Open-Meteo reported {first} °C and MET Norway {second} °C. The difference exceeds 3 °C.',
+        { first: numberText(Number(mismatch[1])), second: numberText(Number(mismatch[2])) },
+      ),
+    }
   const status = /^The (?:site refused the request|address answered) with status (\d+)\.$/.exec(
     text,
   )

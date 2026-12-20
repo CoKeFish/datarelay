@@ -24,7 +24,12 @@ export function parseWanted(body: unknown): Wanted {
     const { key, source, unit = '' } = (item ?? {}) as Record<string, unknown>
     if (typeof key === 'string' && keys.includes(key as Key)) return { key: key as Key }
     const recipe = typeof source === 'string' ? decodeSource(source) : null
-    if (!recipe || typeof unit !== 'string' || unit.length > 10)
+    if (
+      !recipe ||
+      typeof unit !== 'string' ||
+      unit.length > 10 ||
+      (recipe.check && unit !== '°C' && unit !== 'C')
+    )
       throw Error('Each number needs a valid source.')
     return { key: 'web', web: { ...recipe, unit } }
   })

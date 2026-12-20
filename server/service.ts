@@ -403,7 +403,12 @@ export function createService(
     const due = await dueFeeds(await inTurn(installOwnFeeds))
     const results = await Promise.allSettled(due.map(prepare))
     const ready: Prepared[] = []
-    const failed: Record<Failure, string[]> = { changed: [], blocked: [], unreachable: [] }
+    const failed: Record<Failure, string[]> = {
+      changed: [],
+      blocked: [],
+      unreachable: [],
+      disagreement: [],
+    }
     results.forEach((result, i) => {
       if (result.status === 'fulfilled') ready.push(result.value)
       else failed[failureOf(result.reason)].push(String(due[i].id))

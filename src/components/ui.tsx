@@ -81,7 +81,12 @@ export function badge(f: Feed) {
         ? 'Pending'
         : 'Active'
 }
-const problems = { changed: 'Page changed', blocked: 'Site blocked', unreachable: 'No answer' }
+const problems = {
+  changed: 'Page changed',
+  blocked: 'Site blocked',
+  unreachable: 'No answer',
+  disagreement: 'Sources disagree',
+}
 export function Status({ feed }: { feed: Feed }) {
   const state = badge(feed)
   const known = feed.problem && feed.problem !== 'request' ? problems[feed.problem] : undefined
@@ -127,7 +132,7 @@ export function Val({ k, n, unit }: { k: Feed['key']; n: number; unit?: string }
     return (
       <span className="val json-value" title={numberText(n)}>
         {numberText(n)}
-        {unit && <small>{unit}</small>}
+        {unit && <small>{unit === 'goals' ? t('goals') : unit}</small>}
       </span>
     )
   return (
