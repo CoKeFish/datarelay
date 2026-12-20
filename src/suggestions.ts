@@ -99,8 +99,9 @@ const filler = new Set(
 )
 const metadata =
   /\b(id|timestamp|version|updated|created|year|date|time|page|offset|precision|decimals|latitude|longitude|index|rank|height|width|copyright|phone|zip)\b/
+// "amount" and "value" name the figure of a record: `{"nombre": "Dólar", "valor": 1012.7}`.
 const useful =
-  /\b(price|discount|temperature|humidity|volume|total|rate|balance|cost|sales|stock|supply)\b/
+  /\b(price|discount|temperature|humidity|volume|total|rate|balance|cost|sales|stock|supply|amount|value)\b/
 const readable = (s: string) =>
   s
     .replace(/([a-z])([A-Z])/g, '$1 $2')

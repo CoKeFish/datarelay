@@ -28,6 +28,7 @@ Not drawn: the presets with [reviewed parsers](../server/extract.ts) and the [ba
 |---|---|
 | [crates/core](../crates/core/src/lib.rs) | The only copy of the publication limits and the payment rule. Pure Rust. |
 | [contracts](../contracts/) | Storage, signatures, time and token transfers around that rule. |
+| [contracts/reader](../contracts/reader/src/lib.rs) | The least a contract needs to read an oracle: the value in force, refused when missing, expired or under another rule. An example for other teams, [deployed on Testnet](../contracts/deployments/reader.json). |
 | [crates/browser](../crates/browser/src/lib.rs) | WebAssembly exports of the same rule, for the estimate on the Payments page and the offline simulator. |
 | [src/rule.ts](../src/rule.ts) | Turns a reading and its source into the integers, limits and hash stored on-chain. The browser and the scripts share it. |
 | [src/same-program.ts](../src/same-program.ts) | Tells whether two builds of a contract are the same program, for the verification of a build made in another folder. |

@@ -539,6 +539,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "datarelay-reader"
+version = "0.1.0"
+dependencies = [
+ "datarelay-interface",
+ "datarelay-registry",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "datarelay-registry"
 version = "0.1.0"
 dependencies = [

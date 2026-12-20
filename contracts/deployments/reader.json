@@ -1,0 +1,12 @@
+{
+  "network": "testnet",
+  "contract": "CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK",
+  "wasm": "19f6c390abd90e025759486a0faf7824a5c3848e3447d79cf694fe70d836e2df",
+  "registry": "CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY",
+  "transactions": {
+    "upload": "f5557d011cf03246377436011c090ab6bdea46196acd3c9e7a4817036b44a28c",
+    "deploy": "f8490f1c9e24ff74336df48f9465511b40ed8d1639182532b000f98097880e82",
+    "value of oracle 72": "82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575"
+  },
+  "note": "An example with no administrator. A disposable Testnet account funded by Friendbot deployed it on December 20, 2026, and no key was kept."
+}

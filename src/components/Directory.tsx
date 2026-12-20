@@ -19,6 +19,8 @@ import { Mark, ModalBox } from './ui'
 import { Upkeep } from './Upkeep'
 
 const short = (address: string) => address.slice(0, 4) + '…' + address.slice(-4)
+/** A contract of a few lines that reads one oracle and refuses what it should not trust. */
+const readerExample = 'https://github.com/CoKeFish/datarelay/blob/main/contracts/reader/src/lib.rs'
 /** Units are stored as contract symbols. Show them the way people write them. */
 const written: Record<string, string> = {
   unitless: '',
@@ -174,9 +176,14 @@ function Detail({
       <p className="hint">{t('Returns the current reading, or nothing once it expires.')}</p>
       <Snippet text={`registry.${call}`} />
       <Snippet text={`stellar contract invoke --id ${registry} --network testnet -- ${flag}`} />
-      <a className="source-link" href={contractUrl(registry)} target="_blank" rel="noreferrer">
-        {t('Registry')} {short(registry)} <ArrowUpRight size={14} />
-      </a>
+      <p className="links">
+        <a className="source-link" href={contractUrl(registry)} target="_blank" rel="noreferrer">
+          {t('Registry')} {short(registry)} <ArrowUpRight size={14} />
+        </a>
+        <a className="source-link" href={readerExample} target="_blank" rel="noreferrer">
+          {t('A minimal contract that reads an oracle')} <ArrowUpRight size={14} />
+        </a>
+      </p>
       {deposits && item.publisher === service && !item.paused && (
         <Upkeep feed={item.id} every={checkedEvery(item)} />
       )}

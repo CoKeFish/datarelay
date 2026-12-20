@@ -1504,6 +1504,14 @@ a:focus-visible {
   font-size: 13px;
   white-space: nowrap;
 }
+/* Where to read an oracle: the registry and a contract that reads it, side by side. */
+.modal p.links,
+p.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+}
 /* The deposit that pays for the updates of an oracle, under the facts of that oracle. */
 h3.upkeep {
   display: flex;

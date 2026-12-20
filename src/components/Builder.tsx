@@ -89,8 +89,12 @@ async function inspect(
   if (!found.candidates.length && !found.data?.length)
     throw Error(
       canBrowse
-        ? t('No numbers found, even in a browser. The page may ask for a login.')
-        : t('No numbers found. The page may draw its content with scripts or ask for a login.'),
+        ? t(
+            'No numbers found, even in a browser. The site may refuse automated readers or ask for a login.',
+          )
+        : t(
+            'No numbers found. The page may draw its content with scripts, refuse automated readers or ask for a login.',
+          ),
     )
   // A server of an earlier version sends no lists. The page then works them out itself.
   return { ...found, url, guidance: described(found) }

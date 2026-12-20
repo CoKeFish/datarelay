@@ -241,12 +241,35 @@ test('the year of a date picker is not data, and indicators on display are offer
   )
   const { suggestions, fields } = guidanceFor(bank, 'es')
   const offered = suggestions.map((i) => bank.candidates[i].value)
-  assert.deepEqual(offered, [41590.13, 43005.41])
-  assert.ok(!offered.includes(2026))
-  assert.match(fields[suggestions[0]].name, /Unidad de fomento \(UF\)$/)
+  assert.deepEqual(
+    [...offered].sort((a, b) => a - b),
+    [41590.13, 43005.41],
+  )
+  const uf = suggestions.find((i) => bank.candidates[i].value === 41590.13)!
+  assert.match(fields[uf].name, /Unidad de fomento \(UF\)$/)
   // A whole number alone in its box is still not offered for that alone.
   const pages = inspect(page('<nav><a>Page</a><span>2</span></nav><p>Results</p>'))
   assert.deepEqual(guidanceFor(pages, 'en').suggestions, [])
+})
+test('the figure of each record of an indicators API is offered, first ones first', () => {
+  // mindicador.cl lists each indicator as an object with its name and its value.
+  const record = (code: string, name: string, value: number) =>
+    `"${code}":{"codigo":"${code}","nombre":"${name}","unidad_medida":"Pesos","valor":${value}}`
+  const api = inspect(
+    '{"version":"1.7.0",' +
+      [
+        record('uf', 'Unidad de fomento (UF)', 41590.13),
+        record('dolar', 'Dólar observado', 1012.7),
+        record('tasa_desempleo', 'Tasa de desempleo', 9.98),
+      ].join(',') +
+      '}',
+    'application/json',
+  )
+  const { suggestions } = guidanceFor(api, 'es')
+  assert.deepEqual(
+    suggestions.map((i) => api.candidates[i].value),
+    [41590.13, 1012.7, 9.98],
+  )
 })
 test('a name that was cut in the middle of a word starts at the next word', () => {
   const words =

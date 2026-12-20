@@ -31,6 +31,7 @@ The browser keeps a disposable Testnet account for this example. Never send real
 |---|---|
 | A contract paid 623 test XLM on a 1,000 XLM order and rejected a duplicate | [Payment](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) · [Rejected retry](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b) |
 | A Samsung Galaxy S25 Ultra authorized oracle 210 and reopened the same wallet after sign-out | [Authorization](https://stellar.expert/explorer/testnet/tx/715d77711e2c24210436ebef0560b8634b4a138c951aafef1d101a7471896108) · [Phone and emulator evidence](docs/android-passkey/README.md) |
+| [A contract of about 60 lines](contracts/reader/src/lib.rs) read oracle 72, the yen per euro of the European Central Bank, and refused a rule it did not trust | [Reading: 172.87](https://stellar.expert/explorer/testnet/tx/82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575) · [Contract](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK) |
 | The payer approved one part of a deposit and recovered the rest | [Escrow](https://stellar.expert/explorer/testnet/contract/CAXM4UHW7GYBJJNHRS4FV6A25FLRSOPTJPQLIKQZPUHLBLGAYI3RJQVK) · [Transaction history](docs/walkthrough.md#a-deposit-pays-for-updates) |
 
 **Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Example consumer contract](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
@@ -48,6 +49,36 @@ The registry stores a versioned rule and its observations on Stellar. A consumer
 Review shows the estimated cost of 30 days if every check publishes. The server averages the cost per reading across its last 20 confirmed batches within 24 hours. Without recent data it uses a [configurable estimate](docs/hosting.md#deposits-that-pay-for-updates) of 0.112 test XLM per reading.
 
 An optional deposit in test USDC helps pay for publications. Reflector supplies the XLM price. Trustless Work holds the funds in escrow, split into up to four parts rounded up to whole cents. The payer approves each delivery and can reclaim undelivered parts. Existing deposits keep their agreed amounts.
+
+## Why Stellar
+
+Soroban lets any number of contracts read one versioned reading and apply their own rules to it. The rule, its hash and the reading are stored together on-chain, so a consumer can refuse a reading that is too old or that comes from a rule it did not agree to. The freight example looks up the rate of the service day, checks it, transfers the surcharge and stores a receipt in one transaction, and a failed transfer rolls the receipt back.
+
+| Stellar tool | What it does here | Code |
+|---|---|---|
+| Soroban SDK and OpenZeppelin Stellar Contracts | The Oracle Registry with its administrator and emergency pause, and the contracts that read it | [Registry](contracts/registry/src/lib.rs) · [Freight](contracts/freight/src/lib.rs) · [Reader](contracts/reader/src/lib.rs) |
+| JS SDK, Stellar RPC and Friendbot | The service signs registrations and `publish_batch`. The browser pays orders with a disposable test account | [Service](server/service.ts) · [Browser](src/testnet.ts) |
+| [Passkey Kit](https://github.com/kalepail/passkey-kit) smart wallets | A passkey wallet owns the oracles of its user and signs its consent. The service pays the fee | [Browser](src/wallet.ts) · [Server](server/wallet.ts) |
+| [Trustless Work](https://docs.trustlesswork.com) escrow | Holds the deposit that pays for updates and releases it part by part | [Deposits](server/deposit.ts) |
+| [Reflector](https://reflector.network) price oracle | The price of XLM in dollars, to quote a deposit | [Price](server/reflector.ts) |
+| Stellar Asset Contract | Moves test XLM and test USDC | [Freight](contracts/freight/src/lib.rs) |
+
+## Read an oracle from your contract
+
+[contracts/reader](contracts/reader/src/lib.rs) is a complete contract of about 60 lines. It reads the current value of a feed and refuses it when no reading is in force, or when the feed follows another rule than the one the contract trusts:
+
+```rust
+let registry = RegistryClient::new(&e, &registry);
+let rule = registry.get_feed(&feed).rule;
+if rule.rule_hash != rule_hash {
+    panic_with_error!(&e, Error::OtherRule)
+}
+let Some(reading) = registry.get_latest(&feed) else {
+    panic_with_error!(&e, Error::NoReading)
+};
+```
+
+On Testnet the [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK) read oracle 72 and returned [172870000 with 6 decimals](https://stellar.expert/explorer/testnet/tx/82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575), that is 172.87 yen per euro. Asked with another rule hash, it refused. Its tests run it against the registry: `cargo test --manifest-path contracts/Cargo.toml -p datarelay-reader`. To use it, copy it with the [client of the registry](contracts/interface/src/lib.rs), keep the two checks and put your own logic where the value is used.
 
 ## What is real and what is not
 

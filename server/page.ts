@@ -264,7 +264,20 @@ function unmarked(marked: string) {
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
 function fromText($: CheerioAPI, decimal: Decimal) {
-  $('script,style,noscript,template,svg,table,select,head').remove()
+  // A cell that holds only a number was read by its row and column. The rest of a table
+  // is text like any other: "165 points by …" in a cell is found here.
+  $('table').each((_, element) => {
+    const table = $(element)
+    if (table.find('table').length) return
+    table.find('tr').each((_, row) => {
+      const cells = $(row).children('th,td')
+      if (cells.length < 2) return
+      cells.each((_, cell) => {
+        if (writtenNumber(clean($(cell).text()), decimal) !== undefined) $(cell).empty()
+      })
+    })
+  })
+  $('script,style,noscript,template,svg,select,head').remove()
   // A price in a box of its own is data. The same figure inside a sentence is a mention.
   $('body *').each((_, element) => {
     const node = $(element)

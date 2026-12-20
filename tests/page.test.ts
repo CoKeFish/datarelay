@@ -104,7 +104,8 @@ test('dates, phone numbers, scripts and numbers that cannot be told apart are le
 })
 test('written numbers accept symbols and thousands, and nothing ambiguous', () => {
   const cell = (text: string) => find(`<table><tr><td>Total</td><td>${text}</td></tr></table>`)
-  const read = (text: string) => cell(text)[0]?.value
+  // Only a cell that is a number alone is read by its row and column.
+  const read = (text: string) => cell(text).find((c) => c.locator.kind === 'table')?.value
   assert.equal(read('$1,234.50'), 1234.5)
   assert.equal(read('−2.4'), -2.4)
   assert.equal(read('62.3 %'), 62.3)
@@ -114,6 +115,27 @@ test('written numbers accept symbols and thousands, and nothing ambiguous', () =
   assert.equal(read('1234.567'), 1234.567)
   for (const text of ['12/16/2026', '1.2.3', '1,23,4', '5 kg', '0.1234567', '99999999999', ''])
     assert.equal(read(text), undefined, text)
+  // A number beside other words in a cell is still found, as text, by the words around it.
+  const [weight] = cell('5 kg')
+  assert.deepEqual([weight.locator.kind, weight.value], ['text', 5])
+  assert.equal(weight.locator.kind === 'text' && weight.locator.after, 'kg')
+})
+test('a page laid out in tables gives the numbers written beside words in its cells', () => {
+  const row = (rank: string, title: string, points: string) =>
+    `<tr><td>${rank}</td><td>${title}</td></tr><tr><td></td><td>${points} points by someone | 40 comments</td></tr>`
+  const board = find(
+    '<table id="main"><tr><td><table>' +
+      row('1.', 'A tool for oracles', '165') +
+      row('2.', 'Another story', '1291') +
+      '</table></td></tr></table>',
+  )
+  const points = board.filter(
+    (c) => c.locator.kind === 'text' && c.locator.after.startsWith('points'),
+  )
+  assert.deepEqual(
+    points.map((c) => c.value),
+    [165, 1291],
+  )
 })
 test('a page in Spanish writes thousands with a point, and its numbers are read that way', () => {
   const page = (text: string) =>

@@ -1,5 +1,5 @@
 [workspace]
-members = ["interface", "registry", "freight"]
+members = ["interface", "registry", "freight", "reader"]
 resolver = "2"
 
 [workspace.dependencies]
