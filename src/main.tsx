@@ -403,4 +403,23 @@ function App() {
     </>
   )
 }
+/**
+ * A page translator, or an extension, replaces text with elements of its own. React then
+ * removes or inserts next to a node that is no longer where it left it, the browser refuses
+ * and the whole page goes blank. Leave such a removal undone and put such an insertion last.
+ */
+function tolerateForeignEdits() {
+  const { removeChild, insertBefore } = Node.prototype
+  Node.prototype.removeChild = function <T extends Node>(this: Node, child: T) {
+    return child.parentNode === this ? (removeChild.call(this, child) as T) : child
+  }
+  Node.prototype.insertBefore = function <T extends Node>(
+    this: Node,
+    node: T,
+    before: Node | null,
+  ) {
+    return insertBefore.call(this, node, before?.parentNode === this ? before : null) as T
+  }
+}
+tolerateForeignEdits()
 createRoot(document.getElementById('root')!).render(<App />)
