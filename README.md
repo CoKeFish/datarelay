@@ -12,7 +12,7 @@ A Soroban contract cannot open a web page. A team that needs an exchange rate, a
 
 Copying the number is not enough either. On December 17, 2026 one [carrier page](https://www.odfl.com/us/en/resources/fuel-surcharge.html) showed two fuel surcharges, 62.30% and 40.82%, for different shipments and weeks. On a 1,000 XLM order, the wrong row changes the surcharge by **214.80 XLM**. We have no report of a customer losing that amount. [The evidence](docs/problem-evidence.md) covers 10 public repositories.
 
-With DataRelay you paste the address, pick the number and publish. The service keeps it updated, and withholds it when the page changes or stops answering.
+With DataRelay you paste the address and pick the number, or describe it. An AI agent names it and gives its unit, you check both, and you publish. The service keeps it updated, and withholds it when the page changes or stops answering.
 
 ## Try it in 2 minutes
 
@@ -39,7 +39,7 @@ The [evidence tables](docs/walkthrough.md#proof-on-testnet) list the individual 
 
 ## How it works
 
-1. **Read.** The [reader](docs/reading.md) records where the number is in a table, text, JSON or XML, never its value. A page drawn by scripts opens in a browser on our server.
+1. **Read.** The [reader](docs/reading.md) records where the number is in a table, text, JSON or XML, never its value. [The agent](docs/hosting.md#the-agent) writes its name, unit and scale, and takes no part in later readings. A page drawn by scripts opens in a browser on our server.
 2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication costs about 0.11 test XLM, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
 3. **Consume.** A contract calls `get_latest`, or `get_group_latest` for up to eight values. It gets nothing when the reading is too old.
 
@@ -73,7 +73,7 @@ let Some(reading) = registry.get_latest(&feed) else {
 
 ## What is real and what is not
 
-Every reading, payment and deposit above happens on Stellar Testnet, with test assets only. The publisher reports the value and its time, and a hash ties each reading to the text it kept. That cannot prove what the website served. Pages that ask for a login or refuse automated readers are not read. The browser's test account pays deposits, not the passkey wallet. The hosted demo has no AI agent. [Known limits](docs/limits.md) has the full list, next to the [measurements](docs/measurements.md) and [design decisions](docs/decisions.md).
+Every reading, payment and deposit above happens on Stellar Testnet, with test assets only. The publisher reports the value and its time, and a hash ties each reading to the text it kept. That cannot prove what the website served. Pages that ask for a login or refuse automated readers are not read. The browser's test account pays deposits, not the passkey wallet. The agent can get a name, a unit or a scale wrong, so the review shows all three before you publish. [Known limits](docs/limits.md) has the full list, next to the [measurements](docs/measurements.md) and [design decisions](docs/decisions.md).
 
 ## Run it locally
 

@@ -18,10 +18,11 @@ For regional rendering tests, the [experimental browser lab](browser-lab.md) rot
 
 ### The agent
 
-The agent writes the name, the unit and the scale of each chosen number, and picks a number from a description. There are three ways to run it:
+The agent writes the name, the unit and the scale of each chosen number, and picks a number from a description. There are four ways to run it:
 
 - **In its own container.** [deploy/compose.yml](../deploy/compose.yml) has an optional `agent` service: the Codex CLI behind [a small HTTP service](../server/agent.ts). Its header has the two commands, one of which signs in with your own ChatGPT account. The session stays in a volume of that container.
 - **A chat completions endpoint.** Set `DATARELAY_AI_URL` and `DATARELAY_AI_MODEL`, plus `DATARELAY_AI_KEY` if it asks for a token. It must use HTTPS, except on the same computer or in another container of the same network.
+- **Both.** Put the fast endpoint in `DATARELAY_AI_URL` and the container in `DATARELAY_AI_BACKUP`. The container answers when the endpoint fails or takes more than 8 seconds. The hosted demo runs this way.
 - **A command** that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, in `DATARELAY_AUTHOR`.
 
 The prompt holds text of pages that nobody reviewed. Run the agent without tools and away from the service key, as the container does: it has no shell, no web search, no key of the service and no way to the browser. Whatever it answers, only a line number, a scale from a fixed list, 10 characters of unit and 50 of name are kept. Each connection gets 60 questions an hour, and the server answers 600 a day. A number already described is not asked again until the server restarts.

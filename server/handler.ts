@@ -2,7 +2,7 @@ import { matches, places } from './alternatives'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { decodeSource, locatorKey, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
-import type { Author, Description } from './author'
+import { withRecord, type Author, type Description } from './author'
 import { limiter, mostItems, parseWanted } from './create'
 import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
@@ -180,7 +180,8 @@ export function createHandler(
           const at = new Map(shown.candidates.map((c) => [locatorKey(c.locator), c]))
           const known = items.filter((i) => at.has(locatorKey(recipes[i]!.locator)))
           if (!known.length) return
-          const lines = known.map((i) => at.get(locatorKey(recipes[i]!.locator))!)
+          const chosen = known.map((i) => at.get(locatorKey(recipes[i]!.locator))!)
+          const lines = withRecord(chosen, shown.candidates)
           const about = { site: new URL(url).hostname, context }
           const answers = await askAgent(caller, (agent) => agent.describe(lines, about, spoken))
           answers.forEach((answer, n) => answer && described.set(keyOf(known[n]), answer))

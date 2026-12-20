@@ -11,6 +11,8 @@ import {
   httpAuthor,
   parseDescriptions,
   parseSuggestion,
+  withBackup,
+  withRecord,
 } from '../server/author'
 import type { Candidate } from '../src/recipe'
 
@@ -97,4 +99,38 @@ test('HTTP author sends a bounded request and accepts only a real candidate', as
   } finally {
     endpoint.close()
   }
+})
+
+test('a slower agent answers when the fast one cannot', async () => {
+  const said = (name: string) => ({
+    pick: async () => ({ index: 0, divide: 1, unit: '', name }),
+    describe: async () => [{ divide: 1, unit: '', name }],
+  })
+  const down = {
+    pick: async () => Promise.reject(Error('The model answered 429.')),
+    describe: async () => Promise.reject(Error('The model answered 429.')),
+  }
+  const page = about('rates')
+  const asked = async (author: ReturnType<typeof withBackup>) => [
+    (await author.pick('euro', candidates, page))?.name,
+    (await author.describe(candidates, page, 'en'))[0]?.name,
+  ]
+  assert.deepEqual(await asked(withBackup(said('fast'), said('slow'))), ['fast', 'fast'])
+  assert.deepEqual(await asked(withBackup(down, said('slow'))), ['slow', 'slow'])
+  await assert.rejects(withBackup(down, down).pick('euro', candidates, page), /429/)
+})
+
+test('the agent sees the fields beside a number, which can say how many it is the price of', () => {
+  const field = (row: string, name: string, value: number): Candidate => ({
+    locator: { kind: 'json', path: [row, name] },
+    label: `$.${row}.${name}`,
+    value,
+    evidence: `${name} = ${value}`,
+    unit: '',
+  })
+  const all = [field('JPY', 'Unit', 100), field('JPY', 'Buying', 31.6), field('USD', 'Unit', 1)]
+  const [yen] = withRecord([all[1]], all)
+  assert.equal(yen.evidence, 'Buying = 31.6 · Beside it: $.JPY.Unit = 100')
+  const alone = { ...all[2], locator: { kind: 'json' as const, path: ['total'] } }
+  assert.equal(withRecord([alone], [...all, alone])[0], alone)
 })

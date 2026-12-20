@@ -11,7 +11,8 @@
 #
 # For the agent, sign in once with your own ChatGPT account, and then add
 # COMPOSE_PROFILES=agent, DATARELAY_AI_URL=http://agent:8091 and DATARELAY_AI_MODEL=codex to
-# deploy/.env:
+# deploy/.env. With a faster model in those settings, put the agent in DATARELAY_AI_BACKUP
+# instead, to answer when that model does not.
 #
 #   docker compose -f deploy/compose.yml --profile agent up -d --build agent
 #   docker compose -f deploy/compose.yml --profile agent exec agent codex login --device-auth
@@ -38,6 +39,7 @@ services:
       DATARELAY_AI_URL: ${DATARELAY_AI_URL:-}
       DATARELAY_AI_KEY: ${DATARELAY_AI_KEY:-}
       DATARELAY_AI_MODEL: ${DATARELAY_AI_MODEL:-}
+      DATARELAY_AI_BACKUP: ${DATARELAY_AI_BACKUP:-}
       DATARELAY_KEYS: ${DATARELAY_KEYS:-}
       TRUSTLESS_WORK_KEY: ${TRUSTLESS_WORK_KEY:-}
       TRUSTLESS_WORK_API: ${TRUSTLESS_WORK_API:-}
