@@ -116,6 +116,9 @@ test('an oracle that already exists gets the reading of whoever asks, once a min
   // Asked again right away, it shows the same publication instead of paying for another.
   const again = await create()
   assert.deepEqual([again.seq, again.tx, sent.length], ['5', 'ab5', 1])
+  // Nothing was sent for this request, so the page must not call that reading its own.
+  assert.equal(again.renewed, undefined)
+  assert.equal(again.confirmed?.value, 62.3)
 })
 
 test('whoever only needs the reading in force gets it without a new publication', async (t) => {

@@ -418,6 +418,8 @@ export function createService(
     const published = items.length ? await publish(items) : []
     // Without a new reading the oracle still shows its last one, so a failure is only noted.
     const known = ids.flatMap((id, i) => (isNew[i] ? [] : [{ id, reading: readings[i] }]))
+    // A reading that another request sent less than a minute ago is shown, not claimed.
+    const recent = new Set(known.filter(({ id }) => justPublished(id)).map(({ id }) => id))
     await renew(known, inForce).catch((error) => note('renew', error))
     const client = await registry()
     const feeds = await Promise.all(
@@ -432,7 +434,8 @@ export function createService(
           const confirmed = confirmedValue(toObservation(renewed.reading, decimals), decimals)
           const observedAt = renewed.reading.time
           const ruleHash = toHex(rule_hash)
-          return { ...base, ...renewed, ruleHash, renewed: true, confirmed, observedAt }
+          const mine = recent.has(ids[i]) ? {} : { renewed: true }
+          return { ...base, ...renewed, ruleHash, ...mine, confirmed, observedAt }
         }
         // Only get_latest tells us what a consumer can use. History may be stale or paused.
         const { result: last } = await client.get_latest({ id: ids[i] })
