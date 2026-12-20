@@ -46,6 +46,12 @@ The row matters. On December 17, 2026 one carrier listed 62.30% for containers a
 
 The [freight consumer](contracts/freight/src/lib.rs) is one example of such a contract. It looks up the rate of the service day, checks the shipment category and the age of the reading, transfers the surcharge and stores a receipt. It rejects a category mismatch, a date outside the rate period, an old or future reading, an invalid amount and an order that was already paid.
 
+### Suggested sources for popular pages
+
+In a local build, paste `google.com/finance/quote/USD-COP` and select **Suggest data**. Choose the latest published Colombian TRM or the daily Frankfurter rate. Check the provider, unit and value before selecting **Use this source**. The two rates can differ. **Inspect original page** opens the regular reader if you want another number.
+
+Try `coingecko.com/en/coins/stellar` for the Coinbase XLM/USD spot price, `github.com/stellar/stellar-core` for repository activity or `dolarito.ar` for Argentine exchange rates. See the [supported pages and metrics](docs/reading.md#popular-pages).
+
 ### When a source is unavailable
 
 In a local build, paste `weather.com` and enter **Bogotá**. Choose the city, inspect the current [Open-Meteo](https://open-meteo.com/) temperature and select **Use this source**. With the optional check enabled, DataRelay compares it with [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) on every read. The service withholds the value if it cannot confirm it within 3 °C and 30 minutes. The rule stores this choice, and the evidence records both estimates and their times.

@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, CloudSun, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { ArrowRight, CloudSun, Database, Trophy } from 'lucide-react'
 import { fromServer, read } from '../engine'
 import { t, locale, getLanguage, numberText } from '../i18n'
 import { goals, leagues, temperature, tolerance, type Match, type Place } from '../alternatives'
+import type { Catalog, Metric } from '../popular'
 import type { WebField } from '../recipe'
 import { Problem } from './ui'
 import './alternative.css'
 
-export type Recovery = { kind: 'weather' | 'football'; host: string; city: string; league: string }
+export type Recovery =
+  | { kind: 'catalog'; host: string; catalog: Catalog }
+  | { kind: 'weather' | 'football'; host: string; city: string; league: string }
 type Use = (web: WebField, name: string) => void
 
 /** Keep a previous search from painting a result under a different city or league. */
@@ -42,14 +45,22 @@ function useLookup<T>(path: string, delay = 0) {
     : undefined
 }
 
-function WeatherChoice({ place, onUse }: { place: Place; onUse: Use }) {
+function Preview({
+  metric,
+  use,
+  children,
+}: {
+  metric: Metric
+  use: () => void
+  children?: ReactNode
+}) {
+  const { web, provider, label } = metric
   const [value, setValue] = useState<number>()
   const [attempt, retry] = useState(0)
   const [failed, setFailed] = useState(false)
-  const [check, setCheck] = useState(true)
   useEffect(() => {
     let active = true
-    void read({ key: 'web', web: temperature(place, false) }, false)
+    void read({ key: 'web', web }, false)
       .then((r) => {
         if (active) setValue(r.value)
       })
@@ -59,7 +70,7 @@ function WeatherChoice({ place, onUse }: { place: Place; onUse: Use }) {
     return () => {
       active = false
     }
-  }, [place, attempt])
+  }, [web, attempt])
   if (failed)
     return (
       <>
@@ -81,33 +92,88 @@ function WeatherChoice({ place, onUse }: { place: Place; onUse: Use }) {
     <>
       <div className="alternative-value between">
         <div>
-          <strong>{t('Current temperature')}</strong>
-          <a
-            className="source-link"
-            href={temperature(place, false).url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open-Meteo ↗
+          <strong>{t(label)}</strong>
+          <a className="source-link" href={web.url} target="_blank" rel="noreferrer">
+            {provider} ↗
           </a>
         </div>
-        <b>{numberText(value)} °C</b>
+        <b aria-live="polite">
+          {numberText(value)} {web.unit}
+        </b>
       </div>
+      {children}
+      <button type="button" className="wide primary" onClick={use}>
+        {t('Use this source')} <ArrowRight />
+      </button>
+    </>
+  )
+}
+
+function WeatherChoice({ place, onUse }: { place: Place; onUse: Use }) {
+  const [check, setCheck] = useState(true)
+  const web = useMemo(() => temperature(place, false), [place])
+  return (
+    <Preview
+      metric={{ web, label: 'Current temperature', provider: 'Open-Meteo' }}
+      use={() =>
+        onUse(
+          temperature(place, check),
+          t('Temperature in {city}', { city: place.name }).slice(0, 50),
+        )
+      }
+    >
       <label className="check-label">
         <input type="checkbox" checked={check} onChange={(e) => setCheck(e.target.checked)} />
         {t('Check every reading with MET Norway (±{n} °C)', { n: tolerance })}
       </label>
-      <button
-        type="button"
-        className="wide primary"
-        onClick={() =>
-          onUse(
-            temperature(place, check),
-            t('Temperature in {city}', { city: place.name }).slice(0, 50),
-          )
-        }
-      >
-        {t('Use this source')} <ArrowRight />
+    </Preview>
+  )
+}
+
+function CatalogChoice({
+  catalog,
+  host,
+  onUse,
+  original,
+}: {
+  catalog: Catalog
+  host: string
+  onUse: Use
+  original: () => void
+}) {
+  const [index, setIndex] = useState(0)
+  const { subject, metrics } = catalog
+  const metric = metrics[index]
+  const multipleProviders = metrics.some((item) => item.provider !== metric.provider)
+  const name = (t(metric.label) + ' · ' + subject).slice(0, 50)
+  const domain = host.replace(/^www\./, '')
+  const sameSite =
+    domain === new URL(metric.web.url).hostname.replace(/^api\./, '') ||
+    (domain === 'defillama.com' && metric.provider === 'DefiLlama') ||
+    (domain === 'npmjs.com' && metric.provider === 'npm')
+  return (
+    <>
+      <div className="alternative-head">
+        <Database />
+        <strong>{subject}</strong>
+      </div>
+      {!sameSite && <p>{t('This value can differ from the one on {host}.', { host: domain })}</p>}
+      {metrics.length > 1 && (
+        <label>
+          {t('Which number do you want to track?')}
+          <select value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+            {metrics.map((item, i) => (
+              <option key={i} value={i}>
+                {t(item.label)}
+                {multipleProviders ? ' · ' + item.provider : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <Preview key={index} metric={metric} use={() => onUse(metric.web, name)} />
+      <button type="button" className="flat wide" onClick={original}>
+        {t('Inspect original page')}
       </button>
     </>
   )
@@ -273,11 +339,13 @@ function Football({ onUse, initial }: { onUse: Use; initial: string }) {
 }
 export function SourceAlternative({
   recovery,
+  original,
   onUse,
   busy,
   error,
   clear,
 }: {
+  original: () => void
   recovery: Recovery
   onUse: Use
   busy: boolean
@@ -287,20 +355,31 @@ export function SourceAlternative({
   const weather = recovery.kind === 'weather'
   return (
     <fieldset onChange={clear} disabled={busy} className="alternative" aria-busy={busy}>
-      <div className="alternative-head">
-        {weather ? <CloudSun /> : <Trophy />}
-        <strong>{weather ? t('Weather via Open-Meteo') : t('Football via OpenLigaDB')}</strong>
-      </div>
-      <p>
-        {t('We can’t reliably read {host}.', { host: recovery.host })}{' '}
-        {weather
-          ? t('Choose a city for the current temperature.')
-          : t('Choose a team’s goals at full time. Only selected competitions are available.')}
-      </p>
-      {weather ? (
-        <Weather city={recovery.city} onUse={onUse} />
+      {recovery.kind === 'catalog' ? (
+        <CatalogChoice
+          host={recovery.host}
+          catalog={recovery.catalog}
+          onUse={onUse}
+          original={original}
+        />
       ) : (
-        <Football initial={recovery.league} onUse={onUse} />
+        <>
+          <div className="alternative-head">
+            {weather ? <CloudSun /> : <Trophy />}
+            <strong>{weather ? t('Weather via Open-Meteo') : t('Football via OpenLigaDB')}</strong>
+          </div>
+          <p>
+            {t('We can’t reliably read {host}.', { host: recovery.host })}{' '}
+            {weather
+              ? t('Choose a city for the current temperature.')
+              : t('Choose a team’s goals at full time. Only selected competitions are available.')}
+          </p>
+          {weather ? (
+            <Weather city={recovery.city} onUse={onUse} />
+          ) : (
+            <Football initial={recovery.league} onUse={onUse} />
+          )}
+        </>
       )}
       {busy && <p role="status">{t('Reading source…')}</p>}
       {error && <Problem text={error} />}

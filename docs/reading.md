@@ -31,6 +31,25 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 
 The builder recognizes Weather.com and supported Flashscore domains before inspection. When another page fails, a request mentioning temperature or football can also trigger the corresponding suggestion. The choice uses a small catalog of providers. It does not infer that two sites report the same figure. The user chooses the place or match and reviews the replacement before creating a rule. The replacement URL goes into the recipe. The original address stays out of the rule.
 
+### Popular pages
+
+The [catalog](../src/popular.ts) recognizes specific public URLs, including the examples below. It builds a fresh API address from a supported symbol, pair or resource name. Unrecognized URLs go through ordinary inspection. Choose **Inspect original page** to try that path on a recognized URL.
+
+| Paste a page from | Suggested reading | Provider |
+|---|---|---|
+| CoinGecko, Coinbase, CoinMarketCap | Spot price for a recognized asset, quoted in USD by default | [Coinbase](https://docs.cdp.coinbase.com/coinbase-business/track-apis/prices) |
+| Binance, TradingView, Yahoo Finance, Google Finance | Supported crypto pair or currency pair, keeping the quote currency | Coinbase for spot prices or [Frankfurter](https://frankfurter.dev/) for daily FX rates |
+| Wise, XE, Investing.com, MarketWatch | Daily exchange rate per unit of the base currency | Frankfurter |
+| Dolar-Colombia or a supported USD/COP pair | Latest published TRM, ordered by start date, or the daily reference rate | [Colombian open data](https://www.datos.gov.co/resource/32sa-8pi3.json?$order=vigenciadesde%20DESC&$limit=1) or Frankfurter |
+| Dolarito, DolarHoy | Buy or sell price in ARS for blue, official or MEP dollars | [DolarAPI](https://dolarapi.com/docs/argentina/operations/get-dolares) |
+| DefiLlama protocol or chain | Fees in USD over 24 hours or seven days | [DefiLlama](https://defillama.com/docs/api) |
+| mempool.space | Recommended Bitcoin fee rates in sat/vB | [mempool.space](https://mempool.space/docs/api/rest) |
+| GitHub repository | Stars, forks, or open issues including pull requests | [GitHub](https://docs.github.com/en/rest/repos/repos#get-a-repository) |
+| npm package | Downloads over the last available day, seven days or 30 days | [npm](https://github.com/npm/registry/blob/main/docs/download-counts.md) |
+| Hugging Face model | Downloads over 30 days or likes | [Hugging Face](https://huggingface.co/docs/hub/api) |
+
+These readings use one source each. A spot quote can vary across exchanges. The latest published TRM can apply to a future day. Refreshing a daily rate every hour can return the same value. Check the provider and metric before accepting. The recipe keeps the chosen API address and JSON field for later readings. Missing fields, unsupported precision and provider limits can prevent a reading. A failure never switches providers.
+
 ### Temperature
 
 [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) uses GeoNames to resolve a city. Check the country and region when multiple cities have the same name. An opaque location ID needs a city. The location coordinates, rounded to four decimal places, are public in the approved URL.

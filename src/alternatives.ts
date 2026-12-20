@@ -1,3 +1,4 @@
+import { popularFor } from './popular'
 import type { Recipe, WebField } from './recipe'
 
 export type Place = { name: string; lat: number; lon: number }
@@ -31,7 +32,7 @@ export function providerAddress(address: string) {
   const text = address.trim().split('#')[0]
   if (!/^[a-z0-9.-]+(?:[/?]|$)/i.test(text) || !URL.canParse('https://' + text)) return text
   const candidate = new URL('https://' + text)
-  return alternativeFor(candidate) ? candidate.href : text
+  return alternativeFor(candidate) || popularFor(candidate) ? candidate.href : text
 }
 
 export function locationHint(url: URL, request = '') {

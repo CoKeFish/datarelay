@@ -20,6 +20,7 @@ import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
 import { alternativeFor, locationHint, providerAddress } from '../alternatives'
+import { popularFor } from '../popular'
 import { SourceAlternative, type Recovery } from './SourceAlternative'
 import { Problem } from './ui'
 
@@ -261,7 +262,7 @@ export function Builder({ initial, add, wallet }: Props) {
     } else await look(url, false)
   }
   /** List the numbers of an address: as it is downloaded, or as a browser draws it. */
-  async function look(address: string, inBrowser: boolean) {
+  async function look(address: string, inBrowser: boolean, original = false) {
     const source = new URL(publicUrl(providerAddress(address)))
     function recover(failed = false) {
       const kind = alternativeFor(source, request, failed)
@@ -281,14 +282,27 @@ export function Builder({ initial, add, wallet }: Props) {
       return true
     }
     // Offer the known public provider before sending a request to a restricted page.
-    if (recover()) return
+    const catalog = !original && popularFor(source)
+    if (catalog) {
+      setFound(undefined)
+      setSelected([])
+      setRecovery({ kind: 'catalog', host: source.hostname, catalog })
+      return
+    }
+    if (!original && recover()) return
     let result: Found
     try {
-      result = await inspect(address, inBrowser, Boolean((await serviceInfo()).browser), request)
+      result = await inspect(
+        source.href,
+        inBrowser,
+        Boolean((await serviceInfo()).browser),
+        request,
+      )
     } catch (error) {
-      if (recover(true)) return
+      if (!original && recover(true)) return
       throw error
     }
+    setRecovery(undefined)
     setFound(result)
     setSelected(request.trim() ? [] : suggested(result).slice(0, maxFields - basket.length))
     setHints({})
@@ -451,7 +465,7 @@ export function Builder({ initial, add, wallet }: Props) {
             <PageSources
               found={found}
               canBrowse={Boolean(server.browser)}
-              browse={() => void attempt(() => look(found.url, true))}
+              browse={() => void attempt(() => look(found.url, true, true))}
               use={useData}
             />
           )}
@@ -516,6 +530,7 @@ export function Builder({ initial, add, wallet }: Props) {
           <SourceAlternative
             recovery={recovery}
             onUse={useAlternative}
+            original={() => void attempt(() => look(url, false, true))}
             busy={busy}
             error={error}
             clear={() => setError('')}

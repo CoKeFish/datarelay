@@ -1277,5 +1277,38 @@
   "The weather provider returned another location.": [
     "El proveedor devolvió otra ubicación.",
     "O provedor retornou outra localização."
+  ],
+  "Spot price": ["Precio al contado", "Preço à vista"],
+  "Daily reference rate": ["Tasa de referencia diaria", "Taxa de referência diária"],
+  "Latest published TRM": ["Última TRM publicada", "Última TRM publicada"],
+  "Blue · sell": ["Blue · venta", "Blue · venda"],
+  "Blue · buy": ["Blue · compra", "Blue · compra"],
+  "Official · sell": ["Oficial · venta", "Oficial · venda"],
+  "Official · buy": ["Oficial · compra", "Oficial · compra"],
+  "MEP · sell": ["MEP · venta", "MEP · venda"],
+  "MEP · buy": ["MEP · compra", "MEP · compra"],
+  "Priority fee": ["Comisión prioritaria", "Taxa prioritária"],
+  "Fee for 30 min": ["Comisión para 30 min", "Taxa para 30 min"],
+  "Fee for 1 hour": ["Comisión para 1 hora", "Taxa para 1 hora"],
+  "Fees · 24 h": ["Comisiones · 24 h", "Taxas · 24 h"],
+  "Fees · 7 days": ["Comisiones · 7 días", "Taxas · 7 dias"],
+  "Downloads · 7 days": ["Descargas · 7 días", "Downloads · 7 dias"],
+  "Downloads · 30 days": ["Descargas · 30 días", "Downloads · 30 dias"],
+  "Downloads · last day": ["Descargas · último día", "Downloads · último dia"],
+  "Stars": ["Estrellas", "Estrelas"],
+  "Forks": ["Forks", "Forks"],
+  "Open issues and pull requests": [
+    "Issues y pull requests abiertos",
+    "Issues e pull requests abertos"
+  ],
+  "Likes": ["Me gusta", "Curtidas"],
+  "Inspect original page": ["Buscar en la página original", "Buscar na página original"],
+  "Which number do you want to track?": [
+    "¿Qué cifra quieres seguir?",
+    "Qual número você quer acompanhar?"
+  ],
+  "This value can differ from the one on {host}.": [
+    "Esta cifra puede diferir de la que muestra {host}.",
+    "Este valor pode ser diferente do exibido em {host}."
   ]
 }

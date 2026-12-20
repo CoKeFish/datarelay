@@ -80,3 +80,10 @@
 .alternative .primary {
   margin-top: 12px;
 }
+.alternative-head strong {
+  overflow-wrap: anywhere;
+}
+.alternative-head + label,
+.alternative .flat {
+  margin-top: 14px;
+}
