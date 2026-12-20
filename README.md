@@ -4,9 +4,9 @@
 
 The page must be public and accept automated readers. Some sites refuse them, such as Bloomberg and Investing.com, and DataRelay [does not work around that](docs/limits.md).
 
-[Open DataRelay](https://datarelay-stellar.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
+[Open DataRelay](https://drelay.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
 
-[![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
+[![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://drelay.vercel.app)
 
 ## The problem
 
@@ -18,7 +18,7 @@ With DataRelay you paste the address. An AI agent finds the numbers that matter 
 
 ## Try it in 2 minutes
 
-1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro rates of the European Central Bank. Pick a currency, choose **Review data** and compare the value with the text of the page, under **Source evidence**.
+1. Open the [app](https://drelay.vercel.app) and choose **Try an example**. It opens the euro rates of the European Central Bank. Pick a currency, choose **Review data** and compare the value with the text of the page, under **Source evidence**.
 2. Under **Who owns it?**, keep **Public**, which needs no sign-in. Public oracles are shared: if someone already asked for that number, you publish the next reading of the same oracle. When its last reading is less than a minute old, nothing new is sent and you see that one. For one of your own, choose **Mine, with a passkey** and **Create a passkey**: your fingerprint, face or PIN opens a Stellar wallet that owns it. Select **Create and publish**, then **View transaction**.
 3. Choose **See a contract pay with an oracle**, then **Use the public container rate**. This example contract pays the fuel surcharge of a freight order. Choose **Wrong category** or **Expired rate** and select **Pay on Testnet with test XLM**: the contract refuses the order in a simulation, so nothing is sent. Choose **Valid order** and select it again: the contract reads the oracle and pays. **Test duplicate payment** shows it refuse to pay twice.
 

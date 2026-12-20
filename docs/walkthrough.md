@@ -1,6 +1,6 @@
 # DataRelay walkthrough and Testnet evidence
 
-[Project overview](../README.md) · [Live demo](https://datarelay-stellar.vercel.app) · [Measurements](measurements.md)
+[Project overview](../README.md) · [Live demo](https://drelay.vercel.app) · [Measurements](measurements.md)
 
 ## Try it in 2 minutes
 
@@ -8,7 +8,7 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 ### 1. Create an oracle from a web page
 
-1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro reference rates of the European Central Bank. Select one currency. Each one can be its own oracle, and up to eight fit in one.
+1. Open the [app](https://drelay.vercel.app) and choose **Try an example**. It opens the euro reference rates of the European Central Bank. Select one currency. Each one can be its own oracle, and up to eight fit in one.
 2. Choose **Review data**. Compare the value in **Source evidence** with the page of the bank, and change the name or the unit if they are wrong. Review the update interval and the largest change you want to allow.
 3. Under **Who owns it?**, keep **Public** or choose **Mine, with a passkey**. A passkey creates a wallet on Testnet that owns the oracle, so you always get a new one. **Public** needs no sign-in and shares one oracle among everyone who asks for the same data.
 4. Select **Create and publish** and keep the tab open through **Prepare**, **Register** and **First reading**. **Published on Stellar Testnet** shows the ID and **View transaction**. When the public oracle already existed, your reading joins it and the page says which number it got. Asked again within a minute, it shows that same publication. If the registry refuses the new reading, **Existing oracle found** shows the web reading and the last confirmed Testnet value separately. **View oracle** opens the detail in every case. **Pay for its updates** is optional: the service keeps the oracle updated without it.
