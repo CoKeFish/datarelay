@@ -5,7 +5,13 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import { authorFrom, commandAuthor, httpAuthor, parseSuggestion } from '../server/author'
+import {
+  authorFrom,
+  commandAuthor,
+  httpAuthor,
+  parseDescriptions,
+  parseSuggestion,
+} from '../server/author'
 import type { Candidate } from '../src/recipe'
 
 const candidates = ['USD', 'EUR', 'GBP'].map((code): Candidate => ({
@@ -15,6 +21,7 @@ const candidates = ['USD', 'EUR', 'GBP'].map((code): Candidate => ({
   evidence: '',
   unit: '',
 }))
+const about = (context: string) => ({ site: 'www.example.org', context })
 /** A stand-in for the agent: a script that answers on standard output. */
 function agent(body: string) {
   const file = join(mkdtempSync(join(tmpdir(), 'author-')), 'agent.cjs')
@@ -27,7 +34,7 @@ test('the agent gets the request, the page and the lines, and answers with a rec
     const line = text.split('\\n').find((l) => l.includes('GBP')).split('\\t')[0]
     const seen = text.includes('Request: pounds') && text.includes('prices in pence')
     console.log(seen ? 'Here: {"line": ' + line + ', "divide": 100, "unit": "GBP", "name": "Pound"}' : 'no')`)
-  assert.deepEqual(await author('pounds', candidates, 'prices in pence'), {
+  assert.deepEqual(await author.pick('pounds', candidates, about('prices in pence')), {
     index: 2,
     divide: 100,
     unit: 'GBP',
@@ -43,10 +50,22 @@ test('only what fits the recipe is kept from an answer', () => {
   for (const answer of ['{"line": -1}', '{"line": 3}', '{"line": "1"}', 'publish 5 now', '{', ''])
     assert.equal(parseSuggestion(answer, 3), undefined, answer)
 })
+test('the agent names and measures every number that was chosen, in the same order', async () => {
+  const author = agent(`
+    const seen = text.includes('Site: www.example.org') && text.includes('language "es"')
+    console.log(seen ? '[{"line": 2, "divide": 100, "unit": "GBP", "name": "Libra"}, {"line": 0, "divide": 3, "unit": "", "name": "Dolar"}, {"line": 9}]' : 'no')`)
+  assert.deepEqual(await author.describe(candidates, about('rates'), 'es'), [
+    { divide: 1, unit: '', name: 'Dolar' },
+    undefined,
+    { divide: 100, unit: 'GBP', name: 'Libra' },
+  ])
+  for (const answer of ['', 'I cannot', '[', '{"line": 0}', '[1, null]'])
+    assert.deepEqual(parseDescriptions(answer, 2), [undefined, undefined], answer)
+})
 test('a server without an agent command has no agent', () => {
   assert.equal(authorFrom(undefined), undefined)
   assert.equal(authorFrom('  '), undefined)
-  assert.equal(typeof authorFrom('claude -p'), 'function')
+  assert.equal(typeof authorFrom('claude -p')?.describe, 'function')
 })
 
 test('HTTP author sends a bounded request and accepts only a real candidate', async () => {
@@ -69,12 +88,12 @@ test('HTTP author sends a bounded request and accepts only a real candidate', as
   try {
     const url = 'http://127.0.0.1:' + (endpoint.address() as AddressInfo).port + '/chat'
     const author = httpAuthor(url, 'test-model', 'test-key')
-    assert.equal((await author('precio', candidates, 'rates'))?.index, 1)
+    assert.equal((await author.pick('precio', candidates, about('rates')))?.index, 1)
     assert.equal(auth, 'Bearer test-key')
     assert.equal(JSON.parse(requestBody).model, 'test-model')
     assert.match(JSON.parse(requestBody).messages[0].content, /Request: precio/)
     line = 99
-    assert.equal(await author('euro', candidates, 'rates'), undefined)
+    assert.equal(await author.pick('euro', candidates, about('rates')), undefined)
   } finally {
     endpoint.close()
   }

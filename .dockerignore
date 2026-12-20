@@ -1,3 +1,4 @@
-# The only file an image needs. Nothing else, such as keys in data/, reaches a build.
+# The only files the images need. Nothing else, such as keys in data/, reaches a build.
 *
+!build/agent.cjs
 !build/browser.cjs

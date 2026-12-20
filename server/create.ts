@@ -5,7 +5,7 @@ import type { Origin } from '../src/rule'
 import { keys, periods, type Key } from '../src/sources'
 
 /** A composite oracle holds this many numbers at most. */
-const mostItems = 8
+export const mostItems = 8
 const changes = [0.25, 0.5, 1, null]
 
 export type Wanted = { origins: Origin[]; minutes: number; change: number | null; group?: string }

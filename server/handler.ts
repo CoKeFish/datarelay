@@ -1,9 +1,9 @@
 import { matches, places } from './alternatives'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { decodeSource, Refusal } from '../src/recipe'
+import { decodeSource, locatorKey, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
-import type { Author } from './author'
-import { limiter, parseWanted } from './create'
+import type { Author, Description } from './author'
+import { limiter, mostItems, parseWanted } from './create'
 import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
 import { fallbackFee } from './fees'
@@ -45,6 +45,13 @@ function sitesOf({ searchParams }: URL, body: unknown) {
 
 // The edge answers repeated requests, so visitors cannot overload a publisher.
 const brief = 'public, max-age=0, s-maxage=30'
+
+/** How long a listed page serves the agent, in milliseconds, and how many are kept. */
+const rememberPage = 3 * 60_000
+const mostPages = 10
+/** Questions to the agent at the same time, and answers remembered. */
+const mostAsking = 4
+const mostDescribed = 1000
 
 /** Explain a failure only when the reason is ours. Network errors can name private hosts. */
 async function reading(work: () => Promise<unknown>, cache = brief): Promise<Answer> {
@@ -102,25 +109,90 @@ export function createHandler(
     if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')
     return Boolean(asked)
   }
-  let asking = false
-  /** One request at a time: every answer of the agent costs its operator. */
-  async function suggest(url: string, request: string, deep: boolean) {
+  /** Pages just listed, so the agent works on what the visitor saw without another download. */
+  const listed = new Map<string, { at: number; page: ReturnType<typeof reader.examine> }>()
+  function examine(url: string, deep: boolean, again = false) {
+    const key = (deep ? 'browser ' : '') + url
+    const known = listed.get(key)
+    if (known && !again && Date.now() - known.at < rememberPage) return known.page
+    const entry = { at: Date.now(), page: reader.examine(url, deep) }
+    listed.delete(key)
+    listed.set(key, entry)
+    if (listed.size > mostPages) listed.delete(listed.keys().next().value!)
+    // A failure is not worth remembering.
+    entry.page.catch(() => listed.get(key) === entry && listed.delete(key))
+    return entry.page
+  }
+  /** Every answer of the agent costs its operator, so they are counted. */
+  const questions = limiter(60, 600)
+  let asking = 0
+  async function askAgent<T>(caller: string, question: (agent: Author) => Promise<T>) {
     if (!author) throw new HttpError(503, 'This server has no agent.')
-    if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
-    if (asking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
-    asking = true
+    if (asking >= mostAsking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
+    if (!questions.allow(caller)) throw new HttpError(429, 'Too many requests. Try later.')
+    asking++
     try {
-      const { shown, context } = await reader.examine(url, deep)
-      const suggestion = await author(request, shown.candidates, context).catch((error) => {
+      return await question(author).catch((error) => {
         throw new HttpError(502, 'The agent did not answer.', undefined, error)
       })
-      return {
-        suggestion: suggestion ?? null,
-        locator: suggestion ? shown.candidates[suggestion.index]?.locator : undefined,
-      }
     } finally {
-      asking = false
+      asking--
     }
+  }
+  async function suggest(url: string, request: string, deep: boolean, caller: string) {
+    if (!author) throw new HttpError(503, 'This server has no agent.')
+    if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
+    const { shown, context } = await examine(url, deep)
+    const about = { site: new URL(url).hostname, context }
+    const suggestion = await askAgent(caller, (agent) =>
+      agent.pick(request, shown.candidates, about),
+    )
+    return {
+      suggestion: suggestion ?? null,
+      locator: suggestion ? shown.candidates[suggestion.index]?.locator : undefined,
+    }
+  }
+  /** What the agent said of each number, so the same one is not paid for twice. */
+  const described = new Map<string, Description>()
+  /** The name, unit and scale of the numbers a visitor chose. They come as recipes. */
+  async function describe(body: unknown, caller: string) {
+    if (!author) throw new HttpError(503, 'This server has no agent.')
+    const { sources, language } = (body ?? {}) as Record<string, unknown>
+    if (!Array.isArray(sources) || !sources.length || sources.length > mostItems)
+      throw new HttpError(400, 'Send the numbers to describe.')
+    const spoken = ['en', 'es', 'pt'].includes(language as string) ? (language as string) : 'en'
+    const recipes = sources.map((source) =>
+      typeof source === 'string' ? decodeSource(source) : null,
+    )
+    const keyOf = (i: number) => spoken + ' ' + sources[i]
+    const pages = new Map<string, number[]>()
+    recipes.forEach((recipe, i) => {
+      if (!recipe) throw new HttpError(400, 'Invalid source.')
+      if (described.has(keyOf(i))) return
+      const page = (recipe.via ?? '') + ' ' + recipe.url
+      pages.set(page, [...(pages.get(page) ?? []), i])
+    })
+    await Promise.all(
+      [...pages.values()]
+        .map(async (items) => {
+          const { url, via } = recipes[items[0]]!
+          const { shown, context } = await examine(url, via === 'browser')
+          const at = new Map(shown.candidates.map((c) => [locatorKey(c.locator), c]))
+          const known = items.filter((i) => at.has(locatorKey(recipes[i]!.locator)))
+          if (!known.length) return
+          const lines = known.map((i) => at.get(locatorKey(recipes[i]!.locator))!)
+          const about = { site: new URL(url).hostname, context }
+          const answers = await askAgent(caller, (agent) => agent.describe(lines, about, spoken))
+          answers.forEach((answer, n) => answer && described.set(keyOf(known[n]), answer))
+        })
+        .map((work) =>
+          // Without the agent the visitor still gets the names and units that the rules found.
+          work.catch((error) => note('describe', error)),
+        ),
+    )
+    const answers = sources.map((_, i) => described.get(keyOf(i)) ?? null)
+    while (described.size > mostDescribed) described.delete(described.keys().next().value!)
+    return { descriptions: answers }
   }
   let started: Promise<Service> | undefined
   let round: ReturnType<Service['tick']> | undefined
@@ -156,7 +228,7 @@ export function createHandler(
       const deep = inBrowser(param('browser'))
       return reading(
         async () => {
-          const result = await reader.inspect(param('url'), deep)
+          const { shown: result } = await examine(param('url'), deep, true)
           return {
             ...result,
             guidance: guidanceFor(result, param('lang'), param('request').slice(0, 300)),
@@ -167,8 +239,10 @@ export function createHandler(
     }
     if (method === 'GET' && path === 'suggest') {
       const deep = inBrowser(param('browser'))
-      return reading(() => suggest(param('url'), param('request'), deep), 'no-store')
+      return reading(() => suggest(param('url'), param('request'), deep, caller), 'no-store')
     }
+    if (method === 'POST' && path === 'describe')
+      return reading(() => describe(body, caller), 'no-store')
     if (method === 'GET' && path === 'picture') {
       inBrowser('1')
       if (!param('text')) throw new HttpError(400, 'Name the number to frame.')

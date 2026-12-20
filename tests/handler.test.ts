@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert'
 import { createServer, get } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
+import type { Author } from '../server/author'
 import { createHandler } from '../server/handler'
 import type { Browse } from '../server/render'
 import { encodeSource } from '../src/recipe'
@@ -153,4 +154,74 @@ test('an address that cannot be read is answered instead of stopping the server'
     }).on('error', fail),
   )
   assert.equal(answer, 404)
+})
+
+test('the agent writes the recipe of every chosen number, once, and never without limit', async () => {
+  const cells = ['Dollar', 'Euro'].map((name) => `<tr><td>${name}</td><td>51.23</td></tr>`)
+  let opened = 0
+  const browse: Browse = async () => {
+    opened++
+    const html = `<table><tr><th>Name</th><th>Buying</th></tr>${cells.join('')}</table>`
+    return { html, data: [], marked: true }
+  }
+  const asked: { lines: string[]; site: string; language: string }[] = []
+  let broken = false
+  const author: Author = {
+    pick: async () => undefined,
+    async describe(candidates, { site }, language) {
+      if (broken) throw Error('no quota')
+      asked.push({ lines: candidates.map(({ label }) => label), site, language })
+      return candidates.map(({ label }) => ({ divide: 1, unit: 'TRY', name: 'One ' + label }))
+    },
+  }
+  const smart = createServer(createHandler('parser', undefined, author, browse))
+  await new Promise<void>((ready) => smart.listen(0, '127.0.0.1', ready))
+  const api = `http://127.0.0.1:${(smart.address() as AddressInfo).port}/api/`
+  const sourceOf = (row: string, path = '') =>
+    encodeSource({
+      url: 'https://example.org/' + path,
+      via: 'browser',
+      decimal: '.',
+      divide: 1,
+      locator: { kind: 'table', table: '', tableNth: 0, row, rowNth: 0, column: 1 },
+    })
+  const describe = (sources: unknown, language = 'es') =>
+    fetch(api + 'describe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sources, language }),
+    })
+  const said = async (...sources: string[]) => (await (await describe(sources)).json()).descriptions
+  try {
+    await fetch(api + 'inspect?browser=1&url=' + encodeURIComponent('https://example.org/'))
+    const both = [sourceOf('Dollar'), sourceOf('Euro')]
+    const answers = await said(...both)
+    assert.deepEqual(
+      answers.map(({ name, unit }: { name: string; unit: string }) => [name, unit]),
+      [
+        ['One Dollar', 'TRY'],
+        ['One Euro', 'TRY'],
+      ],
+    )
+    // One question for both, about the page that was already listed.
+    assert.deepEqual(asked, [{ lines: ['Dollar', 'Euro'], site: 'example.org', language: 'es' }])
+    assert.equal(opened, 1)
+    // The same numbers again, and a position that the page does not have, cost nothing.
+    assert.deepEqual(await said(...both, sourceOf('Yen')), [...answers, null])
+    assert.equal(asked.length, 1)
+    assert.equal((await describe(['not a source'])).status, 400)
+    assert.equal((await describe([])).status, 400)
+    assert.equal((await describe(Array(9).fill(both[0]))).status, 400)
+    // Without an answer the visitor goes on with what the rules found.
+    broken = true
+    assert.deepEqual(await said(sourceOf('Euro', 'other')), [null])
+    broken = false
+    // One connection cannot spend the quota of the operator.
+    for (let i = 0; i < 70; i++) await describe([sourceOf('Euro', String(i))])
+    assert.ok(asked.length <= 60)
+    assert.deepEqual(await said(sourceOf('Euro', 'more')), [null])
+  } finally {
+    smart.close()
+  }
+  assert.equal(await status('describe', 'POST'), 503)
 })

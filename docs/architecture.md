@@ -40,7 +40,8 @@ Not drawn: the presets with [reviewed parsers](../server/extract.ts) and the [ba
 | [server/page.ts](../server/page.ts) and [server/public-fetch.ts](../server/public-fetch.ts) | Find the numbers of any page, and download it without reaching private networks. |
 | [server/browser.ts](../server/browser.ts) and [server/gate.ts](../server/gate.ts) | The browser for pages drawn by scripts, and the only way out it has: HTTPS to public addresses. |
 | [server/read.ts](../server/read.ts) and [server/render.ts](../server/render.ts) | Read an origin by download or by asking the browser, which runs apart from the site. |
-| [server/author.ts](../server/author.ts) | Optional agent that chooses a number from a description. |
+| [server/author.ts](../server/author.ts) | Questions to the agent: the name, unit and scale of each chosen number, or the number that a description means. |
+| [server/agent.ts](../server/agent.ts) | The agent in its own container, with no tools and no key. |
 | [server/schedule.ts](../server/schedule.ts) and [src/rule.ts](../src/rule.ts) | Track skipped checks locally and decide when a change or periodic confirmation needs publication. |
 | [server/service.ts](../server/service.ts) and [server/handler.ts](../server/handler.ts) | The publishing service, its guard and its HTTP API. |
 | [server/fees.ts](../server/fees.ts) and [server/names.ts](../server/names.ts) | Estimate costs from confirmed publications and save table headings across standalone server restarts. |

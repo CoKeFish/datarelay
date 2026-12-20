@@ -1083,6 +1083,14 @@
     "Não está? Ver os {n} números"
   ],
   "Unit and number adjustment": ["Unidad y ajuste del número", "Unidade e ajuste do número"],
+  "Name, unit and scale written by AI. Check them before you publish.": [
+    "Nombre, unidad y escala escritos por IA. Revísalos antes de publicar.",
+    "Nome, unidade e escala escritos por IA. Confira antes de publicar."
+  ],
+  "The AI is writing the recipe…": [
+    "La IA está escribiendo la receta…",
+    "A IA está escrevendo a receita…"
+  ],
   "Number adjustment": ["Ajuste del número", "Ajuste do número"],
   "The page does not say it. Without a unit, a contract gets a number and nothing else.": [
     "La página no la dice. Sin unidad, un contrato recibe un número y nada más.",

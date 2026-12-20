@@ -12,9 +12,19 @@ The response to `POST /api/tick` separates `published` from `unchanged` feed IDs
 
 ## Host it on your own machine
 
-`npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Set `DATARELAY_AUTHOR` to a command that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, to enable **Ask AI**. Run that agent without tools and away from the key. A chat completions endpoint works too: set `DATARELAY_AI_URL` and `DATARELAY_AI_MODEL`, plus `DATARELAY_AI_KEY` if it asks for a token. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](../deploy/compose.yml) runs the site and [the browser](../deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
+`npm run server:build` writes the page, a single `server.cjs` file and the browser service to `build/`. Run `node build/server.cjs` with Node 22.19 or newer. It serves the site, creates its own publishing key on first start and checks for due oracles every five minutes without an external scheduler. `PORT` defaults to 8080. `DATA_DIR` holds the key, so keep it private and permanent. Put a proxy with HTTPS in front, because browsers require it for signing. To add the browser, [deploy/compose.yml](../deploy/compose.yml) runs the site and [the browser](../deploy/browser.Dockerfile) in two containers; its first lines give the commands. `DATARELAY_BROWSER` tells the site where the browser is. Without it the site reads by download only.
 
 For regional rendering tests, the [experimental browser lab](browser-lab.md) rotates local source addresses and Chromium profiles on a dedicated worker.
+
+### The agent
+
+The agent writes the name, the unit and the scale of each chosen number, and picks a number from a description. There are three ways to run it:
+
+- **In its own container.** [deploy/compose.yml](../deploy/compose.yml) has an optional `agent` service: the Codex CLI behind [a small HTTP service](../server/agent.ts). Its header has the two commands, one of which signs in with your own ChatGPT account. The session stays in a volume of that container.
+- **A chat completions endpoint.** Set `DATARELAY_AI_URL` and `DATARELAY_AI_MODEL`, plus `DATARELAY_AI_KEY` if it asks for a token. It must use HTTPS, except on the same computer or in another container of the same network.
+- **A command** that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, in `DATARELAY_AUTHOR`.
+
+The prompt holds text of pages that nobody reviewed. Run the agent without tools and away from the service key, as the container does: it has no shell, no web search, no key of the service and no way to the browser. Whatever it answers, only a line number, a scale from a fixed list, 10 characters of unit and 50 of name are kept. Each connection gets 60 questions an hour, and the server answers 600 a day. A number already described is not asked again until the server restarts.
 
 ### Directory labels
 

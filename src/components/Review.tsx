@@ -1,6 +1,6 @@
 import { t, label, numberText } from '../i18n'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Check, ShieldCheck, Sparkles } from 'lucide-react'
 import { makeFeed, meta, offline, serviceInfo, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
 import { stamp } from '../format'
@@ -20,7 +20,14 @@ import type { Wallet } from '../useWallet'
 import { PasskeyForm } from './Account'
 import { Evidence, Help, Val } from './ui'
 
-export type Draft = { origin: Origin; reading: Reading; name: string; alternative?: boolean }
+export type Draft = {
+  origin: Origin
+  reading: Reading
+  name: string
+  alternative?: boolean
+  /** The agent wrote its name, unit and scale. */
+  byAgent?: boolean
+}
 
 /** The two divisors that need a word. The others are shown as plain numbers. */
 const scaleNames: Record<number, string> = {
@@ -123,6 +130,8 @@ function DraftRow({
       />
     </label>
   )
+  // A scale the agent chose changes the value, so it opens in sight.
+  const [scaled] = useState(Boolean(draft.byAgent && origin.web && origin.web.divide !== 1))
   const unitField = origin.key === 'web' && (
     <UnitField
       title={t('Unit of measure (optional)')}
@@ -177,7 +186,7 @@ function DraftRow({
         {!multiple && nameField}
         {asked && !multiple && unitField}
         {origin.key === 'web' && !origin.web.check && (
-          <details className="flow-more">
+          <details className="flow-more" open={scaled || undefined}>
             <summary>
               {asked && !multiple ? t('Number adjustment') : t('Unit and number adjustment')}
             </summary>
@@ -346,6 +355,12 @@ export function Review({
           }}
           asked
         />
+      )}
+      {initial.some((draft) => draft.byAgent) && (
+        <p className="hint by-agent">
+          <Sparkles />
+          {t('Name, unit and scale written by AI. Check them before you publish.')}
+        </p>
       )}
       {drafts.map((draft, i) => (
         <DraftRow

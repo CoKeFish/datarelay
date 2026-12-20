@@ -1,8 +1,17 @@
 import { t, label, getLanguage } from '../i18n'
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Link2, Plus, RefreshCw } from 'lucide-react'
-import { fromServer, offline, read, serviceInfo, type Feed, type ServiceInfo } from '../engine'
 import {
+  callServer,
+  fromServer,
+  offline,
+  read,
+  serviceInfo,
+  type Feed,
+  type ServiceInfo,
+} from '../engine'
+import {
+  encodeSource,
   exampleUrl,
   locatorKey,
   parseRowStep,
@@ -123,6 +132,38 @@ async function askAgent(found: Found, request: string) {
     }
   return { ...answer.suggestion, index }
 }
+/** A name, a unit and a scale cost the agent a few seconds. After this, the rules' own serve. */
+const describeWait = 45_000
+/**
+ * The agent writes the recipe of every number that was chosen: what it is called, what it
+ * is measured in and whether it must be divided. It never supplies the value.
+ */
+async function describeAll(items: Kept[], isEdited: (item: Kept) => boolean): Promise<Kept[]> {
+  const asked = items.filter(
+    (item) => !item.hint && !isEdited(item) && item.candidate.locator.kind !== 'offer',
+  )
+  if (!asked.length || !(await serviceInfo()).agent) return items
+  const sources = asked.map(({ url, decimal, via, candidate: { locator } }) =>
+    encodeSource({ url, decimal, divide: 1, locator, ...(via ? { via } : {}) }),
+  )
+  const answers = await callServer('describe', describeWait, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sources, language: getLanguage() }),
+  })
+    .then((response) => (response.ok ? response.json() : undefined))
+    .then((body) => (body?.descriptions ?? []) as (Omit<Suggestion, 'index'> | null)[])
+    .catch(() => [])
+  const names = answers.map((answer) => answer?.name)
+  return items.map((item) => {
+    const n = asked.indexOf(item)
+    const answer = answers[n]
+    if (!answer) return item
+    // Two numbers with one name cannot be told apart. The rules name each by its place.
+    const name = names.indexOf(answer.name) === names.lastIndexOf(answer.name) ? answer.name : ''
+    return { ...item, hint: { ...answer, name, index: 0 } }
+  })
+}
 const exampleRate = (url: string, locator: Locator) =>
   url === exampleUrl && locator.kind === 'json' && locator.path[0] === 'rates'
     ? locator.path.at(-1)
@@ -174,6 +215,7 @@ async function draftWeb(
     name:
       saved?.name ??
       (hint?.name || name || web.tableLabel?.slice(0, 50) || nameFor(web, candidate.name)),
+    byAgent: Boolean(hint && !saved),
   }
 }
 async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Draft> {
@@ -262,13 +304,9 @@ export function Builder({ initial, add, wallet }: Props) {
       const all = [...basket, ...chosen()]
       if (all.length > maxFields)
         throw Error(t('Choose up to {n} numbers in total.', { n: maxFields }))
-      setDrafts(
-        await Promise.all(
-          all.map((item) =>
-            draftWeb(item, edits.current.get(fieldId(item.url, item.candidate.locator))),
-          ),
-        ),
-      )
+      const savedFor = (item: Kept) => edits.current.get(fieldId(item.url, item.candidate.locator))
+      const written = await describeAll(all, (item) => Boolean(savedFor(item)))
+      setDrafts(await Promise.all(written.map((item) => draftWeb(item, savedFor(item)))))
     } else await look(url, false)
   }
   /** List the numbers of an address: as it is downloaded, or as a browser draws it. */
@@ -316,6 +354,12 @@ export function Builder({ initial, add, wallet }: Props) {
     setFound(result)
     setSelected(request.trim() ? [] : suggested(result).slice(0, maxFields - basket.length))
     setHints({})
+    // Whoever says what they want gets it chosen. If the agent finds nothing, the matches stay.
+    if (!request.trim() || !(await serviceInfo()).agent) return
+    const hint = await askAgent(result, request).catch(() => null)
+    if (!hint) return
+    setSelected([hint.index])
+    setHints({ [hint.index]: hint })
   }
   async function attempt(work: () => Promise<void>) {
     setError('')
@@ -526,7 +570,7 @@ export function Builder({ initial, add, wallet }: Props) {
             >
               {busy && <RefreshCw className="spin" />}
               {busy
-                ? t('Reading source…')
+                ? t(server.agent && found ? 'The AI is writing the recipe…' : 'Reading source…')
                 : custom && !found && !onlyBasket
                   ? t('Suggest data')
                   : t('Review data')}
