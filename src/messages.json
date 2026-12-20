@@ -1750,9 +1750,13 @@
     "Rechazó el pedido en una simulación, antes de enviar nada. Este intento no tiene transacción y no pagó nada.",
     "Recusou o pedido em uma simulação, antes de enviar qualquer coisa. Esta tentativa não tem transação e não pagou nada."
   ],
-  "See a refusal recorded on Stellar": [
-    "Ver un rechazo registrado en Stellar",
-    "Ver uma recusa registrada na Stellar"
+  "See a duplicate payment refused on Stellar": [
+    "Ver en Stellar un pago duplicado rechazado",
+    "Ver na Stellar um pagamento duplicado recusado"
+  ],
+  "The network fee is high right now. Try again in a minute.": [
+    "La comisión de la red está alta en este momento. Vuelve a intentarlo en un minuto.",
+    "A taxa da rede está alta agora. Tente de novo em um minuto."
   ],
   "Euro to yen · oracle #{id}": ["Euro a yen · oráculo n.º {id}", "Euro em iene · oráculo nº {id}"],
   "A contract on Stellar Testnet read": [

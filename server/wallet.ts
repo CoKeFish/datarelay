@@ -13,8 +13,11 @@ import { networkPassphrase, rpcServer, walletWasmHash } from '../src/chain'
 import { numbered, undone } from '../src/undone'
 import { note } from './log'
 
-/** The most this server pays to deploy one wallet, in stroops. */
-const mostToDeploy = 30_000_000
+/**
+ * The most this server pays to deploy one wallet, in stroops: 10 test XLM. A wallet cost 2.4
+ * on December 20, 2026, and the network fee rises and falls with demand.
+ */
+const mostToDeploy = 100_000_000
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 /** Why the network refused a transaction before applying it, as its own code says. */
 function refusalOf(sent: { errorResult?: { result?: { type?: unknown } } }) {
@@ -85,7 +88,8 @@ async function submit(
     .build()
   // Simulating with the signatures in place counts what verifying them costs.
   const ready = await rpcServer.prepareTransaction(draft)
-  if (Number(ready.fee) > most) throw Error('This costs more than this server pays.')
+  if (Number(ready.fee) > most)
+    throw Error('The network fee is high right now. Try again in a minute.')
   ready.sign(payer)
   const sent = await rpcServer.sendTransaction(ready)
   if (sent.status === 'ERROR') throw Error(`Testnet refused the transaction (${refusalOf(sent)}).`)

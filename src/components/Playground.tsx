@@ -75,7 +75,7 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
                 'It refused the order in a simulation, before anything was sent. This attempt has no transaction and paid nothing.',
               )}{' '}
               <a href={txUrl(transactions.duplicate.hash)} target="_blank" rel="noreferrer">
-                {t('See a refusal recorded on Stellar')} <ArrowUpRight size={13} />
+                {t('See a duplicate payment refused on Stellar')} <ArrowUpRight size={13} />
               </a>
             </p>
           )}

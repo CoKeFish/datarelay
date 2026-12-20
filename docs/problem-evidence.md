@@ -40,7 +40,7 @@ cargo test --locked --manifest-path contracts/Cargo.toml --test settlement an_or
 
 The test holds the category fixed and publishes a synthetic next-week rate of 63.00%. The old week still pays 623 units, the new week pays 630 and an order citing the previous reading for the new week fails. A date beyond both weeks returns no reading.
 
-Separately, the [Testnet payment and rejected retry](../README.md#proof-on-testnet) show a transfer of 623 test XLM and a failed duplicate. Run `npm run testnet:verify` to check the recorded transactions while the network retains them. The saved wrong-category and out-of-period checks were simulations.
+Separately, the [Testnet payment and rejected retry](../README.md#proof-on-testnet) show a transfer of 623 test XLM and a failed duplicate. The payment uses oracle 208, like **Payments** ([record](../contracts/deployments/payment.json)). `npm run testnet:verify` checks the first recorded run, of December 17, 2026, while the network retains it. The saved wrong-category and out-of-period checks were simulations.
 
 DataRelay publishes to its own registry. A contract expecting another oracle interface would need an adapter. If a page changes and a rule stops matching, the [publisher](../server/service.ts) skips the update. An operator still needs to repair the rule. The [trust limits](limits.md) explain why a stored excerpt alone cannot authenticate a website.
 
