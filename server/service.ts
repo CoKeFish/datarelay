@@ -39,6 +39,8 @@ import { publicationOf } from './events'
 import { publicationFees } from './fees'
 import { failureOf, type Failure, type SourceReader, type NameStore } from './read'
 import { createSchedule } from './schedule'
+import { numbered } from '../src/undone'
+import { note } from './log'
 import { consentNeeded, deployWallet, sendSigned } from './wallet'
 
 const batchSize = 8
@@ -222,6 +224,13 @@ export function createService(
     return entry && now() - entry.at < pauseBetween ? entry.published : undefined
   }
 
+  /** Send a registration. Someone else can take its number first, and that is written down. */
+  const register = <T>(call: () => Parameters<typeof send<T>>[0]) =>
+    numbered(
+      () => send(call()),
+      (lost) => note('register, sent again', lost),
+    )
+
   /** One feed of its own per reviewed source. Identical rules keep their numbers. */
   async function installOwnFeeds(): Promise<bigint[]> {
     const specs = await Promise.all(
@@ -236,7 +245,7 @@ export function createService(
     // Simulating is free. Pay for the transaction only when a number is new.
     if (call.result.every((id) => id <= count)) return call.result
     // Someone can register a feed in between, so trust only the confirmed numbers.
-    return (await send(Promise.resolve(call))).result
+    return (await register(() => client.install_feeds({ owner: address, specs }))).result
   }
   const followed = following()
   let lookedFrom = now()
@@ -417,12 +426,12 @@ export function createService(
     const client = await registry()
     let groupId: bigint | undefined
     if (made.groupName) {
-      const call = client.create_group({ owner: address, name: made.groupName, rules: made.rules })
-      groupId = (await send(call)).result
+      const group = { owner: address, name: made.groupName, rules: made.rules }
+      groupId = (await register(() => client.create_group(group))).result
       made.ids = (await client.get_group({ id: groupId })).result.feeds
     } else if (made.missing.length) {
       const specs = made.missing.map(({ i, name }) => ({ name, rule: made.rules[i] }))
-      const { result } = await send(client.install_feeds({ owner: address, specs }))
+      const { result } = await register(() => client.install_feeds({ owner: address, specs }))
       made.missing.forEach(({ i }, k) => (made.ids[i] = result[k]))
     }
     return finish(made, address, groupId)
@@ -475,6 +484,17 @@ export function createService(
     return finish(made, wallet, groupId)
   }
 
+  /**
+   * Why each source could not be read the last time. A broken page fails again in every
+   * round, so only a new reason is written down.
+   */
+  const unread = new Map<string, string>()
+  function noteOnce(id: string, error: unknown) {
+    const why = String(error)
+    if (unread.get(id) === why) return
+    unread.set(id, why)
+    note('read', error, { oracle: id, reason: failureOf(error) })
+  }
   async function round() {
     await fund(address)
     // Looking and reading take most of a round. Only what the key signs waits for its turn.
@@ -490,13 +510,18 @@ export function createService(
     }
     results.forEach((result, i) => {
       const id = String(due[i].entry.id)
-      if (result.status === 'rejected') failed[failureOf(result.reason)].push(id)
-      else if ('skipped' in result.value) unchanged.push(id)
+      if (result.status === 'rejected') {
+        failed[failureOf(result.reason)].push(id)
+        noteOnce(id, result.reason)
+        return
+      }
+      unread.delete(id)
+      if ('skipped' in result.value) unchanged.push(id)
       else ready.push(result.value)
     })
     const done = { ...(await inTurn(() => publishAll(ready))), unchanged, ...failed }
     // New readings can complete a part of a deposit. A failure there never hides the round.
-    const paid = await deposits?.settle().catch(() => undefined)
+    const paid = await deposits?.settle().catch((error) => note('deposits', error))
     return paid ? { ...done, deposits: paid } : done
   }
   async function publishAll(ready: Prepared[]) {
@@ -513,7 +538,10 @@ export function createService(
         for (const item of batch)
           await publish([item]).then(
             () => published.push(...numbers([item])),
-            () => refused.push(...numbers([item])),
+            (error) => {
+              refused.push(...numbers([item]))
+              note('publish', error, { oracle: String(item.entry.id) })
+            },
           )
       }
     }

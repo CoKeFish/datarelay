@@ -9,10 +9,22 @@ import {
   Operation,
   TransactionBuilder,
   xdr,
+  type Transaction,
 } from '@stellar/stellar-sdk'
 import { rpcServer, walletWasmHash } from '../src/chain'
 import { consentNeeded, deployWallet, sendSigned } from '../server/wallet'
 
+/** What Testnet leaves when a registration names a number that another account just took. */
+const numberTaken = {
+  event: {
+    body: {
+      v0: {
+        topics: [{ symbol: 'error' }, { error: { storage: 'exceeded_limit' } }],
+        data: { string: 'trying to access contract data key outside of the footprint' },
+      },
+    },
+  },
+}
 const payer = Keypair.random()
 const deployer = Keypair.random()
 const wallet = 'CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY'
@@ -30,7 +42,11 @@ const call = (name: string) =>
     subInvocations: [],
   })
 /** What a simulation asks an address to sign, or the same already signed. */
-const entryFor = (address: string, name = 'install_feeds', signature = xdr.ScVal.scvVoid()) =>
+const entryFor = (
+  address: string,
+  name = 'install_feeds',
+  signature: xdr.ScVal = xdr.ScVal.scvVoid(),
+) =>
   new xdr.SorobanAuthorizationEntry({
     credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
       new xdr.SorobanAddressCredentials({
@@ -121,4 +137,39 @@ test('wallet deployment stops before signing when the simulated fee exceeds the 
   await assert.rejects(deployWallet(payer, carried), /costs more than this server pays/)
   assert.equal(sign.mock.callCount(), 0)
   assert.equal(send.mock.callCount(), 0)
+})
+
+test('a signed creation is sent again with the same signature when its number is taken', async (t) => {
+  t.mock.method(console, 'error', () => {})
+  t.mock.method(rpcServer, 'getAccount', async () => new Account(payer.publicKey(), '1'))
+  const built: string[][] = []
+  t.mock.method(rpcServer, 'prepareTransaction', async (tx: Transaction) => {
+    const [op] = tx.operations as Operation.InvokeHostFunction[]
+    built.push((op.auth ?? []).map((entry) => entry.toXDR('base64')))
+    return { fee: '1', sign() {} }
+  })
+  const hashes = ['a'.repeat(64), 'b'.repeat(64)]
+  let sent = 0
+  t.mock.method(rpcServer, 'sendTransaction', async () => ({
+    status: 'PENDING',
+    hash: hashes[sent++],
+  }))
+  const lost = { status: 'FAILED', diagnosticEventsXdr: [numberTaken] }
+  const done = { status: 'SUCCESS', returnValue: xdr.ScVal.scvU32(222) }
+  t.mock.method(rpcServer, 'getTransaction', async (hash: string) =>
+    hash === hashes[0] ? lost : done,
+  )
+  const signed = entryFor(wallet, 'install_feeds', xdr.ScVal.scvU32(1)).toXDR('base64')
+  const asked = entryFor(wallet).toXDR('base64')
+  const func = xdr.HostFunction.hostFunctionTypeInvokeContract(
+    new xdr.InvokeContractArgs({
+      contractAddress: new Address(other).toScAddress(),
+      functionName: 'install_feeds',
+      args: [],
+    }),
+  )
+  const { hash, result } = await sendSigned(payer, func, [asked], [signed], wallet)
+  assert.equal(hash, hashes[1])
+  assert.equal(result, 222)
+  assert.deepEqual(built, [[signed], [signed]])
 })

@@ -41,6 +41,7 @@ import {
   symbolOf,
 } from './rule'
 import type { Reading } from './sources'
+import { numbered } from './undone'
 declare const __PARSER_SHA__: string
 
 const keyName = 'datarelay-testnet-key-v1'
@@ -99,7 +100,7 @@ async function register(
   // Without a service, this page publishes what it reads while it stays open.
   const publisher = (await serviceAddress()) ?? owner
   const rule = await ruleFor(feed, publisher)
-  const { result } = await send(registry.register_feed({ owner, rule }))
+  const { result } = await numbered(() => send(registry.register_feed({ owner, rule })))
   return { id: String(result), ruleHash: toHex(rule.rule_hash), publisher }
 }
 
@@ -189,7 +190,8 @@ export async function publishGroup(
   const publisher = (await serviceAddress()) ?? owner
   const rules = await Promise.all(members.map((feed) => ruleFor(feed, publisher)))
   const name = symbolOf(members[0].group?.name ?? '', 'composite')
-  const { result: groupId } = await send(registry.create_group({ owner, name, rules }))
+  const call = { owner, name, rules }
+  const { result: groupId } = await numbered(() => send(registry.create_group(call)))
   const { result: group } = await registry.get_group({ id: groupId })
   const chains = members.map((_, i): ChainState => ({
     registry: registryId,

@@ -531,6 +531,10 @@
     "Este oráculo foi atualizado há menos de um minuto. Tente novamente em breve."
   ],
   "Unexpected error.": ["Error inesperado.", "Erro inesperado."],
+  "Another oracle was registered at the same moment. Try again.": [
+    "Otra persona registró un oráculo en el mismo momento. Inténtalo de nuevo.",
+    "Outra pessoa registrou um oráculo no mesmo momento. Tente de novo."
+  ],
   "Testnet rejected the transaction.": [
     "Testnet rechazó la transacción.",
     "A Testnet recusou a transação."

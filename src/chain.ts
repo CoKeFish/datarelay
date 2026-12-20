@@ -13,6 +13,7 @@ import bridge from '../contracts/deployments/bridge.json'
 import { reason } from './reasons'
 import { definition, rulePreimage, toObservation, type Limits, type Origin } from './rule'
 import type { Reading } from './sources'
+import { Undone, undone } from './undone'
 
 // Nothing here can reach an account that holds real money.
 export const rpcUrl = 'https://soroban-testnet.stellar.org'
@@ -124,7 +125,11 @@ export async function holdDollars(signer: Signer, need = 0n) {
 type Sent<T> = {
   result: T
   sendTransactionResponse?: { hash: string }
-  getTransactionResponse?: { resultXdr?: { feeCharged?: bigint } | string }
+  getTransactionResponse?: {
+    status?: string
+    resultXdr?: { feeCharged?: bigint } | string
+    diagnosticEventsXdr?: unknown[]
+  }
 }
 type Prepared<T> = { result: T; signAndSend: () => Promise<Sent<T>> }
 type Call<T> = (args?: Record<string, unknown>) => Promise<Prepared<T>>
@@ -181,6 +186,7 @@ export async function connectReader<T>(contractId: string, publicKey: string = b
 
 /** Turn a contract error code into the sentence that the playground shows for it. */
 function explain(error: unknown): Error {
+  if (error instanceof Undone) return error
   const text = error instanceof Error ? error.message : String(error)
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1])
   return Error(reason[code] ?? 'Testnet rejected the transaction. ' + text.slice(0, 160))
@@ -190,8 +196,10 @@ export async function send<T>(prepare: Promise<Prepared<T>>) {
     const sent = await (await prepare).signAndSend()
     const hash = sent.sendTransactionResponse?.hash
     if (!hash) throw Error('No transaction hash was returned.')
+    const found = sent.getTransactionResponse
+    if (found?.status === 'FAILED') throw undone(hash, found)
     // What the network charged, in XLM, when the node already says so.
-    const outcome = sent.getTransactionResponse?.resultXdr
+    const outcome = found?.resultXdr
     const charged = typeof outcome === 'object' ? outcome?.feeCharged : undefined
     const fee = charged === undefined ? undefined : Number(charged) / 10_000_000
     return { result: sent.result, hash, fee }

@@ -10,6 +10,8 @@ import {
   type Keypair,
 } from '@stellar/stellar-sdk'
 import { networkPassphrase, rpcServer, walletWasmHash } from '../src/chain'
+import { numbered, undone } from '../src/undone'
+import { note } from './log'
 
 /** The most this server pays to deploy one wallet, in stroops. */
 const mostToDeploy = 30_000_000
@@ -27,7 +29,7 @@ async function applied(hash: string) {
   for (let i = 0; i < 40; i++) {
     const found = await rpcServer.getTransaction(hash)
     if (found.status === 'SUCCESS') return found.returnValue
-    if (found.status === 'FAILED') throw Error('Testnet rejected the transaction.')
+    if (found.status === 'FAILED') throw undone(hash, found)
     await wait(1000)
   }
   throw Error('Testnet did not confirm the transaction in time.')
@@ -103,7 +105,8 @@ export function consentNeeded(auth: xdr.SorobanAuthorizationEntry[], wallet: str
 
 /**
  * Send a call that a wallet signed. Every signed entry must be for the same call that was
- * prepared and from the same wallet. This server only adds the fee.
+ * prepared and from the same wallet. This server only adds the fee. What the wallet signed
+ * names its call and no oracle number, so it still serves if the number is taken first.
  */
 export async function sendSigned(
   payer: Keypair,
@@ -120,5 +123,8 @@ export async function sendSigned(
       throw Error('The signature is for another request.')
     return entry
   })
-  return submit(payer, func, auth)
+  return numbered(
+    () => submit(payer, func, auth),
+    (lost) => note('wallet/submit, sent again', lost),
+  )
 }

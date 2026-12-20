@@ -8,10 +8,17 @@
 #
 # The site answers on http://127.0.0.1:8080. Put your own HTTPS proxy in front of it.
 name: datarelay
+
+# Each problem is one line of JSON: docker compose -f deploy/compose.yml logs app
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 services:
   app:
     image: node:22-alpine
     restart: unless-stopped
+    logging: *logs
     user: "1000:1000"
     working_dir: /app
     command: node server.cjs
@@ -49,6 +56,7 @@ services:
       context: ..
       dockerfile: deploy/browser.Dockerfile
     restart: unless-stopped
+    logging: *logs
     init: true
     environment:
       BROWSER_LAB: ${BROWSER_LAB:-}

@@ -20,6 +20,16 @@ For regional rendering tests, the [experimental browser lab](browser-lab.md) rot
 
 The standalone server keeps up to 2,000 table labels in `DATA_DIR/names.json`. Keep the directory on a persistent volume with one writer. A completed table reading updates its label before the reader returns. On a restart the directory loads the last complete file. If no label is available it uses the row and table name, with the column position in the details. The browser preview and stateless Vercel function have no persistent label store.
 
+### What it records
+
+Every problem is one line of JSON on the standard error of the process: when it happened, the request or the part of a round, the status, the reason and, when there is one, the whole hash of the transaction. A message that hides its cause from the visitor keeps it here. With Docker, `docker compose -f deploy/compose.yml logs app` shows them, and the file keeps the last 30 MB.
+
+```json
+{"at":"2026-12-20T14:40:38.004Z","step":"wallet/submit, sent again","why":"Another oracle was registered at the same moment. Try again. < trying to access contract data key outside of the footprint","tx":"82c1c589…"}
+```
+
+A line never says who asked: no connection address, no wallet and no description of what someone looked for. Of a page it keeps only the site. A source that stays broken is written once, and again when the reason changes. Requests for addresses that do not exist are left out.
+
 ### Deposits that pay for updates
 
 For each confirmed publication the service divides the XLM charged by the number of readings in its batch. It averages up to 20 such costs from the past 24 hours and rounds up to 0.0001 XLM. The window lives in memory. Before the first valid sample after startup or after the last sample expires, the estimate uses `DATARELAY_FEE_XLM` (default 0.112). Set this to a positive XLM amount in the server environment. No margin is added.

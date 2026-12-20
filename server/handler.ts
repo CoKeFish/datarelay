@@ -9,6 +9,7 @@ import { createDirectory } from './directory'
 import { fallbackFee } from './fees'
 import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
+import { note, siteOf } from './log'
 import { createReader, failureOf, type NameStore } from './read'
 import type { Browse } from './render'
 import { isCover } from '../src/deposit'
@@ -18,11 +19,28 @@ type Answer = { status?: number; body: unknown; cache?: string }
 class HttpError extends Error {
   status: number
   reason?: string
-  constructor(status: number, message: string, reason?: string) {
-    super(message)
+  /** `cause` is for the log of the server. The visitor gets only the message. */
+  constructor(status: number, message: string, reason?: string, cause?: unknown) {
+    super(message, { cause })
     this.status = status
     this.reason = reason
   }
+}
+
+/** What a request asks for. The hosted function gets it as a parameter. */
+const stepOf = (url: URL) => url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
+const messageOf = (error: unknown, otherwise: string) =>
+  error instanceof Error ? error.message : otherwise
+
+/** The sites a request is about, for the log. Never the whole address: a visitor wrote it. */
+function sitesOf({ searchParams }: URL, body: unknown) {
+  const items = (body as { items?: unknown } | undefined)?.items
+  const sources = Array.isArray(items) ? items.slice(0, 8).map((item) => item?.source) : []
+  const named = [searchParams.get('source'), ...sources]
+    .filter((source) => typeof source === 'string')
+    .map((source) => decodeSource(source)?.url ?? '')
+  const sites = [searchParams.get('url') ?? '', ...named].map(siteOf).filter(Boolean)
+  return [...new Set(sites)].join(', ') || undefined
 }
 
 // The edge answers repeated requests, so visitors cannot overload a publisher.
@@ -37,7 +55,7 @@ async function reading(work: () => Promise<unknown>, cache = brief): Promise<Ans
     if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
     const reason = failureOf(error)
     const text = reason === 'changed' ? (error as Error).message : 'Could not read the source.'
-    throw new HttpError(502, text, reason)
+    throw new HttpError(502, text, reason, error)
   }
 }
 
@@ -93,8 +111,8 @@ export function createHandler(
     asking = true
     try {
       const { shown, context } = await reader.examine(url, deep)
-      const suggestion = await author(request, shown.candidates, context).catch(() => {
-        throw new HttpError(502, 'The agent did not answer.')
+      const suggestion = await author(request, shown.candidates, context).catch((error) => {
+        throw new HttpError(502, 'The agent did not answer.', undefined, error)
       })
       return {
         suggestion: suggestion ?? null,
@@ -119,7 +137,7 @@ export function createHandler(
     return started
   }
   async function route(method: string, url: URL, caller = '', body?: unknown): Promise<Answer> {
-    const path = url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
+    const path = stepOf(url)
     const param = (name: string) => url.searchParams.get(name) ?? ''
     if (method === 'GET' && path === 'places')
       return reading(() => places(param('city'), param('lang')))
@@ -199,7 +217,7 @@ export function createHandler(
           return { body: await deposits.prepare(feed, action, Number(sent.index)) }
       } catch (error) {
         if (error instanceof HttpError) throw error
-        throw new HttpError(400, error instanceof Error ? error.message : 'Request refused.')
+        throw new HttpError(400, messageOf(error, 'Request refused.'), undefined, error)
       }
       throw new HttpError(400, 'Invalid deposit request.')
     }
@@ -226,7 +244,7 @@ export function createHandler(
         return { body: await service.create(wanted) }
       } catch (error) {
         if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
-        throw new HttpError(502, error instanceof Error ? error.message : 'Could not create it.')
+        throw new HttpError(502, messageOf(error, 'Could not create it.'), undefined, error)
       }
     }
     if (method === 'POST' && path.startsWith('wallet/')) {
@@ -251,7 +269,7 @@ export function createHandler(
       } catch (error) {
         if (error instanceof HttpError) throw error
         if (error instanceof Refusal) throw new HttpError(422, error.message, error.reason)
-        throw new HttpError(400, error instanceof Error ? error.message : 'Request refused.')
+        throw new HttpError(400, messageOf(error, 'Request refused.'), undefined, error)
       }
     }
     if (method === 'POST' && path === 'tick') {
@@ -264,18 +282,24 @@ export function createHandler(
   }
   return async (req: IncomingMessage, res: ServerResponse) => {
     let answer: Answer
+    // Some addresses cannot be read, such as "//". Those lead nowhere, like any unknown one.
+    const asked = req.url ?? '/'
+    const local = 'http://localhost'
+    const url = new URL(URL.canParse(asked, local) ? asked : '/', local)
+    let body: unknown
     try {
-      const url = new URL(req.url ?? '/', 'http://localhost')
       const forwarded = String(req.headers['x-forwarded-for'] ?? '')
         .split(',')[0]
         .trim()
       const caller = forwarded || req.socket?.remoteAddress || 'unknown'
-      answer = await route(req.method ?? 'GET', url, caller, await sentBody(req))
+      body = await sentBody(req)
+      answer = await route(req.method ?? 'GET', url, caller, body)
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 502
-      const message = error instanceof Error ? error.message : 'Unexpected error.'
       const reason = error instanceof HttpError ? error.reason : undefined
-      answer = { status, body: { error: message, reason } }
+      answer = { status, body: { error: messageOf(error, 'Unexpected error.'), reason } }
+      // An address that does not exist says nothing about this service.
+      if (status !== 404) note(stepOf(url), error, { status, reason, site: sitesOf(url, body) })
     }
     res.statusCode = answer.status ?? 200
     res.setHeader('Content-Type', 'application/json')

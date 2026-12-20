@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { createServer } from 'node:http'
+import { createServer, get } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, test } from 'node:test'
 import { createHandler } from '../server/handler'
@@ -128,4 +128,29 @@ test('a page drawn by scripts is listed, read and pictured through the browser',
   } finally {
     drawn.close()
   }
+})
+
+test('a failed request leaves one line in the log, without who asked or the whole address', async (t) => {
+  const lines = t.mock.method(console, 'error', () => {})
+  const page = encodeURIComponent('http://127.0.0.1:9/private?name=ana')
+  assert.ok((await status('inspect?url=' + page)) >= 400)
+  assert.equal(lines.mock.callCount(), 1)
+  const [text] = lines.mock.calls[0].arguments as unknown as [string]
+  const line = JSON.parse(text)
+  assert.equal(line.step, 'inspect')
+  assert.equal(line.site, '127.0.0.1:9')
+  assert.doesNotMatch(text, /ana|private|"caller"/)
+  // Bots ask for addresses that do not exist all day long. Those would bury the rest.
+  assert.equal(await status('nothing-here'), 404)
+  assert.equal(lines.mock.callCount(), 1)
+})
+test('an address that cannot be read is answered instead of stopping the server', async () => {
+  const { port } = server.address() as AddressInfo
+  const answer = await new Promise<number | undefined>((done, fail) =>
+    get({ host: '127.0.0.1', port, path: '//' }, (res) => {
+      res.resume()
+      done(res.statusCode)
+    }).on('error', fail),
+  )
+  assert.equal(answer, 404)
 })

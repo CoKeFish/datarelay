@@ -10,6 +10,7 @@ import {
   type Listed,
   type Row,
 } from '../directory'
+import bridge from '../../contracts/deployments/bridge.json'
 import { fromServer, serviceInfo } from '../engine'
 import { contractUrl, relative, stamp } from '../format'
 import { label, numberText, t } from '../i18n'
@@ -100,6 +101,7 @@ function Detail({
   if (copies.length > others.length) others.push('+' + (copies.length - others.length))
   const call = item.group ? `get_group_latest(${item.group.id})` : `get_latest(${item.id})`
   const flag = item.group ? `get_group_latest --id ${item.group.id}` : `get_latest --id ${item.id}`
+  // The tool asks for an account even to read. Reading signs nothing, so any existing one serves.
   const unit = unitText(item.unit)
   return (
     <ModalBox title={'#' + item.id + ' · ' + label(about.title)} close={close}>
@@ -175,7 +177,9 @@ function Detail({
       <h3>{t('Read it from a contract')}</h3>
       <p className="hint">{t('Returns the current reading, or nothing once it expires.')}</p>
       <Snippet text={`registry.${call}`} />
-      <Snippet text={`stellar contract invoke --id ${registry} --network testnet -- ${flag}`} />
+      <Snippet
+        text={`stellar contract invoke --id ${registry} --network testnet --source-account ${service ?? bridge.owner} -- ${flag}`}
+      />
       <p className="links">
         <a className="source-link" href={contractUrl(registry)} target="_blank" rel="noreferrer">
           {t('Registry')} {short(registry)} <ArrowUpRight size={14} />

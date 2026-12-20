@@ -39,6 +39,9 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   }
   t.mock.method(contract.Client, 'from', async () => registry)
   t.mock.method(rpcServer, 'getAccount', async () => ({}))
+  // The oracle number is made up. On the real network it belongs to someone's oracle.
+  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 200_000 }))
+  const asked = t.mock.method(rpcServer, 'getEvents', async () => ({ events: [] }))
   const service = createService(signer.secret(), 'parser', async () => ({
     time: 2000000,
     value: 173,
@@ -51,6 +54,7 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   assert.equal(existing.id, '211')
   assert.equal(existing.reused, true)
   assert.equal(existing.tx, '')
+  assert.ok(asked.mock.callCount() > 0)
   assert.equal(existing.seq, '5')
   assert.equal(existing.confirmed?.value, 172.87)
   assert.equal(existing.observedAt, 1234000)

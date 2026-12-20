@@ -11,6 +11,7 @@ import { parseKeys } from './keys'
 import { fileNames } from './names'
 import { securityHeaders } from './headers'
 import { serviceKey, type KeyStore } from './key'
+import { note } from './log'
 import { browseWith } from './render'
 declare const __PARSER_SHA__: string
 
@@ -65,7 +66,8 @@ const api = createHandler(
 
 const server = createServer((req, res) => {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)
-  const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+  // Not `new URL`: it throws on an address such as "//", and that would stop the process.
+  const [pathname] = (req.url ?? '/').split('?')
   if (pathname.startsWith('/api/')) return void api(req, res)
   res.statusCode = pathname === '/' ? 200 : 404
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -78,7 +80,7 @@ async function update() {
     const response = await fetch(`http://127.0.0.1:${port}/api/tick`, { method: 'POST' })
     console.log(new Date().toISOString(), response.status, await response.text())
   } catch (error) {
-    console.error(new Date().toISOString(), 'Update failed:', error)
+    note('round', error)
   }
 }
 server.listen(port, () => {
