@@ -23,7 +23,7 @@ export function fileNames(path: string): NameStore {
           await writeFile(path + '.tmp', JSON.stringify(names), { mode: 0o600 })
           await rename(path + '.tmp', path)
         })
-        .catch(() => console.warn('Could not save table headings.'))
+        .catch(() => console.warn('Could not save ' + path + '.'))
       return writing
     },
   }

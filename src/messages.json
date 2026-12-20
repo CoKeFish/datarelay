@@ -1006,9 +1006,9 @@
   "Your wallet": ["Tu billetera", "Sua carteira"],
   "You": ["Tú", "Você"],
   "Only mine": ["Solo los míos", "Só os meus"],
-  "This passkey wallet owns the oracles you create while signed in. Only you can change them, from any device that has the passkey.": [
-    "Esta billetera con passkey es dueña de los oráculos que crees con la sesión abierta. Solo tú puedes cambiarlos, desde cualquier aparato que tenga la passkey.",
-    "Esta carteira com passkey é dona dos oráculos que você criar com a sessão aberta. Só você pode alterá-los, de qualquer aparelho que tenha a passkey."
+  "This passkey wallet owns the oracles you create while signed in. On Stellar, only this passkey can authorize a change to them. This page does not offer changes yet.": [
+    "Esta billetera con passkey es dueña de los oráculos que crees con la sesión abierta. En Stellar, solo esta passkey puede autorizar un cambio en ellos. Esta página todavía no ofrece cambios.",
+    "Esta carteira com passkey é dona dos oráculos que você criar com a sessão aberta. Na Stellar, só esta passkey pode autorizar uma mudança neles. Esta página ainda não oferece mudanças."
   ],
   "A passkey is kept by your device and unlocked with your fingerprint, face or PIN. It controls a wallet on Stellar Testnet that owns your oracles. There is no password and nothing to install.": [
     "Una passkey la guarda tu aparato y se abre con tu huella, tu rostro o tu PIN. Controla una billetera en Stellar Testnet que es dueña de tus oráculos. No hay contraseña ni nada que instalar.",
@@ -1362,5 +1362,6 @@
   "A minimal contract that reads an oracle": [
     "Un contrato mínimo que lee un oráculo",
     "Um contrato mínimo que lê um oráculo"
-  ]
+  ],
+  "View last publication": ["Ver la última publicación", "Ver a última publicação"]
 }

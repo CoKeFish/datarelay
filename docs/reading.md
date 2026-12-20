@@ -45,6 +45,12 @@ Previously installed 5- and 15-minute rules retain their on-chain expiry of 15 a
 
 A deposit buys a number of future publications. Each accepted change or heartbeat advances the registry sequence by one. Skipped checks and failed reads leave the balance of publications intact. The payer still approves each completed part. For example, 12 credits cover 12 hours of hourly confirmations if the price stays flat, or one hour if the price changes at every five-minute check.
 
+## What updates cost
+
+Review shows the estimated cost of 30 days if every check publishes. The server averages the cost per reading across its last 20 confirmed batches within 24 hours. Without recent data it uses a [configurable estimate](hosting.md#deposits-that-pay-for-updates) of 0.112 test XLM per reading.
+
+An optional deposit in test USDC helps pay for publications. Reflector supplies the XLM price. Trustless Work holds the funds in escrow, split into up to four parts rounded up to whole cents. The payer approves each delivery and can reclaim undelivered parts. Existing deposits keep their agreed amounts.
+
 ## Alternative sources
 
 The builder recognizes Weather.com and supported Flashscore domains before inspection. When another page fails, a request mentioning temperature or football can also trigger the corresponding suggestion. The choice uses a small catalog of providers. It does not infer that two sites report the same figure. The user chooses the place or match and reviews the replacement before creating a rule. The replacement URL goes into the recipe. The original address stays out of the rule.

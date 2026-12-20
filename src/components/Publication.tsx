@@ -136,7 +136,7 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
               </strong>
               {!f.chain?.reused && <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />}
             </div>
-            {isPublished(f) && f.chain?.tx && !sharedTx && (
+            {isPublished(f) && f.chain?.tx && !f.chain.reused && !sharedTx && (
               <a className="source-link" href={txUrl(f.chain.tx)} target="_blank" rel="noreferrer">
                 {t('View transaction')} <ArrowUpRight size={15} />
               </a>
@@ -148,6 +148,16 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
                   <small>{t('Web reading')}</small>
                   <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
                 </div>
+                {f.chain.tx && f.chain.confirmed && (
+                  <a
+                    className="source-link"
+                    href={txUrl(f.chain.tx)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('View last publication')} <ArrowUpRight size={15} />
+                  </a>
+                )}
                 <a
                   className="source-link"
                   href={contractUrl(f.chain.registry)}

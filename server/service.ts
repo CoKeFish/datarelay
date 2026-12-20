@@ -16,6 +16,7 @@ import {
   type ChainFeed,
   type Observation,
   type Registry,
+  rpcServer,
 } from '../src/chain'
 import { decodeSource, Refusal } from '../src/recipe'
 import {
@@ -34,8 +35,9 @@ import type { Wanted } from './create'
 import { createDeposits, type DepositStore } from './deposit'
 import { readEscrow, trustlessWork, type EscrowApi } from './escrow'
 import { xlmInDollars } from './reflector'
+import { publicationOf } from './events'
 import { publicationFees } from './fees'
-import { failureOf, type Failure, type SourceReader } from './read'
+import { failureOf, type Failure, type SourceReader, type NameStore } from './read'
 import { createSchedule } from './schedule'
 import { consentNeeded, deployWallet, sendSigned } from './wallet'
 
@@ -139,6 +141,8 @@ export function createService(
   parserSha: string,
   readOrigin: SourceReader['readOrigin'],
   depositSetup?: DepositSetup,
+  /** Where the transaction of the last publication of each feed is kept between starts. */
+  lastPublications?: NameStore,
 ) {
   const keypair = Keypair.fromSecret(secret)
   const signer = signerFor(keypair)
@@ -190,6 +194,12 @@ export function createService(
     return { entry, reading, next }
   }
   const fees = publicationFees()
+  /**
+   * The transaction that carried the last reading of each feed this service published. A
+   * visitor who asks for an oracle that already exists is shown it, so the reading the
+   * registry gives out comes with the transaction that put it there.
+   */
+  const lastTx = new Map(Object.entries(lastPublications?.load() ?? {}))
   async function publish(items: Prepared[]): Promise<Published[]> {
     const readings = items.map((item) => item.next)
     await ledgerReaches(Math.max(...readings.map((r) => Number(r.observed_at))))
@@ -197,6 +207,8 @@ export function createService(
       (await registry()).publish_batch({ publisher: address, readings }),
     )
     fees.record(fee, readings.length)
+    for (const { entry } of items) lastTx.set(String(entry.id), tx)
+    void lastPublications?.save(Object.fromEntries(lastTx))
     const at = now()
     for (const [id, entry] of latest) if (at - entry.at >= pauseBetween) latest.delete(id)
     return items.map(({ entry, reading, next }) => {
@@ -372,6 +384,14 @@ export function createService(
         // Only get_latest tells us what a consumer can use. History may be stale or paused.
         const { result: feed } = await client.get_feed({ id: ids[i] })
         const { result: last } = await client.get_latest({ id: ids[i] })
+        // The transaction of that reading: remembered when this service published it, or
+        // found in the events of the registry while a node still keeps them.
+        const remembered =
+          last &&
+          (lastTx.get(String(ids[i])) ??
+            (await publicationOf(rpcServer, registryId, ids[i], BigInt(last.seq)).catch(
+              () => undefined,
+            )))
         return {
           ...base,
           ruleHash: toHex(feed.rule.rule_hash),
@@ -380,7 +400,7 @@ export function createService(
           observedAt: last ? Number(last.observed_at) * 1000 : 0,
           version: last?.version ?? feed.version,
           seq: String(last?.seq ?? feed.seq),
-          tx: '',
+          tx: remembered ?? '',
         }
       }),
     )

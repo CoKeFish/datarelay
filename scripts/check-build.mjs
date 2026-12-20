@@ -7,13 +7,18 @@ const json = (name) => JSON.parse(readFileSync('contracts/' + name + '.json', 'u
 const network = process.argv[2] === '--testnet'
 assert(process.argv.length === 2 || (network && process.argv.length === 3))
 const builds = json('build-hashes')
-const deployed = json('deployments/bridge').contracts
+const reader = json('deployments/reader')
+const deployed = {
+  ...json('deployments/bridge').contracts,
+  // The example reader was deployed from this very build, so all three hashes agree.
+  reader: { id: reader.contract, wasm: reader.wasm },
+}
 const server = network
   ? new (await import('@stellar/stellar-sdk')).rpc.Server('https://soroban-testnet.stellar.org', {
       timeout: 25000,
     })
   : null
-for (const name of ['registry', 'freight']) {
+for (const name of ['registry', 'freight', 'reader']) {
   const { id, wasm } = deployed[name]
   const bytes = server
     ? await server.getContractWasmByContractId(id)

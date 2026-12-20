@@ -47,13 +47,22 @@ const exists = (address: string) =>
     () => false,
   )
 /** Friendbot creates the account the first time. Later calls find it and return. */
-export async function fund(address: string) {
+export async function fund(address: string, ask: typeof fetch = fetch, pause = wait) {
   if (await exists(address)) return
-  const response = await fetch(friendbot + address, { signal: AbortSignal.timeout(45000) })
-  if (!response.ok) throw Error('Friendbot could not fund the test account. Try again.')
+  // Two clicks can ask for the same account at once, and Friendbot refuses the second
+  // while it funds the first. Look again before trying once more.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await ask(friendbot + address, { signal: AbortSignal.timeout(45000) }).catch(
+      () => undefined,
+    )
+    if (response?.ok) break
+    await pause(1500 * (attempt + 1))
+    if (await exists(address)) return
+    if (attempt === 2) throw Error('Friendbot could not fund the test account. Try again.')
+  }
   for (let i = 0; i < 20; i++) {
     if (await exists(address)) return
-    await wait(1000)
+    await pause(1000)
   }
   throw Error('The test account is not ready yet. Try again.')
 }

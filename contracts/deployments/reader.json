@@ -8,5 +8,5 @@
     "deploy": "f8490f1c9e24ff74336df48f9465511b40ed8d1639182532b000f98097880e82",
     "value of oracle 72": "82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575"
   },
-  "note": "An example with no administrator. A disposable Testnet account funded by Friendbot deployed it on December 20, 2026, and no key was kept."
+  "note": "An example with no administrator, deployed on December 20, 2026 by a disposable Testnet account funded by Friendbot; no key was kept. Its WASM is byte for byte the pinned Docker build recorded in ../build-hashes.json."
 }

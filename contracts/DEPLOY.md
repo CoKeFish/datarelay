@@ -19,11 +19,13 @@ There are three independent checks. Run them from the repository root.
 
 | Command | Inputs | What success establishes |
 |---|---|---|
-| `npm run contracts:reproduce` | Docker, the Rust sources and locked dependencies | Both binaries match the SHA-256 values of the [fixed Linux build](build-hashes.json). CI runs this check without contacting Stellar. |
+| `npm run contracts:reproduce` | Docker, the Rust sources and locked dependencies | Registry, Freight and the example Reader match the SHA-256 values of the [fixed Linux build](build-hashes.json). CI runs this check without contacting Stellar. |
 | `npm run contracts:verify` | Node dependencies, Testnet RPC and the [public manifest](deployments/bridge.json) | The WASM currently installed at each public contract ID hashes to the recorded value. This works without a compiler, local deployment or signing key. |
 | `npm run contracts:build` followed by `npm run oracle:verify -- --published` | Native Rust and Stellar CLI, the public manifest and Testnet | Each local binary either matches exactly or passes the [function comparison](../src/same-program.ts). The verifier also checks the deployed hashes, rules and recorded observations. |
 
 The [Dockerfile](build.Dockerfile) pins the Linux AMD64 image by digest, Stellar CLI 28.0.0, Rust 1.95.0, the target and the working directory. It uses `Cargo.lock` and exports only the two WASM files to `contracts/target/reproducible/`. The build context excludes identities, application data and previous artifacts. It requires access to the image and Rust package registries. To review an intentional contract change, build twice, compare the printed hashes and review any changes to `build-hashes.json` separately from changes to deployment records.
+
+**The example Reader** was deployed from that Linux build, so its deployed hash, its [record](deployments/reader.json) and the build agree byte for byte. `npm run contracts:verify` checks it with the other two.
 
 **Historical deployment.** A native build on Windows depends on the folder it runs in, so the result varies from one machine or folder to another. In the folder where the contracts were deployed, both binaries match byte for byte. Clean copies in other folders gave three results, all of which passed the function comparison: Registry with 5 or 6 of its 89 functions in other positions and Freight identical, or Registry identical and Freight with 2 of its 36 functions moved. Docker consistently produced 22,194 bytes for Registry versus 22,185 deployed, and Freight byte for byte. The Docker Registry fails the function comparison. The Linux reference records repeatability only. It does not establish equivalence to the deployed Registry. The verifier rejects differences it cannot explain and keeps the installed hash separate from the local hash.
 

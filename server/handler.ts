@@ -71,6 +71,8 @@ export function createHandler(
   apiKeys: ApiKey[] = [],
   depositSetup?: DepositSetup,
   names?: NameStore,
+  /** Where the service remembers the transaction of its last publication of each feed. */
+  lastPublications?: NameStore,
 ) {
   const reader = createReader(browse, apiKeys, names)
   const directory = createDirectory(undefined, reader.nameOf)
@@ -107,7 +109,7 @@ export function createHandler(
   async function start(load: () => Promise<string>) {
     const read = (origin: Parameters<typeof reader.readOrigin>[0]) =>
       reader.readOrigin(origin, 'publish')
-    return createService(await load(), parserSha, read, depositSetup)
+    return createService(await load(), parserSha, read, depositSetup, lastPublications)
   }
   async function requireService() {
     if (!loadKey) throw new HttpError(503, 'This server has no publishing key.')

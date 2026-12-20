@@ -15,7 +15,7 @@ export function Account({ wallet, close }: { wallet: Wallet; close: () => void }
         <>
           <p>
             {t(
-              'This passkey wallet owns the oracles you create while signed in. Only you can change them, from any device that has the passkey.',
+              'This passkey wallet owns the oracles you create while signed in. On Stellar, only this passkey can authorize a change to them. This page does not offer changes yet.',
             )}
           </p>
           <a
