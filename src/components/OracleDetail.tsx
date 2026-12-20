@@ -7,7 +7,7 @@ import { intervalName, isFreight } from '../sources'
 import { makeTemplate } from '../template'
 import { DownloadTemplate } from './Proof'
 import { TestnetPanel } from './TestnetPanel'
-import { Evidence, LocalId, ModalBox, Status, Val } from './ui'
+import { Evidence, LocalId, ModalBox, Problem, Status, Val } from './ui'
 
 type Props = {
   feed: Feed
@@ -64,11 +64,7 @@ export function OracleDetail({
           </>
         )}
       </div>
-      {feed.error && (
-        <div className="notice error" role="alert">
-          {label(feed.error)}
-        </div>
-      )}
+      {feed.error && <Problem text={feed.error} />}
       {feed.problem === 'changed' && feed.web && (
         <>
           <p className="hint">

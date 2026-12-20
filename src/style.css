@@ -1052,6 +1052,10 @@ details {
   color: #971f15;
   border-color: #dc8e79;
 }
+.notice.error strong {
+  display: block;
+  margin-bottom: 3px;
+}
 .docs > div {
   display: flex;
   gap: 13px;

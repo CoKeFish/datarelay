@@ -672,16 +672,10 @@
     "La URL y el campo son demasiado largos. Prueba con una URL más corta.",
     "A URL e o campo são longos demais. Tente uma URL menor."
   ],
-  "The page is larger than 2 MB.": ["La página supera los 2 MB.", "A página tem mais de 2 MB."],
-  "The address redirects too many times.": [
-    "La URL tiene demasiadas redirecciones.",
-    "A URL tem redirecionamentos demais."
-  ],
   "The value needs more than six decimal places after dividing.": [
     "El resultado de la división requiere más de seis decimales.",
     "O resultado da divisão exige mais de seis casas decimais."
   ],
-  "Could not read the source.": ["No se pudo leer la fuente.", "Não foi possível ler a fonte."],
   "This server has no agent.": ["Este servidor no tiene agente.", "Este servidor não tem agente."],
   "Describe the number you need.": [
     "Describe la cifra que necesitas.",
@@ -692,14 +686,6 @@
     "O agente está ocupado. Tente em instantes."
   ],
   "Invalid source.": ["Fuente inválida.", "Fonte inválida."],
-  "The site refused the request with status {code}.": [
-    "El sitio rechazó la consulta con el código {code}.",
-    "O site recusou a solicitação com o código {code}."
-  ],
-  "The address answered with status {code}.": [
-    "La URL respondió con el código {code}.",
-    "A URL respondeu com o código {code}."
-  ],
   "No numbers found, even in a browser. The page may ask for a login.": [
     "No se encontraron cifras, ni siquiera con un navegador. La página podría pedir que inicies sesión.",
     "Nenhum número encontrado, nem com um navegador. A página pode exigir login."
@@ -740,7 +726,6 @@
     "El navegador está ocupado. Vuelve a intentarlo en un momento.",
     "O navegador está ocupado. Tente novamente em instantes."
   ],
-  "The page took too long.": ["La página tardó demasiado.", "A página demorou demais."],
   "This server has no browser.": [
     "Este servidor no tiene navegador.",
     "Este servidor não tem navegador."
@@ -1025,5 +1010,82 @@
   "Read with a key that this server keeps. The key is not part of the oracle, so another server needs its own to repeat the reading.": [
     "Leído con una llave que guarda este servidor. La llave no forma parte del oráculo: otro servidor necesita la suya para repetir la lectura.",
     "Lido com uma chave que este servidor guarda. A chave não faz parte do oráculo: outro servidor precisa da sua para repetir a leitura."
+  ],
+  "This site does not let automatic readers in (status {code}).": [
+    "Este sitio no deja entrar a lectores automáticos (código {code}).",
+    "Este site não deixa leitores automáticos entrarem (código {code})."
+  ],
+  "DataRelay says that it is a program and does not get around the block. Try the public API of the site, or another page that shows the same number.": [
+    "DataRelay se identifica como programa y no se salta el bloqueo. Prueba con la API pública del sitio o con otra página que muestre la misma cifra.",
+    "O DataRelay se identifica como programa e não contorna o bloqueio. Tente a API pública do site ou outra página que mostre o mesmo número."
+  ],
+  "This address asks for a login or a key (status {code}).": [
+    "Esta URL pide iniciar sesión o una llave (código {code}).",
+    "Esta URL pede login ou uma chave (código {code})."
+  ],
+  "DataRelay reads only what anyone can open without an account. Use a page that asks for no login, or a public API.": [
+    "DataRelay solo lee lo que cualquiera puede abrir sin cuenta. Usa una página que no pida iniciar sesión o una API pública.",
+    "O DataRelay só lê o que qualquer pessoa pode abrir sem conta. Use uma página que não peça login ou uma API pública."
+  ],
+  "The site says it got too many requests (status {code}).": [
+    "El sitio dice que recibió demasiadas consultas (código {code}).",
+    "O site diz que recebeu consultas demais (código {code})."
+  ],
+  "Wait a few minutes and try again.": [
+    "Espera unos minutos y vuelve a intentarlo.",
+    "Espere alguns minutos e tente de novo."
+  ],
+  "The site has no page at this address (status {code}).": [
+    "El sitio no tiene ninguna página en esta URL (código {code}).",
+    "O site não tem nenhuma página nesta URL (código {code})."
+  ],
+  "Check the address for a typo, or open the page in your browser and copy its address again.": [
+    "Revisa que la URL esté bien escrita, o abre la página en tu navegador y vuelve a copiar su URL.",
+    "Confira se a URL está correta, ou abra a página no seu navegador e copie a URL de novo."
+  ],
+  "The site is failing right now (status {code}).": [
+    "El sitio está fallando en este momento (código {code}).",
+    "O site está com falha neste momento (código {code})."
+  ],
+  "The problem is on the site, not in your address. Try again in a few minutes.": [
+    "El problema es del sitio, no de tu URL. Vuelve a intentarlo en unos minutos.",
+    "O problema é do site, não da sua URL. Tente de novo em alguns minutos."
+  ],
+  "The site did not give this page (status {code}).": [
+    "El sitio no entregó esta página (código {code}).",
+    "O site não entregou esta página (código {code})."
+  ],
+  "The site did not answer.": ["El sitio no respondió.", "O site não respondeu."],
+  "Check that the address opens in your browser without a login, and try again.": [
+    "Comprueba que la URL abra en tu navegador sin iniciar sesión y vuelve a intentarlo.",
+    "Confira se a URL abre no seu navegador sem login e tente de novo."
+  ],
+  "This page is too heavy to read: it has more than 2 MB, without counting pictures.": [
+    "Esta página pesa demasiado para leerla: tiene más de 2 MB, sin contar las imágenes.",
+    "Esta página é pesada demais para ler: tem mais de 2 MB, sem contar as imagens."
+  ],
+  "Try a page with less on it, such as the page of one product, or the address the site loads its data from.": [
+    "Prueba con una página con menos contenido, como la de un solo producto, o con la URL de donde el sitio carga sus datos.",
+    "Tente uma página com menos conteúdo, como a de um único produto, ou a URL de onde o site carrega os dados."
+  ],
+  "This address sends the reader on to another one too many times.": [
+    "Esta URL manda al lector a otra demasiadas veces seguidas.",
+    "Esta URL manda o leitor para outra vezes demais."
+  ],
+  "Open it in your browser and paste the address where it ends up.": [
+    "Ábrela en tu navegador y pega la URL en la que termina.",
+    "Abra-a no seu navegador e cole a URL em que ela termina."
+  ],
+  "The page took too long to load.": [
+    "La página tardó demasiado en cargar.",
+    "A página demorou demais para carregar."
+  ],
+  "Try again. If it happens again, look for a lighter page with the same number.": [
+    "Vuelve a intentarlo. Si se repite, busca una página más liviana con la misma cifra.",
+    "Tente de novo. Se acontecer outra vez, procure uma página mais leve com o mesmo número."
+  ],
+  "DataRelay could not read this address.": [
+    "DataRelay no pudo leer esta URL.",
+    "O DataRelay não conseguiu ler esta URL."
   ]
 }

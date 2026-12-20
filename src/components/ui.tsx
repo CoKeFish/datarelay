@@ -1,4 +1,4 @@
-import { t, label as translate, numberText, label } from '../i18n'
+import { t, label as translate, numberText, label, explain } from '../i18n'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Copy,
@@ -60,6 +60,16 @@ export function Help({ text, end }: { text: string; end?: boolean }) {
         {text}
       </span>
     </span>
+  )
+}
+/** What went wrong and, when it is known, what to try next. */
+export function Problem({ text }: { text: string }) {
+  const { what, next } = explain(text)
+  return (
+    <div className="notice error" role="alert">
+      {next ? <strong>{what}</strong> : what}
+      {next}
+    </div>
   )
 }
 export function badge(f: Feed) {

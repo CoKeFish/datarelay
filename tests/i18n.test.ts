@@ -1,6 +1,14 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { changeLanguage, decimalInput, label, numberText, preferredLanguage, t } from '../src/i18n'
+import {
+  changeLanguage,
+  decimalInput,
+  explain,
+  label,
+  numberText,
+  preferredLanguage,
+  t,
+} from '../src/i18n'
 import { activityDetail, localizedUnits, shortDate } from '../src/format'
 import messages from '../src/messages.json'
 import { reason } from '../src/reasons'
@@ -58,4 +66,46 @@ test('changing locale updates the simulation, dates and activity without rewriti
     changeLanguage('en')
   }
   assert.equal(numberText(62.3, 2), '62.30')
+})
+
+test('a failed reading says what happened and what to try next, in each language', () => {
+  const blocked = 'The site refused the request with status 403.'
+  assert.deepEqual(explain(blocked), {
+    what: 'This site does not let automatic readers in (status 403).',
+    next: 'DataRelay says that it is a program and does not get around the block. Try the public API of the site, or another page that shows the same number.',
+  })
+  assert.match(
+    label('The site refused the request with status 401.'),
+    /login or a key \(status 401\)/,
+  )
+  assert.match(
+    label('The site refused the request with status 429.'),
+    /\(status 429\)\. Wait a few/,
+  )
+  assert.match(
+    label('The address answered with status 404.'),
+    /no page at this address \(status 404\)/,
+  )
+  assert.match(label('The address answered with status 503.'), /failing right now \(status 503\)/)
+  assert.match(
+    label('The address answered with status 400.'),
+    /did not give this page \(status 400\)/,
+  )
+  assert.equal(explain('The address answered with status 0.').what, 'The site did not answer.')
+  assert.match(label('The page is larger than 2 MB.'), /too heavy to read: it has more than 2 MB/)
+  // A message that nobody translated comes back as it is, with nothing to try.
+  assert.deepEqual(explain('The provider said no.'), { what: 'The provider said no.' })
+  try {
+    changeLanguage('es')
+    assert.equal(
+      explain(blocked).what,
+      'Este sitio no deja entrar a lectores automáticos (código 403).',
+    )
+    assert.match(
+      label('Could not read the source.'),
+      /^DataRelay no pudo leer esta URL\. Comprueba/,
+    )
+  } finally {
+    changeLanguage('en')
+  }
 })

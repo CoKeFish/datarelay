@@ -18,6 +18,7 @@ import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
+import { Problem } from './ui'
 
 type Edits = { name: string; unit?: string; divide?: number }
 const fieldId = (url: string, locator: Locator) => JSON.stringify([url, locator])
@@ -418,11 +419,7 @@ export function Builder({ initial, add, wallet }: Props) {
           {(custom ? basket.length + selected.length : fields.length) > 1 && (
             <p className="hint">{t('You can group these values in the next step.')}</p>
           )}
-          {error && (
-            <div className="notice error" role="alert">
-              {label(error)}
-            </div>
-          )}
+          {error && <Problem text={error} />}
           <button
             className="primary wide"
             disabled={
