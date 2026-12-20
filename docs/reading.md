@@ -24,7 +24,7 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 **Keeping it updated**
 
 - **Check every** sets the interval between source checks, from 5 minutes to 24 hours. See [scheduling](hosting.md#publish-the-site) for hosting limits.
-- **Reject a change above** is 25% of the first value unless the owner chooses otherwise. A new reading that differs from the previous one by more than that is not published, which guards against a broken page. A price that goes on sale needs **No limit**.
+- **Reject a change above** defaults to 25% of the absolute first value. The service compares each change with that fixed amount, rounded down to six decimal places. For example, 25% of 0.000001 rounds down to zero. Review warns that only identical readings can pass. Increase the percentage if possible, or explicitly select **No limit** to allow any change within the supported range.
 - A reading that fails says why: **Page changed**, **Site blocked**, **No answer** or **Sources disagree**. When the page changed, **Find the number again** starts a new recipe for the same address.
 
 ## Publication schedule

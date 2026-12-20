@@ -8,6 +8,7 @@ import {
   makeFeed,
   onChain,
   quote,
+  rateFor,
   read,
   tokenUnits,
   readingFor,
@@ -90,7 +91,9 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
   const [selected, setSelected] = useState(id)
   const feed = list.find((f) => f.id === selected) ?? list[0]
   const [shipment, setShipment] = useState<Key>(feed?.key ?? 'container')
-  const [date, setDate] = useState(feed?.readings[0].start ?? '2026-12-16')
+  const [date, setDate] = useState(
+    feed?.chain?.confirmed?.start ?? feed?.readings[0].start ?? '2026-12-16',
+  )
   const [amount, setAmount] = useState('1000')
   const [order, setOrder] = useState(() =>
     offline ? unusedOrder(data.paid) : 'DR-' + crypto.randomUUID().slice(0, 8),
@@ -108,13 +111,13 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
         </button>
       </div>
     )
-  const latest = feed.readings[0]
-  const r = readingFor(feed, date) ?? latest
+  const latest = feed.chain?.confirmed ?? feed.readings[0]
+  const r = rateFor(feed, date)
   const orderId = order.trim()
   const paid = offline && data.paid.includes(orderId)
   // A reading can be newer than the last tick of the clock.
   const base = decimalInput(amount)
-  const current = quote(feed, shipment, date, base, paid, Math.max(now, latest.time))
+  const current = quote(feed, shipment, date, base, paid, Math.max(now, feed.readings[0].time))
   const result = offline
     ? simulationResult(orderId, current, attempt)
     : {
@@ -249,7 +252,7 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
             log={log}
           />
         )}
-        <Evidence r={r} k={feed.key} />
+        <Evidence r={readingFor(feed, date) ?? feed.readings[0]} k={feed.key} />
         <button className="wide" onClick={viewProof}>
           <ShieldCheck />
           {t('View a previous Testnet payment')}

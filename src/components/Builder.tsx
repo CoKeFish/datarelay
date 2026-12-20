@@ -162,12 +162,13 @@ async function draftWeb(
   const { locator } = candidate
   const unit = saved?.unit ?? (hint?.unit || candidate.unit)
   const web: WebField = { url, locator, decimal, divide: saved?.divide ?? hint?.divide ?? 1, unit }
+  if (locator.kind === 'table') web.tableLabel = candidate.label
   if (via) web.via = via
   const origin: Origin = { key: 'web', web }
   return {
     origin,
     reading: await read(origin, false),
-    name: saved?.name ?? (hint?.name || name || nameFor(web)),
+    name: saved?.name ?? (hint?.name || name || web.tableLabel?.slice(0, 50) || nameFor(web)),
   }
 }
 async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Draft> {

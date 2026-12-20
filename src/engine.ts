@@ -8,6 +8,7 @@ import {
   limitsFor,
   maxAgeSeconds,
   scaled,
+  type Confirmed,
   type Origin,
 } from './rule'
 declare const __CORE_WASM__: string
@@ -41,7 +42,7 @@ export function meta(f: Origin) {
   return {
     org: new URL(f.web.url).hostname,
     url: f.web.url,
-    field: locatorText(f.web.locator),
+    field: f.web.tableLabel || locatorText(f.web.locator),
     color: '#1474a3',
     unit: f.web.unit,
   }
@@ -84,6 +85,9 @@ export type ChainState = {
   seq: string
   ruleHash: string
   observedAt: number
+  /** Creating this feed found an existing ID. A null result means get_latest was empty. */
+  reused?: boolean
+  confirmed?: Confirmed | null
   /** An equal reading was checked locally without moving the on-chain timestamp. */
   checkedAt?: number
   /** Older workspaces predate the longer validity of fast feeds. */
@@ -189,8 +193,15 @@ export const formatUnits = (units: bigint) =>
   })
 
 /** The newest reading whose period includes the date. Sources announce periods early. */
-export const readingFor = (feed: Feed, date: string) =>
-  feed.readings.find((r) => r.start && r.end && r.start <= date && date <= r.end)
+const covers = (r: Confirmed, date: string) => r.start && r.end && r.start <= date && date <= r.end
+export const readingFor = (feed: Feed, date: string) => feed.readings.find((r) => covers(r, date))
+
+/** Prefer the contract rate for its period. Keep the source excerpt separate. */
+export function rateFor(feed: Feed, date: string) {
+  const confirmed = feed.chain?.confirmed
+  if (confirmed && covers(confirmed, date)) return confirmed
+  return readingFor(feed, date) ?? confirmed ?? feed.readings[0]
+}
 
 const recentReadings = 30
 const keptPeriods = 12
@@ -218,8 +229,9 @@ export function quote(
   now: number,
 ): Quote {
   // Like the contract: the freshness of the feed, with the rate of the service day.
+  if (feed.chain?.confirmed === null) return { amount: 0n, code: 107 }
   const latest = feed.readings[0]
-  const r = readingFor(feed, date) ?? latest
+  const r = rateFor(feed, date)
   const result = core.quote(
     tokenUnits(amount),
     scaled(r.value, decimalsOf(feed.key)),
@@ -240,11 +252,16 @@ export const canPublish = (feed: Feed) =>
   !feed.error && !feed.paused && !feed.readings[0].sample && Boolean(feed.readings[0].hash)
 export const onChain = (feed: Feed) => Boolean(feed.chain && feed.chain.seq !== '0')
 /** The DataRelay service updates this feed, whether or not a page is open. */
-export const isManaged = (feed: Feed) =>
-  onChain(feed) && (Boolean(feed.chain!.public) || feed.chain!.publisher !== feed.chain!.owner)
+export function isManaged(feed: Feed) {
+  const { chain } = feed
+  if (!chain) return false
+  if (chain.reused) return true
+  return onChain(feed) && (Boolean(chain.public) || chain.publisher !== chain.owner)
+}
 /** The service follows its own schedule. Any other feed depends on this page. */
 export const isPublished = (feed: Feed) =>
   onChain(feed) &&
+  feed.chain?.confirmed !== null &&
   (isManaged(feed) ||
     feed.chain?.checkedAt === feed.readings[0].time ||
     (Boolean(feed.chain?.tx) && feed.chain?.observedAt === feed.readings[0].time))

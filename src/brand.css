@@ -1333,6 +1333,14 @@ a:focus-visible {
 .publication-item .val {
   white-space: normal;
 }
+.reused-reading {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.testnet-panel .between {
+  flex-wrap: wrap;
+}
 .limit-line {
   display: block;
 }

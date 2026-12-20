@@ -49,14 +49,23 @@ test('a preset published from the browser has the limits of its template', () =>
 })
 test('a field without a preset may move a quarter of its first approved value', () => {
   assert.equal(limitsFor(web(), -2).maxDelta, 500_000n)
-  assert.ok(limitsFor(web(), 0).maxDelta > 0n)
   assert.equal(limitsFor(web(), -2, 1).maxDelta, 2_000_000n)
   // A sale can end at any price, so its owner can accept any change.
-  assert.equal(limitsFor(web(), 59700, null).maxDelta, limitsFor(web(), 0).maxDelta)
+  assert.equal(limitsFor(web(), 59700, null).maxDelta, limitsFor(web(), 0, null).maxDelta)
   assert.notEqual(
     rulePreimage(web(), ''),
     rulePreimage({ key: 'web', web: { ...web().web!, divide: 100 } }, ''),
   )
+})
+test('a rounded percentage never opts a web field out of change protection', () => {
+  for (const value of [0, 0.000001, -0.000001, 0.000003]) {
+    const limits = limitsFor(web(), value, 0.25)
+    assert.equal(limits.maxDelta, 0n)
+    assert.equal(limitsFor(web(), value, null).maxDelta, limits.max - limits.min)
+  }
+  assert.equal(limitsFor(web(), 0.000004).maxDelta, 1n)
+  assert.equal(limitsFor(web(), 0.000001, 1).maxDelta, 1n)
+  assert.equal(limitsFor(web(), 100).maxDelta, 25_000_000n)
 })
 test('unit labels become valid contract symbols', () => {
   const unit = (label: string) => definition(web(label)).unit

@@ -1,8 +1,67 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { following, oneAtATime } from '../server/service'
+import { contract, Keypair } from '@stellar/stellar-sdk'
+import { createService, following, oneAtATime } from '../server/service'
+import { buildRule, rpcServer } from '../src/chain'
+import { limitsFor, type Origin } from '../src/rule'
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+test('reusing an ID reports get_latest separately, never substitutes live or expired data', async (t) => {
+  const signer = Keypair.random()
+  const origin: Origin = {
+    key: 'web',
+    web: {
+      url: 'https://example.org',
+      locator: { kind: 'json', path: ['rate'] },
+      decimal: '.',
+      divide: 1,
+      unit: 'JPY',
+    },
+  }
+  const rule = await buildRule(origin, signer.publicKey(), 'parser', limitsFor(origin, 172), 10800)
+  let available = true
+  const registry = {
+    feed_id: async ({ name }: { name: string }) => ({ result: name.startsWith('v') ? 212n : 211n }),
+    get_feed: async () => ({ result: { rule, seq: 4n, version: 1 } }),
+    get_latest: async () => ({
+      result: available
+        ? {
+            value: 172870000n,
+            start_day: 0,
+            end_day: 0,
+            observed_at: 1234n,
+            seq: 5n,
+            version: 1,
+          }
+        : undefined,
+    }),
+  }
+  t.mock.method(contract.Client, 'from', async () => registry)
+  t.mock.method(rpcServer, 'getAccount', async () => ({}))
+  const service = createService(signer.secret(), 'parser', async () => ({
+    time: 2000000,
+    value: 173,
+    evidence: 'source',
+    sample: false,
+  }))
+  const create = async () =>
+    (await service.create({ origins: [origin], minutes: 60, change: 0.25 })).feeds[0]
+  const existing = await create()
+  assert.equal(existing.id, '211')
+  assert.equal(existing.reused, true)
+  assert.equal(existing.tx, '')
+  assert.equal(existing.seq, '5')
+  assert.equal(existing.confirmed?.value, 172.87)
+  assert.equal(existing.observedAt, 1234000)
+  assert.equal(existing.reading.value, 173)
+  available = false
+  const missing = await create()
+  assert.equal(missing.confirmed, null)
+  assert.equal(missing.observedAt, 0)
+  rule.max_delta = limitsFor(origin, 0, null).maxDelta
+  assert.equal((await create()).id, '212')
+})
 
 test('work asked at once runs one piece at a time, in order', async () => {
   const inTurn = oneAtATime()

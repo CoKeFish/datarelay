@@ -19,12 +19,14 @@ import {
 } from '../src/chain'
 import { decodeSource, Refusal } from '../src/recipe'
 import {
+  confirmedValue,
   definition,
   limitsFor,
   maxAgeSeconds,
   minimumMaxAge,
   rulePreimage,
   symbolOf,
+  type Confirmed,
   type Origin,
 } from '../src/rule'
 import { keys, type Reading } from '../src/sources'
@@ -66,7 +68,12 @@ export type Created = {
   /** This service: it reads the sources and publishes, whoever the owner is. */
   publisher: string
   group?: string
-  feeds: (Published & { id: string; ruleHash: string; reused: boolean })[]
+  feeds: (Published & {
+    id: string
+    ruleHash: string
+    reused: boolean
+    confirmed?: Confirmed | null
+  })[]
 }
 const now = () => Math.floor(Date.now() / 1000)
 
@@ -325,8 +332,17 @@ export function createService(
     const client = await registry()
     const isNew: boolean[] = []
     for (const [i, origin] of origins.entries()) {
-      const name = await publicName(origin, maxAge, change)
-      const { result: known } = await client.feed_id({ owner, name })
+      let name = await publicName(origin, maxAge, change)
+      let { result: known } = await client.feed_id({ owner, name })
+      // Older installations silently made a rounded-zero percentage unlimited.
+      // Keep their IDs intact, but give a protected request a separate, stable ID.
+      if (known != null && origin.key === 'web' && change !== null) {
+        const { result: existing } = await client.get_feed({ id: known })
+        if (existing.rule.max_delta === limitsFor(origin, 0, null).maxDelta) {
+          name = 'v' + name.slice(1)
+          known = (await client.feed_id({ owner, name })).result
+        }
+      }
       isNew[i] = known == null
       if (known == null) base.missing.push({ i, name })
       else base.ids[i] = known
@@ -353,15 +369,17 @@ export function createService(
         const base = { id: String(ids[i]), ruleHash: toHex(rules[i].rule_hash), reused: !isNew[i] }
         const mine = published[items.findIndex((item) => item.entry.id === ids[i])]
         if (isNew[i] && mine) return { ...base, ...mine }
-        // An oracle that already existed keeps its own readings. Show the value read now.
+        // Only get_latest tells us what a consumer can use. History may be stale or paused.
         const { result: feed } = await client.get_feed({ id: ids[i] })
-        const { result: last } = await client.get_history({ id: ids[i], seq: feed.seq })
+        const { result: last } = await client.get_latest({ id: ids[i] })
         return {
           ...base,
+          ruleHash: toHex(feed.rule.rule_hash),
           reading: readings[i],
+          confirmed: last ? confirmedValue(last, feed.rule.decimals) : null,
           observedAt: last ? Number(last.observed_at) * 1000 : 0,
-          version: feed.version,
-          seq: String(feed.seq),
+          version: last?.version ?? feed.version,
+          seq: String(last?.seq ?? feed.seq),
           tx: '',
         }
       }),

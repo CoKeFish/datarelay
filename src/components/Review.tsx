@@ -223,6 +223,10 @@ export function Review({
   const valid = !error
   const share = changes[change][1]
   const hasFree = drafts.some((d) => d.origin.key === 'web')
+  const fixed = drafts.filter(
+    ({ origin, reading }) =>
+      origin.key === 'web' && limitsFor(origin, reading.value, share).maxDelta === 0n,
+  )
 
   function create() {
     const group = composite
@@ -279,7 +283,7 @@ export function Review({
           }
         />
       ))}
-      <details className="flow-more">
+      <details className="flow-more" open={fixed.length > 0 || undefined}>
         <summary>
           {t('Check every')} {intervalName(frequency)}
           {hasFree ? ' · ' + t('Change limit') + ' ' + label(changes[change][0]) : ''}
@@ -335,17 +339,27 @@ export function Review({
         )}
         {hasFree && share !== null && (
           <p className="hint">
-            {drafts.map(({ origin, reading, name }, i) => (
-              <span key={i} className="limit-line">
-                {name} · ±
-                {numberText(
-                  Number(limitsFor(origin, reading.value, share).maxDelta) / 10 ** webDecimals,
-                )}
-              </span>
-            ))}
+            {drafts
+              .filter(({ origin }) => origin.key === 'web')
+              .map(({ origin, reading, name }, i) => (
+                <span key={i} className="limit-line">
+                  {name} · ±
+                  {numberText(
+                    Number(limitsFor(origin, reading.value, share).maxDelta) / 10 ** webDecimals,
+                  )}
+                </span>
+              ))}
           </p>
         )}
       </details>
+      {fixed.length > 0 && (
+        <p className="notice" role="status">
+          {t(
+            'At six decimal places, the change limit for {names} rounds down to zero. Only unchanged values will pass. Choose a larger percentage or No limit to allow changes.',
+            { names: fixed.map((draft) => draft.name).join(', ') },
+          )}
+        </p>
+      )}
       {wallet && !offline && (
         <label className="check-label">
           <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />

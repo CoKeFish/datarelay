@@ -888,6 +888,10 @@
   ],
   "Reject a change above": ["Rechazar cambios mayores a", "Rejeitar variações acima de"],
   "No limit": ["Sin límite", "Sem limite"],
+  "At six decimal places, the change limit for {names} rounds down to zero. Only unchanged values will pass. Choose a larger percentage or No limit to allow changes.": [
+    "Con seis decimales, el límite de cambio de {names} se redondea a cero. Solo se aceptarán valores idénticos. Elige un porcentaje mayor o Sin límite para permitir cambios.",
+    "Com seis casas decimais, o limite de variação de {names} é arredondado para zero. Só serão aceitos valores idênticos. Escolha uma porcentagem maior ou Sem limite para permitir mudanças."
+  ],
   "Prepare": ["Preparar", "Preparar"],
   "Register": ["Registrar", "Registrar"],
   "Preparing the oracle and its test account…": [
@@ -978,10 +982,25 @@
     "Será un oráculo público en Stellar Testnet: DataRelay es su dueño y lo mantiene al día, cualquiera puede leerlo y no se puede cambiar después.",
     "Será um oráculo público na Stellar Testnet: a DataRelay é a dona e o mantém em dia, qualquer pessoa pode lê-lo e não pode ser alterado depois."
   ],
-  "This public oracle already existed, so it was reused.": [
-    "Este oráculo público ya existía, así que se reutilizó.",
-    "Este oráculo público já existia, então foi reutilizado."
+  "Existing oracle found": ["Oráculo existente encontrado", "Oráculo existente encontrado"],
+  "Oracle details": ["Detalles de los oráculos", "Detalhes dos oráculos"],
+  "No new transaction was needed.": [
+    "No se necesitó otra transacción.",
+    "Nenhuma nova transação foi necessária."
   ],
+  "Existing oracles were reused.": [
+    "Se reutilizaron los oráculos existentes.",
+    "Os oráculos existentes foram reutilizados."
+  ],
+  "Last confirmed on Testnet": [
+    "Última lectura confirmada en Testnet",
+    "Última leitura confirmada na Testnet"
+  ],
+  "No current reading on Testnet": [
+    "Sin lectura vigente en Testnet",
+    "Sem leitura válida na Testnet"
+  ],
+  "View registry on Stellar": ["Ver registro en Stellar", "Ver registro na Stellar"],
   "Sign in": ["Entrar", "Entrar"],
   "Sign out": ["Salir", "Sair"],
   "Your wallet": ["Tu billetera", "Sua carteira"],

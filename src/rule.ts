@@ -88,8 +88,10 @@ export function limitsFor(
   }
   const value = scaled(first, webDecimals)
   const size = value < 0n ? -value : value
-  const share = (size * BigInt(Math.round((maxChange ?? 0) * 100))) / 100n
-  return { min: -webBound, max: webBound, maxDelta: share || 2n * webBound }
+  // A limit below one millionth permits only identical readings. Only null opts out.
+  const maxDelta =
+    maxChange === null ? 2n * webBound : (size * BigInt(Math.round(maxChange * 100))) / 100n
+  return { min: -webBound, max: webBound, maxDelta }
 }
 
 /** A label as a contract symbol: letters, digits and underscores. */
@@ -139,4 +141,12 @@ export function toObservation(reading: Reading, decimals: number) {
     start_day: dayNumber(reading.start),
     end_day: dayNumber(reading.end),
   }
+}
+
+/** A contract value has its own effective dates. The web excerpt belongs to the live read. */
+export type Confirmed = Pick<Reading, 'value' | 'start' | 'end'>
+export function confirmedValue(r: ReturnType<typeof toObservation>, decimals: number): Confirmed {
+  const date = (day: number) =>
+    day ? new Date(day * 86400000).toISOString().slice(0, 10) : undefined
+  return { value: Number(r.value) / 10 ** decimals, start: date(r.start_day), end: date(r.end_day) }
 }

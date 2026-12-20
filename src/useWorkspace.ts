@@ -169,12 +169,27 @@ export function useWorkspace() {
           })
         })
         stage(members)
-        const { group, id } = published[0].chain
-        const detail = group
-          ? `composite #${group} · ${members.length} values`
-          : `Feed #${id} · sequence ${published[0].chain.seq}`
-        const title = group ? 'Composite published to Testnet' : 'Published to Testnet'
-        log(event(first, title, detail, 'ok'))
+        const { group } = published[0].chain
+        if (group)
+          log(
+            event(
+              first,
+              'Composite published to Testnet',
+              `composite #${group} · ${members.length} values`,
+              'ok',
+            ),
+          )
+        else
+          log(
+            ...published.map(({ chain }, i) =>
+              event(
+                members[i],
+                chain.reused ? 'Existing oracle found' : 'Published to Testnet',
+                `Feed #${chain.id} · sequence ${chain.seq}`,
+                chain.reused ? 'info' : 'ok',
+              ),
+            ),
+          )
       } catch (e) {
         const chainError = messageOf(e, 'Publication failed.')
         for (const member of members) patch(member.id, { chainError })
@@ -228,16 +243,17 @@ export function useWorkspace() {
             readings: withReading(r, replace ? [] : f.readings),
             points: [...(replace ? [] : f.points), r.value].slice(-trendLimit),
           }
-          if (f.chain && isManaged(f) && isFreight(f.key)) {
+          if (f.chain && isManaged(f) && (isFreight(f.key) || f.chain.reused)) {
             const { confirmedChain } = await import('./testnet')
-            change.chain = await confirmedChain(f.chain).catch(() => f.chain)
+            change.chain = await confirmedChain(f.chain, f).catch(() => f.chain)
           }
           patch(f.id, change)
           const shown = f.web ? String(r.value) : valueText(f.key, r.value)
           const title = r.sample ? 'Sample replayed' : 'Web reading accepted'
           log(event(f, title, shown + ' ' + meta(f).unit, 'ok'))
           const next: Feed = { ...f, ...change }
-          if (next.chain && canPublish(next) && !isPublished(next)) await sendToTestnet(next)
+          if (next.chain && !isManaged(next) && canPublish(next) && !isPublished(next))
+            await sendToTestnet(next)
         } catch (e) {
           const error = messageOf(e, 'Reading failed.')
           patch(f.id, { error, problem: e instanceof Refusal ? e.reason : undefined })

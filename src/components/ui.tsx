@@ -77,7 +77,7 @@ export function badge(f: Feed) {
     ? 'Blocked'
     : f.paused
       ? 'Paused'
-      : !f.readings[0].sample && !onChain(f)
+      : !f.readings[0].sample && (!onChain(f) || f.chain?.confirmed === null)
         ? 'Pending'
         : 'Active'
 }

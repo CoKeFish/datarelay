@@ -6,7 +6,7 @@
 
 [![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
 
-A freight carrier listed two fuel surcharges on [the same page](https://www.odfl.com/us/en/resources/fuel-surcharge.html). On December 17, 2026, containers cost 62.30% and other freight cost 40.82%. On an order worth 1,000 XLM, choosing the wrong row would change the payment by **214.80 XLM**.
+On December 17, 2026, [Old Dominion](https://www.odfl.com/us/en/resources/fuel-surcharge.html) showed two fuel surcharges on the same page. The [saved readings](contracts/deployments/settlement.json) show 62.30% for ODFL 705 containers for December 16–22 and 40.82% for less-than-truckload shipments for December 23–29. On a 1,000 XLM base, choosing the wrong row would change the surcharge by **214.80 XLM**.
 
 DataRelay lets you choose a row, check the source excerpt and publish a rule that a Soroban contract can read. The [freight example](contracts/freight/src/lib.rs) uses that rule to decide whether an order qualifies for payment. You can use the same workflow for exchange rates, product prices or other public data.
 
@@ -15,8 +15,8 @@ Built for [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-
 ## Try it in 2 minutes
 
 1. Open the [live demo](https://datarelay-stellar.vercel.app) and choose **Try an example**. DataRelay opens the European Central Bank’s exchange rate table. The interface supports English, Spanish and Brazilian Portuguese.
-2. Select **JPY** and then **Review data**. Compare the number with **Source evidence**. Choose how often to check it and how much it can change between readings.
-3. Choose **Create and publish**. Keep the tab open through the first reading. Select **View transaction** to see the publication on Stellar Testnet. Save the oracle number so another contract can read it.
+2. Select **JPY** and then **Review data**. Check the row and column heading against **Source evidence**. Choose the frequency and change limit. If the limit rounds down to zero, only identical values pass. Choose **No limit** only if you accept any change.
+3. Choose **Create and publish** and keep the tab open. For a new oracle, select **View transaction**. If you see **Existing oracle found**, compare the web reading with the last confirmed value and select **View registry on Stellar**. Reuse needs no new transaction. Save the oracle ID for your contract.
 4. Open **Explore** to see the latest reading, owner and source. To own a new oracle yourself, choose **Sign in**, create a passkey and select **Make it mine** during review. Without a passkey the service owns the public oracle.
 
 ### Try a payment
@@ -37,6 +37,12 @@ The browser keeps a disposable Testnet account for this example. Never send real
 **Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Example consumer contract](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
 
 The [deployment record](contracts/deployments/bridge.json) lists the contract IDs, WASM hashes and rules. The [evidence tables](docs/walkthrough.md#proof-on-testnet) link to individual transactions. These are historical results. Live values and network fees change.
+
+## Evidence of the problem
+
+[DT1 Logistics](https://github.com/DT1logistics/dt1-tms/pull/29) tests that a Sunday shipment keeps its week's fuel rate once Monday's rate appears. On Stellar, [Refract](https://github.com/Refract-Protocol/refract-backend/issues/35) could show readings to users while its claims contract lacked the data. The team [added a scheduled publisher](https://github.com/Refract-Protocol/refract-backend/pull/138).
+
+[Review the evidence from 10 public repositories and reproduce DataRelay's service date test](docs/problem-evidence.md).
 
 ## How it works
 

@@ -31,7 +31,9 @@ import {
 } from './engine'
 import { encodeSource } from './recipe'
 import {
+  confirmedValue,
   dayNumber,
+  decimalsOf,
   defaultChange,
   limitsFor,
   maxAgeSeconds,
@@ -251,21 +253,32 @@ export async function createPublic(members: Feed[]): Promise<Published[]> {
 /** What to ask the service for: the sources and settings of these oracles, never a value. */
 export function wantedOf(members: Feed[]) {
   const [first] = members
+  const web = members.find((member) => member.key === 'web')
   return {
     items: members.map((feed) =>
       feed.web ? { source: encodeSource(feed.web), unit: feed.web.unit } : { key: feed.key },
     ),
     minutes: first.interval,
-    change: first.maxChange === undefined ? defaultChange : first.maxChange,
+    change: web?.maxChange === undefined ? defaultChange : web.maxChange,
     group: members.length > 1 ? first.group?.name : undefined,
   }
 }
-type Made = ServicePublication & { id: string; ruleHash: string }
+type Made = ServicePublication & Pick<ChainState, 'id' | 'ruleHash' | 'reused' | 'confirmed'>
 export type Creation = { owner: string; publisher: string; group?: string; feeds: Made[] }
 /** The state of each oracle after the service created it, whoever owns it. */
 export function madeBy(members: Feed[], made: Creation): Published[] {
   return members.map(({ id }, i) => {
-    const { reading, ruleHash, version, seq, tx, observedAt, id: feedId } = made.feeds[i]
+    const {
+      reading,
+      ruleHash,
+      version,
+      seq,
+      tx,
+      observedAt,
+      reused,
+      confirmed,
+      id: feedId,
+    } = made.feeds[i]
     const chain: ChainState = {
       registry: registryId,
       owner: made.owner,
@@ -276,7 +289,9 @@ export function madeBy(members: Feed[], made: Creation): Published[] {
       ruleHash,
       version,
       seq,
-      observedAt: observedAt ?? reading.time,
+      reused,
+      confirmed: reused ? (confirmed ?? null) : undefined,
+      observedAt: reused ? (observedAt ?? 0) : reading.time,
       maxAge: maxAgeSeconds(members[i].interval),
       tx,
     }
@@ -285,15 +300,17 @@ export function madeBy(members: Feed[], made: Creation): Published[] {
 }
 
 /** A local scrape cannot renew a freight quote. Only the registry can confirm its age. */
-export async function confirmedChain(chain: ChainState): Promise<ChainState> {
+export async function confirmedChain(chain: ChainState, origin: Feed): Promise<ChainState> {
   if (chain.registry !== registryId) return chain
   const client = await connectReader<Registry>(registryId)
   const { result: last } = await client.get_latest({ id: BigInt(chain.id) })
-  if (!last || last.version !== chain.version) return { ...chain, observedAt: 0 }
+  if (!last || last.version !== chain.version)
+    return { ...chain, confirmed: null, observedAt: 0, tx: '' }
   const seq = String(last.seq)
   return {
     ...chain,
     seq,
+    confirmed: confirmedValue(last, decimalsOf(origin.key)),
     observedAt: Number(last.observed_at) * 1000,
     tx: seq === chain.seq ? chain.tx : '',
   }

@@ -132,6 +132,7 @@ export type ChainFeed = {
     decimals: number
     rule_hash: Uint8Array
     max_age: bigint
+    max_delta: bigint
   }
 }
 export type Observation = ReturnType<typeof toObservation> & {

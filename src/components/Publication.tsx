@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Clock3 } from 'lucide-react'
 import { isPublished, isManaged, meta, type Feed } from '../engine'
-import { displayName, txUrl } from '../format'
+import { contractUrl, displayName, txUrl } from '../format'
+import { ConfirmedReading } from './TestnetPanel'
 import { label, t } from '../i18n'
 import { ModalBox, Val } from './ui'
 import { Delivery } from './Delivery'
@@ -37,7 +38,9 @@ function ElapsedTime() {
 
 export function Publication({ feeds, busy, stages, retry, open, close }: Props) {
   const running = feeds.some((f) => busy.includes(f.id))
-  const pending = feeds.filter((f) => !isPublished(f))
+  const pending = feeds.filter((f) => !f.chain?.reused && !isPublished(f))
+  const reused = feeds.filter((f) => f.chain?.reused).length
+  const allReused = reused > 0 && reused === feeds.length
   const active =
     pending.find((f) => stages[f.id] && busy.includes(f.id) && !f.chainError) ?? pending[0]
   const phase = !active
@@ -47,15 +50,22 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
   const group = feeds[0]?.group
   const batch = group && feeds.every((f) => !f.chain)
   const title = !pending.length
-    ? t('Published on Stellar Testnet')
+    ? reused
+      ? t(feeds.length === 1 ? 'Existing oracle found' : 'Oracle details')
+      : t('Published on Stellar Testnet')
     : running
       ? t('Publishing to Stellar Testnet…')
       : t('Publication incomplete')
+  const unavailable = feeds.some((feed) => feed.chain?.reused && feed.chain.confirmed === null)
   const progress = {
     prepare: t('Preparing the oracle and its test account…'),
     register: t('Registering the oracle in the Stellar contract…'),
     publish: t('Sending the first reading to the contract…'),
-    complete: t('Reading confirmed.'),
+    complete: allReused
+      ? t('No new transaction was needed.')
+      : reused
+        ? t('Existing oracles were reused.')
+        : t('Reading confirmed.'),
   }[phase]
   const sharedTx =
     group && !pending.length && feeds.every((f) => f.chain?.tx === feeds[0].chain?.tx)
@@ -63,7 +73,9 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
       : undefined
   return (
     <ModalBox title={title} close={close}>
-      <Delivery phase={phase} failed={failed} receipt={feeds.map((f) => f.chain?.tx).join(',')} />
+      {!allReused && (
+        <Delivery phase={phase} failed={failed} receipt={feeds.map((f) => f.chain?.tx).join(',')} />
+      )}
       <div className="delivery-summary">
         <div className="delivery-status">
           <div role="status" aria-live="polite" aria-atomic="true">
@@ -88,7 +100,7 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
                     }) + ' · '}
                   {progress}
                 </strong>
-                {phase === 'complete' && (
+                {phase === 'complete' && !unavailable && (
                   <div>
                     <Clock3 />
                     {t(
@@ -122,25 +134,39 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
                 {displayName(f)}
                 {f.chain && ' · #' + f.chain.id}
               </strong>
-              <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
+              {!f.chain?.reused && <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />}
             </div>
             {isPublished(f) && f.chain?.tx && !sharedTx && (
               <a className="source-link" href={txUrl(f.chain.tx)} target="_blank" rel="noreferrer">
                 {t('View transaction')} <ArrowUpRight size={15} />
               </a>
             )}
-            {isPublished(f) && f.chain && !f.chain.tx && (
-              <small>{t('This public oracle already existed, so it was reused.')}</small>
+            {f.chain?.reused && (
+              <div className="reused-reading">
+                <ConfirmedReading feed={f} />
+                <div className="between">
+                  <small>{t('Web reading')}</small>
+                  <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />
+                </div>
+                <a
+                  className="source-link"
+                  href={contractUrl(f.chain.registry)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t('View registry on Stellar')} <ArrowUpRight size={15} />
+                </a>
+              </div>
             )}
-            {feeds.length === 1 && !isPublished(f) && (
+            {feeds.length === 1 && pending.includes(f) && (
               <a className="source-link" href={meta(f).url} target="_blank" rel="noreferrer">
                 {host(f)} <ArrowUpRight size={15} />
               </a>
             )}
-            {feeds.length > 1 && !isPublished(f) && !batch && (
+            {feeds.length > 1 && pending.includes(f) && !batch && (
               <small>{f.chain ? t('Registered · awaiting first reading') : t('Pending')}</small>
             )}
-            {!running && !batch && !isPublished(f) && (
+            {!running && !batch && pending.includes(f) && (
               <>
                 {f.chainError && <p className="notice error">{label(f.chainError)}</p>}
                 <button className="wide" onClick={() => retry(f)}>

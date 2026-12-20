@@ -1,7 +1,30 @@
 import { t, label } from '../i18n'
 import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react'
-import { canPublish, isManaged, isPublished, offline, type Feed } from '../engine'
-import { contractUrl, txUrl } from '../format'
+import { canPublish, isManaged, isPublished, meta, offline, type Feed } from '../engine'
+import { contractUrl, shortDate, stamp, txUrl } from '../format'
+import { Val } from './ui'
+
+export function ConfirmedReading({ feed }: { feed: Feed }) {
+  const { chain } = feed
+  if (!chain || chain.confirmed === undefined) return null
+  if (!chain.confirmed) return <p className="hint">{t('No current reading on Testnet')}</p>
+  return (
+    <div className="between">
+      <small>
+        {t('Last confirmed on Testnet')} · #{chain.seq}
+        <br />
+        {stamp(chain.observedAt)}
+        {chain.confirmed.start && chain.confirmed.end && (
+          <>
+            <br />
+            {t('Applies')} {shortDate(chain.confirmed.start)} – {shortDate(chain.confirmed.end)}
+          </>
+        )}
+      </small>
+      <Val k={feed.key} n={chain.confirmed.value} unit={meta(feed).unit} />
+    </div>
+  )
+}
 
 function explain(feed: Feed) {
   if (offline) return t('Publishing needs the local server and a connection.')
@@ -58,13 +81,14 @@ export function TestnetPanel({
           )}
         </p>
       )}
+      <ConfirmedReading feed={feed} />
       <p className="hint">{explain(feed)}</p>
       {feed.chainError && (
         <div className="notice error" role="alert">
           {label(feed.chainError)}
         </div>
       )}
-      {!current && (
+      {!current && !isManaged(feed) && (
         <button className="wide" disabled={busy || offline || !canPublish(feed)} onClick={publish}>
           {busy ? <RefreshCw className="spin" /> : <ShieldCheck />}
           {busy

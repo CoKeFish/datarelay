@@ -44,7 +44,8 @@ export type Recipe = {
   via?: 'browser'
   check?: typeof temperatureCheck
 } & Reader
-export type WebField = Recipe & { unit: string }
+/** The table heading is display metadata. It never changes the encoded locator. */
+export type WebField = Recipe & { unit: string; tableLabel?: string }
 /** Where a number sits in the page: its own text and the words just before it. */
 export type Spot = { before: string; text: string }
 export type Candidate = {
