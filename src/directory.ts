@@ -1,9 +1,12 @@
 // What the public directory shows for each oracle of the registry. Everything comes from
-// the chain: nobody has to sign in to read it, and no name is invented for it.
+// the chain except the names: the page or the agent of the server gave them. Nobody has to
+// sign in to read it.
 import { decodeSource, figureKey, locatorText, type Locator } from './recipe'
 import { refreshSeconds } from './rule'
 import { keys, sources, type Key } from './sources'
 
+/** The name that the agent gave a number, in the languages it was asked in. */
+export type Names = Partial<Record<'en' | 'es' | 'pt', string>>
 export type Listed = {
   id: number
   owner: string
@@ -23,6 +26,7 @@ export type Listed = {
   group?: { id: number; name: string }
   /** What the page calls the number: the row of a table and the heading of its column. */
   label?: string
+  names?: Names
 }
 export type Directory = { registry: string; updated: number; feeds: Listed[] }
 
@@ -95,13 +99,13 @@ export const titleOf = (locator: Locator, url: string, label?: string) =>
   named(nameOf(locator, label), url)
 
 /** What an oracle reads, in words: where the number is, and on which site. */
-export function describeListed({ category, source, label }: Listed) {
+export function describeListed({ category, source, label, names }: Listed, language = 'en') {
   const key = keys.find((k) => k === category) as Key | undefined
   if (key) return { title: sources[key].field, host: sources[key].org, url: sources[key].url }
   const recipe = category === 'web' ? decodeSource(source) : null
   if (!recipe) return { title: category, host: '', url: '' }
   return {
-    title: titleOf(recipe.locator, recipe.url, label),
+    title: names?.[language as keyof Names] ?? titleOf(recipe.locator, recipe.url, label),
     host: new URL(recipe.url).hostname,
     url: recipe.url,
     browser: recipe.via === 'browser',

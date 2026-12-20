@@ -2,6 +2,8 @@
 
 **DataRelay lets teams building on Stellar turn any number published on a web page into an oracle their smart contract can read, without writing code.**
 
+The page must be public and accept automated readers. Some sites refuse them, such as Bloomberg and Investing.com, and DataRelay [does not work around that](docs/limits.md).
+
 [Open DataRelay](https://datarelay-stellar.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
 
 [![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
@@ -16,13 +18,13 @@ With DataRelay you paste the address. An AI agent finds the numbers that matter 
 
 ## Try it in 2 minutes
 
-1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. Keep **Container · ODFL 705** selected and choose **Review data**. Compare the rate and its dates with the excerpt of the page.
+1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro rates of the European Central Bank. Pick a currency, choose **Review data** and compare the value with the excerpt of the page.
 2. Under **Who owns it?**, keep **Public**, which needs no sign-in. Or choose **Mine, with a passkey**: your fingerprint, face or PIN opens a Stellar wallet that owns the oracle. Select **Create and publish**, then **View transaction**.
-3. Choose **Try a payment with oracle #…**. With **Wrong category**, the order is refused. With **Valid order**, a Soroban contract reads the oracle and pays in test XLM. **Test duplicate payment** shows it refuse to pay twice.
+3. Choose **See a contract pay with an oracle**, then **Use the public container rate**. This example contract pays the fuel surcharge of a freight order. With **Wrong category**, the order is refused. With **Valid order**, it reads the oracle and pays in test XLM. **Test duplicate payment** shows it refuse to pay twice.
 
 After publishing, the page also offers an optional deposit for the next updates, held in a Trustless Work escrow and priced with Reflector.
 
-Then try a page of your own, or the indicators of Chile (`https://mindicador.cl/api`) and the central bank of Türkiye (`https://www.tcmb.gov.tr/kurlar/today.xml`). The [walkthrough](docs/walkthrough.md) adds deposits, whole tables and an independent check of the source.
+Then try a page of your own, the indicators of Chile (`https://mindicador.cl/api`) and the central bank of Türkiye (`https://www.tcmb.gov.tr/kurlar/today.xml`). The [walkthrough](docs/walkthrough.md) adds deposits, whole tables and an independent check of the source.
 
 ## Proof on Testnet
 

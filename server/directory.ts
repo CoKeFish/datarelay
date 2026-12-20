@@ -1,7 +1,7 @@
 // The public list of every oracle in the registry. The chain is public, but reading it
 // row by row is slow, so the server gathers it once and every visitor gets the same list.
 import { connectReader, registryId, type ChainFeed, type Registry } from '../src/chain'
-import type { Directory, Listed } from '../src/directory'
+import type { Directory, Listed, Names } from '../src/directory'
 
 /** The list is gathered again after this many seconds. */
 const keepFor = 60
@@ -24,6 +24,8 @@ export function createDirectory(
   connect: () => Promise<Registry> = () => connectReader(registryId),
   /** What the page calls the number of a rule source, when a reader of this server knows. */
   nameOf: (source: string) => string | undefined = () => undefined,
+  /** What the agent of this server called that number when somebody chose it. */
+  namesOf: (source: string) => Names | undefined = () => undefined,
 ) {
   let client: Promise<Registry> | undefined
   const feeds = new Map<number, Known>()
@@ -99,6 +101,7 @@ export function createDirectory(
         at,
         group: groups.get(id),
         label: nameOf(feed.rule.source),
+        names: namesOf(feed.rule.source),
       }))
       return { registry: registryId, updated, feeds: listed.sort((a, b) => b.id - a.id) }
     },

@@ -3,6 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileNames } from '../server/names'
+import { createAdvice } from '../server/advice'
+import { findNumbers } from '../server/page'
 import { test } from 'node:test'
 import { createDirectory } from '../server/directory'
 import type { Registry } from '../src/chain'
@@ -273,4 +275,46 @@ test('the same data registered many times is one row, with the copy to prefer', 
     inOrder([...expired, ...rows], 20000).map((row) => row.item.id),
     [4, 3, 5],
   )
+})
+
+test('Explore shows the name that the agent gave, and the agent never sees a year as a value', async () => {
+  const url = 'https://www.example.org/rates'
+  const html =
+    '<table><tr><th>Currency</th><th>Year</th><th>Spot</th></tr>' +
+    '<tr><td>JPY</td><td>2026</td><td>172.87</td></tr></table><p>Copyright of the bank 2026</p>'
+  const lines: number[] = []
+  let name = 'Yen per euro'
+  const author = {
+    pick: async () => undefined,
+    async relevant(candidates: { value: number }[]) {
+      lines.push(...candidates.map(({ value }) => value))
+      return { numbers: [{ index: 0, divide: 1, unit: 'JPY', name }], lists: [] }
+    },
+    describe: async () => [],
+  }
+  const found = findNumbers(html, 'text/html')
+  const shown = { url, ...found, pages: [] }
+  const examine = async () => ({ shown, context: '' }) as never
+  let saved: Record<string, string> = {}
+  const store = { load: () => saved, save: (all: Record<string, string>) => void (saved = all) }
+  const advice = createAdvice(author, examine, store)
+  const page = { url, deep: false, language: 'en' }
+  assert.equal(advice.namesOf(source), undefined)
+  await advice.relevant(page, 'visitor')
+  assert.deepEqual(lines, [172.87])
+  // Nothing is kept for a number that has no oracle.
+  assert.deepEqual(saved, {})
+  const { registry } = fakeRegistry()
+  const list = async (given: typeof advice) =>
+    (await createDirectory(async () => registry, undefined, given.namesOf).list()).feeds[0]
+  const [listed] = [await list(advice)]
+  assert.deepEqual(listed.names, { en: 'Yen per euro' })
+  assert.equal(describeListed(listed, 'en').title, 'Yen per euro')
+  // In a language the agent was not asked in, the page names it.
+  assert.equal(describeListed(listed, 'es').title, 'JPY')
+  // A restart keeps the name, and a later answer does not change it.
+  name = 'Another name'
+  const later = createAdvice(author, examine, store)
+  await later.relevant(page, 'visitor')
+  assert.deepEqual((await list(later)).names, { en: 'Yen per euro' })
 })

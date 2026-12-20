@@ -16,7 +16,8 @@ type Props = {
   busy: string[]
   retry: (feed: Feed) => void
   open: (feed: Feed) => void
-  pay: (feed: Feed) => void
+  /** Open the payment example, with this rate when it is one that pays freight. */
+  pay: (feed?: Feed) => void
   close: () => void
 }
 
@@ -250,6 +251,11 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
       </div>
       {!running && !pending.length && feeds.length === 1 && isManaged(feeds[0]) && (
         <NextStep feed={feeds[0]} />
+      )}
+      {!running && !pending.length && !offline && !feeds.some((f) => isFreight(f.key)) && (
+        <button className="wide" onClick={() => pay()}>
+          {t('See a contract pay with an oracle')}
+        </button>
       )}
       {running ? (
         <button className="wide" onClick={close}>

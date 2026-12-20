@@ -303,7 +303,7 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
   const subject = new Set(
     words(title).filter((word) => word.length > 2 && !skip.has(word) && !filler.has(word)),
   )
-  return candidates.map(({ label, unit, evidence, locator, value, alone }, index) => {
+  return candidates.map(({ label, unit, evidence, locator, value, alone, spot }, index) => {
     const field = fields[index]
     // In running text only the words right next to the number describe it.
     const near =
@@ -341,7 +341,7 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
     // number has no unit. It is still an amount of money.
     const money =
       locator.kind === 'text' &&
-      /^[-−]?[$€£¥]/.test(evidence.slice(locator.before.length).trimStart())
+      /^[-−]?[$€£¥]/.test(spot?.text ?? evidence.slice(locator.before.length).trimStart())
     // So is a number in a box of its own after the name of a currency: "USD … 337.76".
     // A count beside the name of a coin is whole. A price rarely is.
     const quoted =
@@ -394,7 +394,8 @@ function isDate(locator: Locator & { kind: 'text' }, value: number, unit: string
   if (months.test(after) || months.test(before)) return true
   return isYear(value, unit)
 }
-const isYear = (value: number, unit: string) =>
+/** A whole number that reads like a year, with nothing that says otherwise. */
+export const isYear = (value: number, unit: string) =>
   !unit && Number.isInteger(value) && value >= 1900 && value <= 2100
 
 function rank(

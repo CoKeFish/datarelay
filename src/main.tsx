@@ -352,7 +352,7 @@ function App() {
           busy={busy}
           retry={workspace.publish}
           pay={(feed) => {
-            select(feed.id)
+            if (feed) select(feed.id)
             close()
             go('Playground')
           }}

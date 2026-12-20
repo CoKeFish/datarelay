@@ -62,6 +62,7 @@ const api = createHandler(
   escrows && { api: escrows, store: depositStore },
   nameStore,
   fileNames(join(dataDir, 'last-publications.json')),
+  fileNames(join(dataDir, 'given-names.json')),
 )
 
 const server = createServer((req, res) => {

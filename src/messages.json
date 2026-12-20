@@ -1402,6 +1402,10 @@
   ],
   "Pay for its updates": ["Pagar sus actualizaciones", "Pagar as atualizações"],
   "Optional": ["Opcional", "Opcional"],
+  "See a contract pay with an oracle": [
+    "Ver un contrato pagar con un oráculo",
+    "Ver um contrato pagar com um oráculo"
+  ],
   "See the deposit": ["Ver el depósito", "Ver o depósito"],
   "DataRelay keeps it updated either way. A deposit in test USDC covers the network fees: you approve each part after its readings are published, and take back the rest.": [
     "DataRelay lo mantiene al día de todas formas. Un depósito en USDC de prueba cubre las comisiones de la red: apruebas cada parte cuando sus lecturas ya están publicadas y retiras el resto.",
@@ -1495,9 +1499,9 @@
   ],
   "Bringing the rate…": ["Trayendo la tarifa…", "Trazendo a tarifa…"],
   "Publish a rate of my own": ["Publicar una tarifa propia", "Publicar uma tarifa própria"],
-  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge.": [
-    "Por ejemplo, la tabla de tasas de un banco central, el precio de una tienda o el recargo de combustible de una transportadora.",
-    "Por exemplo, a tabela de taxas de um banco central, o preço de uma loja ou a sobretaxa de combustível de uma transportadora."
+  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge. The page must be public and accept automated readers.": [
+    "Por ejemplo, la tabla de tasas de un banco central, el precio de una tienda o el recargo de combustible de una transportadora. La página debe ser pública y aceptar lectores automáticos.",
+    "Por exemplo, a tabela de taxas de um banco central, o preço de uma loja ou a sobretaxa de combustível de uma transportadora. A página deve ser pública e aceitar leitores automáticos."
   ],
   "City": ["Ciudad", "Cidade"],
   "For example, Bogotá": ["Por ejemplo, Bogotá", "Por exemplo, Bogotá"],

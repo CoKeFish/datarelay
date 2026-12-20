@@ -87,9 +87,10 @@ export function createHandler(
   names?: NameStore,
   /** Where the service remembers the transaction of its last publication of each feed. */
   lastPublications?: NameStore,
+  /** Where the names that the agent wrote are kept. */
+  givenNames?: NameStore,
 ) {
   const reader = createReader(browse, apiKeys, names)
-  const directory = createDirectory(undefined, reader.nameOf)
   const creations = limiter()
   /** Every step of a deposit asks Trustless Work with this server's key, so steps are counted too. */
   const depositSteps = limiter(120, 5000)
@@ -112,7 +113,8 @@ export function createHandler(
     entry.page.catch(() => listed.get(key) === entry && listed.delete(key))
     return entry.page
   }
-  const advice = createAdvice(author, examine)
+  const advice = createAdvice(author, examine, givenNames)
+  const directory = createDirectory(undefined, reader.nameOf, advice.namesOf)
   let started: Promise<Service> | undefined
   let round: ReturnType<Service['tick']> | undefined
   async function start(load: () => Promise<string>) {

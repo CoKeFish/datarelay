@@ -1,13 +1,21 @@
 // What the agent says about the numbers that were found: which ones matter, which one a
 // visitor means, and the name, unit and scale of each one chosen. Its answers cost the
 // operator, so they are counted and remembered.
-import { decodeSource, locatorKey, type Candidate, type Locator } from '../src/recipe'
-import { guidanceFor, rankFields } from '../src/suggestions'
+import {
+  decodeSource,
+  locatorKey,
+  publicUrl,
+  type Candidate,
+  type Locator,
+  type Recipe,
+} from '../src/recipe'
+import type { Names } from '../src/directory'
+import { guidanceFor, isYear, rankFields } from '../src/suggestions'
 import { withRecord, type Author, type Description } from './author'
 import { limiter, mostItems } from './create'
 import { HttpError } from './http-error'
 import { note } from './log'
-import type { SourceReader } from './read'
+import type { NameStore, SourceReader } from './read'
 
 /** Lines shown to the agent. More would mostly add noise and cost. */
 const offered = 200
@@ -17,6 +25,7 @@ const mostLists = 20
 /** Questions to the agent at the same time, and answers remembered. */
 const mostAsking = 8
 const mostDescribed = 1000
+const mostNamed = 5000
 const mostRelevant = 300
 const rememberRelevant = 6 * 3600_000
 
@@ -29,16 +38,70 @@ type Relevance = {
 }
 
 /** The language of the visitor, for the names that the agent writes. */
-const spokenOf = (language: unknown) =>
-  ['en', 'es', 'pt'].find((known) => known === language) ?? 'en'
+const spokenLanguages = ['en', 'es', 'pt'] as const
+const spokenOf = (language: unknown) => spokenLanguages.find((known) => known === language) ?? 'en'
+/** A year on a page is never what it measures, and an agent can take it for the value. */
+const couldMatter = ({ locator, value, unit }: Candidate) =>
+  locator.kind === 'json' || !isYear(value, unit)
 /** Keep to the limit of lines, with `first` among them, in the order of the page. */
-function linesToShow(candidates: Candidate[], first: number[]) {
-  const chosen = new Set(first.slice(0, offered))
-  for (let i = 0; i < candidates.length && chosen.size < offered; i++) chosen.add(i)
+function linesToShow(
+  candidates: Candidate[],
+  first: number[],
+  fits: (candidate: Candidate) => boolean = () => true,
+) {
+  const chosen = new Set(first.filter((i) => fits(candidates[i])).slice(0, offered))
+  for (let i = 0; i < candidates.length && chosen.size < offered; i++)
+    if (fits(candidates[i])) chosen.add(i)
   return [...chosen].sort((a, b) => a - b)
 }
 
-export function createAdvice(author: Author | undefined, examine: Examine) {
+const viaOf = (deep: boolean) => (deep ? ('browser' as const) : undefined)
+/** A number of a page, whatever the scale or the unit its rule gives it. */
+const numberOf = ({ url, via, locator }: Pick<Recipe, 'url' | 'via' | 'locator'>) =>
+  [via ?? '', publicUrl(url), locatorKey(locator)].join(' ')
+
+export function createAdvice(
+  author: Author | undefined,
+  examine: Examine,
+  /** Where the names that the agent wrote are kept between starts. */
+  store?: NameStore,
+) {
+  /**
+   * The names that the agent wrote, by language and number. The first one stays, so a
+   * number keeps its name. What a visitor types is never here: only their browser has it.
+   */
+  const named = new Map(Object.entries(store?.load() ?? {}))
+  const unsaved = new Map<string, string>()
+  function rememberNames(entries: [spoken: string, of: string, name: string][]) {
+    for (const [spoken, of, name] of entries)
+      if (name && !named.has(spoken + ' ' + of)) unsaved.set(spoken + ' ' + of, name)
+    while (unsaved.size > mostNamed) unsaved.delete(unsaved.keys().next().value!)
+  }
+  const numbers = new Map<string, string | undefined>()
+  /**
+   * What the agent called the number of an oracle, in each language it was asked in. Only
+   * the names of oracles that exist are kept for good.
+   */
+  function namesOf(source: string) {
+    if (!numbers.has(source)) {
+      const recipe = decodeSource(source)
+      numbers.set(source, recipe ? numberOf(recipe) : undefined)
+    }
+    const of = numbers.get(source)
+    if (!of) return
+    const found = spokenLanguages.flatMap((spoken) => {
+      const key = spoken + ' ' + of
+      const fresh = unsaved.get(key)
+      if (fresh && !named.has(key)) {
+        named.set(key, fresh)
+        unsaved.delete(key)
+        void store?.save(Object.fromEntries(named))
+      }
+      const name = named.get(key)
+      return name ? [[spoken, name] as const] : []
+    })
+    return found.length ? (Object.fromEntries(found) as Names) : undefined
+  }
   const questions = limiter(60, 600)
   let asking = 0
   async function ask<T>(caller: string, question: (agent: Author) => Promise<T>) {
@@ -71,7 +134,9 @@ export function createAdvice(author: Author | undefined, examine: Examine) {
     )
     if (!found) return { suggestion: null }
     const index = lines[found.index]
-    return { suggestion: { ...found, index }, locator: shown.candidates[index].locator }
+    const { locator } = shown.candidates[index]
+    rememberNames([[spoken, numberOf({ url, locator, via: viaOf(deep) }), found.name]])
+    return { suggestion: { ...found, index }, locator }
   }
 
   const relevances = new Map<string, { at: number; answer: Promise<Relevance> }>()
@@ -81,16 +146,24 @@ export function createAdvice(author: Author | undefined, examine: Examine) {
     const guidance = guidanceFor(shown, spoken)
     const lists = guidance.lists.slice(0, mostLists)
     const tops = lists.flatMap(({ rows }) => rows.slice(0, rowsShown))
-    const lines = linesToShow(shown.candidates, [...guidance.suggestions, ...tops])
+    const lines = linesToShow(shown.candidates, [...guidance.suggestions, ...tops], couldMatter)
     const numbers = lines.map((i) => shown.candidates[i])
     const found = await ask(caller, (agent) =>
       agent.relevant(numbers, lists, aboutOf(url, context), spoken),
     )
+    const chosen = found.numbers.map(({ index, ...description }) => ({
+      ...description,
+      locator: numbers[index].locator,
+    }))
+    rememberNames(
+      chosen.map(({ name, locator }) => [
+        spoken,
+        numberOf({ url, locator, via: viaOf(deep) }),
+        name,
+      ]),
+    )
     return {
-      numbers: found.numbers.map(({ index, ...description }) => ({
-        ...description,
-        locator: numbers[index].locator,
-      })),
+      numbers: chosen,
       lists: found.lists.map((i) => ({ name: lists[i].name, column: lists[i].column })),
     }
   }
@@ -140,7 +213,11 @@ export function createAdvice(author: Author | undefined, examine: Examine) {
       const answers = await ask(caller, (agent) =>
         agent.describe(lines, aboutOf(url, context), spoken),
       )
-      answers.forEach((answer, n) => answer && described.set(keyOf(known[n]), answer))
+      answers.forEach((answer, n) => {
+        if (!answer) return
+        described.set(keyOf(known[n]), answer)
+        rememberNames([[spoken, numberOf(recipes[known[n]]!), answer.name]])
+      })
     }
     await Promise.all(
       [...pages.values()].map((items) =>
@@ -152,5 +229,5 @@ export function createAdvice(author: Author | undefined, examine: Examine) {
     while (described.size > mostDescribed) described.delete(described.keys().next().value!)
     return { descriptions: answers }
   }
-  return { suggest, relevant, describe }
+  return { suggest, relevant, describe, namesOf }
 }

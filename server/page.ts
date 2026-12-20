@@ -14,6 +14,7 @@ import {
   type Recipe,
   maxLabel,
 } from '../src/recipe'
+import { datePattern, datesIn, withoutDates } from './dates'
 
 type Decimal = Reader['decimal']
 const maxValue = 9_000_000_000
@@ -344,7 +345,7 @@ const side =
  * The label of a number on display: the words before it in the smallest box that has any.
  * The words after it belong to the next box, so they say nothing of this one.
  */
-function boxLabel($: CheerioAPI, node: ReturnType<CheerioAPI>) {
+function boxLabel($: CheerioAPI, node: ReturnType<CheerioAPI>, dates: RegExp) {
   const plain = (part: ReturnType<CheerioAPI>) => clean(part.text().replaceAll(mark, ''))
   const own = plain(node)
   let label = ''
@@ -353,7 +354,8 @@ function boxLabel($: CheerioAPI, node: ReturnType<CheerioAPI>) {
     const text = plain(box)
     if (text.length > 200) break
     if (!label) {
-      const before = clean(text.slice(0, text.indexOf(own))).replace(/\s*:$/, '')
+      const words = clean(text.slice(0, text.indexOf(own)))
+      const before = withoutDates(words, dates).replace(/\s*:$/, '')
       if (!letters.test(before)) continue
       if (/\d/.test(before) || before.length > 60) break
       label = before
@@ -393,7 +395,12 @@ function unmarked(marked: string, names: string[]) {
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
+type Found = Candidate & {
+  /** Only a recipe written before can ask for it: part of a date, or named by one. */
+  hidden?: true
+}
 function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
+  const dates = datePattern($('html').attr('lang'))
   // A cell that holds only a number was read by its row and column. The rest of a table
   // is text like any other: "165 points by …" in a cell is found here.
   $('table').each((_, element) => {
@@ -422,11 +429,36 @@ function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
   })
   // A space at every element edge keeps the order of the page and never joins two numbers.
   $('body *').prepend(' ').append(' ')
-  const labels = shown.map((node) => boxLabel($, node))
+  const labels = shown.map((node) => boxLabel($, node, dates))
   const { text, alone } = unmarked(clean($('body').text()), labels)
-  const found: Candidate[] = []
+  const spans = datesIn(text, dates)
+  /** The words before a place, up to the nearest other number. */
+  const wordsTo = (end: number) =>
+    clean(text.slice(Math.max(0, end - 200), end).replace(/^.*\d/, ''))
+  /**
+   * The name of a value that follows a date, whose words would change every day: the words
+   * after the date or, when there are none, the ones before it.
+   */
+  function nameAfter(end: number, i: number) {
+    const value = end
+    for (; i >= 0 && !/\d/.test(text.slice(spans[i].end, end)); i--) {
+      const rest = clean(text.slice(spans[i].end, end))
+      if (letters.test(rest)) return { words: rest, start: end }
+      end = spans[i].start
+    }
+    if (end === value) return
+    while (/[\s([,:–-]/.test(text[end - 1] ?? '')) end--
+    return { words: wordsTo(end), start: end }
+  }
+  const found: Found[] = []
+  const renames = new Set<Found>()
   const seen = new Map<string, number>()
+  let listed = 0
+  let last = -1
   for (const match of text.matchAll(token)) {
+    while (last + 1 < spans.length && spans[last + 1].end <= match.index) last++
+    const inside = spans[last + 1]
+    const dated = Boolean(inside?.whole && inside.start <= match.index)
     const ahead = text.slice(Math.max(0, match.index - 10), match.index)
     const colombian = /COL\$\s*$/i.test(ahead)
     // "US$ 12", "R$ 12" and "$ 12": the sign is written apart from the number.
@@ -435,37 +467,53 @@ function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
       signed &&
       { us: 'USD', r: 'BRL', '': unitOf('$', ',', local) }[(signed[1] ?? '').toLowerCase()]
     const value = writtenNumber(match[0], colombian ? ',' : decimal)
-    if (value === undefined || found.length >= maxFound) continue
+    if (value === undefined || listed >= maxFound) continue
     const end = match.index + match[0].length
-    // The words up to the nearest other number. Digits around it would change too.
-    const before = clean(
-      text.slice(Math.max(0, match.index - 200), match.index).replace(/^.*\d/, ''),
-    )
     const tail = text
       .slice(end, end + 200)
       .replace(/\d.*$/, '')
       .slice(0, 30)
-    const locator = { kind: 'text', before: before.slice(-maxLabel), after: clean(tail) } as const
-    if (!letters.test(locator.before)) continue
-    nth(seen, locatorKey(locator))
     // A plus sign is written before the number but is not part of it.
     const name =
       alone.get(match.index) ?? (text[match.index - 1] === '+' && alone.get(match.index - 1))
-    found.push({
-      ...(typeof name === 'string' ? { alone: true as const } : {}),
-      ...(name ? { name } : {}),
-      locator,
-      label: `${locator.before} … ${locator.after}`.trim(),
-      value,
-      evidence: clean(`${locator.before} ${match[0]}${tail}`),
-      unit: colombian
-        ? 'COP'
-        : money || unitOf(match[0] + locator.after.slice(0, 2), decimal, local),
-      spot: { before: locator.before.split(' ').slice(-4).join(' '), text: match[0] },
-    })
+    const add = (words: string, start: number, hidden: boolean) => {
+      const locator = { kind: 'text', before: words.slice(-maxLabel), after: clean(tail) } as const
+      const near = start < match.index ? clean(text.slice(start, match.index)) : locator.before
+      found.push({
+        ...(hidden ? { hidden: true as const } : {}),
+        ...(typeof name === 'string' ? { alone: true as const } : {}),
+        ...(name ? { name } : {}),
+        locator,
+        label: `${locator.before} … ${locator.after}`.trim(),
+        value,
+        evidence: clean(`${locator.before} ${text.slice(start, end)}${tail}`),
+        unit: colombian
+          ? 'COP'
+          : money || unitOf(match[0] + locator.after.slice(0, 2), decimal, local),
+        spot: { before: near.split(' ').slice(-4).join(' '), text: match[0] },
+      })
+    }
+    const words = wordsTo(match.index)
+    const dateless = nameAfter(match.index, last)
+    const renamed = dateless && dateless.words !== words && letters.test(dateless.words)
+    if (letters.test(words)) {
+      listed++
+      add(words, match.index, dated || Boolean(renamed))
+      nth(seen, locatorKey(found.at(-1)!.locator))
+    }
+    if (renamed && !dated) {
+      add(dateless.words, dateless.start, false)
+      renames.add(found.at(-1)!)
+    }
   }
-  // Two numbers with the same words around them cannot be told apart later.
-  const single = found.filter((candidate) => seen.get(locatorKey(candidate.locator)) === 1)
+  // Two numbers with the same words around them cannot be told apart later. The names
+  // without a date came last, so they give way to the ones that were there before.
+  const fresh = new Map<string, number>()
+  for (const { locator } of renames) nth(fresh, locatorKey(locator))
+  const single = found.filter((one) => {
+    const key = locatorKey(one.locator)
+    return renames.has(one) ? !seen.has(key) && fresh.get(key) === 1 : seen.get(key) === 1
+  })
   return { found: single, text }
 }
 
@@ -530,7 +578,8 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal, ho
     for (const candidate of candidates) candidate.unit ||= quotedIn(candidate, host)
     return { title: '', decimal, candidates, context, baseCurrency }
   }
-  return fromPage(raw, mark, false, host)
+  const page = fromPage(raw, mark, false, host)
+  return { ...page, candidates: page.candidates.filter(({ hidden }) => !hidden) }
 }
 /** The numbers of a page: its offers, the cells of its tables and its text. */
 function fromPage(raw: string, mark?: Decimal, byPlace = false, host = '') {
@@ -544,7 +593,8 @@ function fromPage(raw: string, mark?: Decimal, byPlace = false, host = '') {
   for (const cell of cells) cell.unit ||= quotedIn(cell, host)
   const { found, text } = fromText($, decimal, local)
   const context = clean(title + '. ' + text).slice(0, contextLength)
-  return { title, decimal, candidates: [...offers, ...cells, ...found], context }
+  const candidates: Found[] = [...offers, ...cells, ...found]
+  return { title, decimal, candidates, context }
 }
 function matching(raw: string, contentType: string, { locator, decimal }: Omit<Recipe, 'url'>) {
   const json = locator.kind === 'json' ? parseData(raw, contentType) : undefined

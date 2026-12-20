@@ -8,8 +8,8 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 ### 1. Create an oracle from a web page
 
-1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. The two checkboxes refer to different tariffs from Old Dominion. Leave only **Container · ODFL 705** selected.
-2. Choose **Review data**. Compare the rate and effective dates in **Source evidence** with the carrier's current page. Review the update interval and the largest change you want to allow.
+1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro reference rates of the European Central Bank. Select one currency. Each one can be its own oracle, and up to eight fit in one.
+2. Choose **Review data**. Compare the value in **Source evidence** with the page of the bank, and change the name or the unit if they are wrong. Review the update interval and the largest change you want to allow.
 3. Under **Who owns it?**, keep **Public** or choose **Mine, with a passkey**. A passkey creates a wallet on Testnet that owns the oracle, so you always get a new one. **Public** needs no sign-in and shares one oracle among everyone who asks for the same data.
 4. Select **Create and publish** and keep the tab open through **Prepare**, **Register** and **First reading**. **Published on Stellar Testnet** shows the ID and **View transaction**. When the public oracle already existed, your reading joins it and the page says which number it got. Asked again within a minute, it shows that same publication. If the registry refuses the new reading, **Existing oracle found** shows the web reading and the last confirmed Testnet value separately. **View oracle** opens the detail in every case. **Pay for its updates** is optional: the service keeps the oracle updated without it.
 
@@ -17,14 +17,14 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 Any contract can read an oracle. This example pays the fuel surcharge of a freight order and refuses the orders it should not pay.
 
-1. Select **Try a payment with oracle #…** from the publication result. Check the ID under **Rate oracle**. The order starts at 1,000 test XLM and the first day of the selected rate. The December 16, 2026 rate of 62.30% gave 623 test XLM. A later week can differ.
-2. Select **Verify source**. If the site blocks direct browser access, open **Old Dominion** and copy the whole paragraph from **CONTAINER SHIPMENTS** through **ODFL 705 TARIFF ONLY**. Select **Compare pasted text**. The comparison reports the Testnet sequence, rate and dates. Review any difference before paying.
+1. Select **See a contract pay with an oracle** from the publication result, or open **Payments**. Choose **Use the public container rate**: it brings the surcharge that the carrier Old Dominion publishes for containers. Check the ID under **Rate oracle**. The order starts at 1,000 test XLM and the first day of the selected rate. The December 16, 2026 rate of 62.30% gave 623 test XLM. A later week can differ.
+2. Select **Verify source**. Old Dominion does not let other sites read its page from a browser, so open **Old Dominion** and copy the whole paragraph from **CONTAINER SHIPMENTS** through **ODFL 705 TARIFF ONLY**. Select **Compare pasted text**. The comparison reports the Testnet sequence, rate and dates. Review any difference before paying.
 3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract refuses a mismatched shipment. **Expired rate** selects a day outside the displayed period.
 4. Choose **Valid order** and pay. Check the order ID, oracle ID and transaction link. **Test duplicate payment** retries the same order. A stored receipt prevents a second transfer.
 
 ### Check a source independently
 
-The browser can read the container and LTL presets, Coinbase XLM/USD and the New York temperature directly. It sends no cookies. It requests the rule and reading from Stellar RPC. The check rejects changed rules, missing readings and mismatched categories or dates. A matching number is a point-in-time comparison. It cannot prove the original website response or prevent a later change. A pasted comparison stays in the browser and only checks the supplied text. Neither check signs transactions or changes the contract's trust model.
+The browser can read Coinbase XLM/USD and the New York temperature directly. Old Dominion does not allow it, so the container and LTL rates are compared with the text you paste. The browser sends no cookies. It requests the rule and reading from Stellar RPC. The check rejects changed rules, missing readings and mismatched categories or dates. A matching number is a point-in-time comparison. It cannot prove the original website response or prevent a later change. A pasted comparison stays in the browser and only checks the supplied text. Neither check signs transactions or changes the contract's trust model.
 
 For a currency example, paste the [European Central Bank rate table](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) into **Create oracle**, select **Suggest data** and choose **JPY**. Verify the heading and row before publishing.
 

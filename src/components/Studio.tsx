@@ -18,7 +18,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { t, label, type Message } from '../i18n'
+import { getLanguage, t, label, type Message } from '../i18n'
 import { contractUrl, displayName, stamp, txUrl } from '../format'
 import { fromServer, type Feed } from '../engine'
 import { describeListed, type Directory, type Listed } from '../directory'
@@ -54,7 +54,7 @@ const sections = [
 type Tab = (typeof sections)[number][0]
 const short = (s: string) => s.slice(0, 6) + '…' + s.slice(-5)
 function describeSource(row: Listed) {
-  const info = describeListed(row)
+  const info = describeListed(row, getLanguage())
   // A custom rule may reuse a preset category without using the preset website.
   if (row.category !== 'web' && info.url !== row.source)
     return { title: row.category, host: row.source, url: '' }

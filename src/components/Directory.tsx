@@ -13,7 +13,7 @@ import {
 import bridge from '../../contracts/deployments/bridge.json'
 import { fromServer, serviceInfo } from '../engine'
 import { contractUrl, relative, stamp } from '../format'
-import { label, numberText, t } from '../i18n'
+import { getLanguage, label, numberText, t } from '../i18n'
 import { heartbeatSeconds } from '../rule'
 import { intervalName, type Key } from '../sources'
 import { Mark, ModalBox } from './ui'
@@ -101,7 +101,7 @@ function Detail({
   now: number
   close: () => void
 }) {
-  const about = describeListed(item)
+  const about = describeListed(item, getLanguage())
   const others = copies.slice(0, 6).map((copy) => '#' + copy.id)
   if (copies.length > others.length) others.push('+' + (copies.length - others.length))
   const call = item.group ? `get_group_latest(${item.group.id})` : `get_latest(${item.id})`
@@ -254,7 +254,7 @@ export function Directory({
   const found = feeds.filter((item) => {
     if (mineOnly && item.owner !== wallet) return false
     if (!all && !words && !mineOnly && !isFresh(item, at)) return false
-    const about = describeListed(item)
+    const about = describeListed(item, getLanguage())
     return [
       item.id,
       about.title,
@@ -319,7 +319,7 @@ export function Directory({
         )}
         {shown.map((row) => {
           const { item, copies } = row
-          const about = describeListed(item)
+          const about = describeListed(item, getLanguage())
           const status = state(item, now)
           const unit = unitText(item.unit)
           return (

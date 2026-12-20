@@ -74,6 +74,7 @@ const pageOf = ({ site, context }: About) => [
 /** What both questions say about units and scale. */
 const rules = [
   '"unit" is the currency code or the short unit alone, such as TRY, % or kg, never two of them and at most 10 characters. Work it out from the page and its site: a national bank quotes other currencies in its own. Correct a unit given with a line only when the page shows that it is wrong. Use "" for a count, a rank, a score or an identifier, and when the page does not let you know.',
+  'Take a line only when its own value is the figure. The words of a line can name a figure that has another value or none here, as when the value is part of a date: leave that line out.',
   'The value is published exactly as the line has it. When the page shortens it, as in "4.31 B USD" or "1.2 million", the unit carries it in a short form: "T USD", "B USD", "M USD", "million". The word usually comes first in the label of the next line.',
   '"divide" is 1, 10, 100, 1000 or 1000000. Use it only when the page writes the number in a smaller unit than people expect, such as cents. A price already in currency units needs 1.',
 ]

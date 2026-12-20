@@ -18,7 +18,7 @@ import { Globe } from './Globe'
 import courier from './courier.png'
 import { Brand } from './Relay'
 import receipt from '../contracts/deployments/settlement.json'
-import { sources, ODFL } from './sources'
+import { examplePages, sources, ODFL } from './sources'
 
 function Postmark({ open }: { open: () => void }) {
   return (
@@ -273,14 +273,14 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
               </p>
               <p className="who">
                 {t(
-                  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge.",
+                  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge. The page must be public and accept automated readers.",
                 )}
               </p>
               <div className="hero-actions">
                 <button className="create" onClick={() => create('')}>
                   {t('Create oracle')} <ArrowRight />
                 </button>
-                <button className="try" onClick={offline ? demo : () => create(ODFL)}>
+                <button className="try" onClick={offline ? demo : () => create(examplePages.rates)}>
                   <span>
                     <Play />
                   </span>

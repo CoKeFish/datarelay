@@ -346,3 +346,47 @@ test('a heading gives its unit to the cells under it', () => {
     ['EUR', '%', ''],
   )
 })
+
+test('a value after a date keeps the name before it, and the date is not offered', () => {
+  const page = (day: string, uf: string, lang = 'es') =>
+    `<html lang="${lang}"><body><h1>Banco Central</h1><div><p>Valor UF (${day})</p><p>$${uf}</p></div>` +
+    `<div><p>Valor UTM (${day})</p><p>$72.802</p></div></body></html>`
+  const first = findNumbers(page('20 de diciembre de 2026', '41.590,13'), 'text/html')
+  assert.deepEqual(
+    first.candidates.map(({ value, name }) => [value, name]),
+    [
+      [41590.13, 'Valor UF'],
+      [72802, 'Valor UTM'],
+    ],
+  )
+  // The words around it are the ones on the page, for the owner to compare.
+  assert.match(first.candidates[0].evidence, /Valor UF \(20 de diciembre de 2026\) \$41\.590,13/)
+  // Another day and another month, and the same rule reads the new value.
+  const { locator } = first.candidates[0]
+  const recipe = { locator, decimal: first.decimal, divide: 1 }
+  for (const day of ['3 de enero de 2027', '03-01-2027', '3 de enero', '03/01/2027 14:35 hrs'])
+    assert.equal(pick(page(day, '41.777,01'), 'text/html', recipe).value, 41777.01, day)
+  const only = (html: string, lang: string) =>
+    findNumbers(`<html lang="${lang}"><body>${html}</body></html>`, 'text/html').candidates.map(
+      ({ value }) => value,
+    )
+  assert.deepEqual(only('<p>Gold price, December 20, 2026</p><b>$4,310.50</b>', 'en'), [4310.5])
+  assert.deepEqual(only('<p>Dolar kuru 20 Aralık 2026</p><b>51,2318</b>', 'tr'), [51.2318])
+  assert.deepEqual(only('<p>Курс доллара на 20 декабря 2026 г.</p><b>83,4458</b>', 'ru'), [83.4458])
+  assert.deepEqual(only('<p>米ドル相場 2026年12月20日</p><b>161.22</b>', 'ja'), [161.22])
+  assert.deepEqual(only('<p>Inflación 2026: 3,4%</p>', 'es'), [3.4])
+  // A count is not a date, and a page can declare a language that does not exist.
+  assert.deepEqual(
+    only('<p>Gold medals 12 of them</p><p>Silver medals 25</p>', 'not a tag'),
+    [12, 25],
+  )
+})
+
+test('a rule published before that names a part of a date still reads it', () => {
+  const html =
+    '<html lang="es"><body><p>Cierre del 20 de diciembre: 41.590,13 pesos</p></body></html>'
+  const recipe = (before: string, after: string) =>
+    ({ locator: { kind: 'text', before, after }, decimal: ',', divide: 1 }) as const
+  assert.equal(pick(html, 'text/html', recipe('de diciembre:', 'pesos')).value, 41590.13)
+  assert.equal(pick(html, 'text/html', recipe('Cierre del', 'de diciembre:')).value, 20)
+})
