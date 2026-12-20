@@ -7,6 +7,9 @@ import {
   example,
   fixed,
   formatFixed,
+  invalidFields,
+  largestGap,
+  priceAsset,
   obstruction,
   studioHash,
   target,
@@ -54,6 +57,59 @@ const multi = { ...draft, references: ['210'], tolerance: '0.5', skew: '20' }
 const pair = [source('208'), source('210', 6280n)]
 const settings = buildPolicy(multi, pair)
 assert(typeof settings !== 'string')
+
+test('Studio compares the primary with every reference at registry precision', () => {
+  const first = source('227', 117375n)
+  const other = source('228', 117445n)
+  const extra = source('229', 117300n)
+  const rows = [first, other, extra]
+  rows.forEach((s) => (s.feed.rule.decimals = 6))
+  assert.equal(formatFixed(largestGap([first, other])!, 6, 6), '0.000070')
+  assert.equal(largestGap(rows), 75n)
+  assert.equal(largestGap([first]), undefined)
+  extra.reading = undefined
+  assert.equal(largestGap(rows), undefined)
+})
+
+test('An invalid field needs correction but a valid rule may reject the latest reading', () => {
+  const tight = { ...multi, tolerance: '0' }
+  assert.deepEqual(invalidFields(tight, 2), {})
+  const rule = buildPolicy(tight, pair)
+  assert(typeof rule !== 'string')
+  assert.equal(obstruction(rule, pair, 10000), 'tolerance')
+  assert.deepEqual(invalidFields({ ...tight, age: '0' }, 2), { age: 'age' })
+  assert.deepEqual(invalidFields({ ...tight, skew: '3601' }, 2), { skew: 'skew' })
+  assert.deepEqual(invalidFields({ ...tight, tolerance: '-0,01' }, 2), { tolerance: 'negative' })
+  assert.deepEqual(invalidFields({ ...tight, tolerance: '0,001' }, 2), { tolerance: 'precision' })
+  assert.deepEqual(invalidFields({ ...tight, minimum: '101' }, 2), {
+    minimum: 'order',
+    maximum: 'order',
+  })
+})
+
+test('Prices can name the base asset by market or JSON row even when all units are USD', () => {
+  const price = source('227')
+  const asset = (url: string) => {
+    Object.assign(price.feed.rule, {
+      category: 'web',
+      unit: 'USD',
+      source: url + '&decimal=.&divide=1',
+    })
+    return priceAsset(price)
+  }
+  assert.equal(
+    asset('https://api.coinbase.com/v2/prices/XLM-USD/spot#kind=json&path=data&path=amount'),
+    'XLM',
+  )
+  assert.equal(asset('https://www.bitstamp.net/api/v2/ticker/xlmusd/#kind=json&path=last'), 'XLM')
+  assert.equal(
+    asset(
+      'https://api.stellar.expert/explorer/public/asset/?limit=30&order=desc&sort=rating#kind=json&path=_embedded&path=records&path=%3Fcode%3DUSDC&path=price',
+    ),
+    'USDC',
+  )
+  assert.equal(asset('https://example.org/#kind=json&path=price'), undefined)
+})
 
 test('Studio input preserves signed fixed precision and rejects rounding or overflow', () => {
   for (const value of [0n, 1n, -1n, 90n, 6220n, 2n ** 127n - 1n, -(2n ** 127n)]) {

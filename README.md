@@ -82,6 +82,8 @@ The [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJ
 
 ## Oracle Studio
 
+The [Studio walkthrough](docs/studio.md) explains how to compare the observed difference with the allowed limit, copy the example into a draft and test a stricter rule before signing.
+
 Open [Oracle Studio](https://datarelay-stellar.vercel.app/#studio) to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
 
 It opens with the price of XLM from Coinbase, accepted while Bitstamp agrees within 0.003 USD. Before that, the same policy needed two of three signatures: the [first vote](https://stellar.expert/explorer/testnet/tx/ef3f72f9b4da053f7ddd79e630f37cdd32e65d08aab2b0cb8fa233285db402db) left the reading pending and the [second](https://stellar.expert/explorer/testnet/tx/588d55e2e8c85133860f354e76a54364b9ba6f9bd566bc42f7fedcf94fbc3a66) released it. One test runner controlled every account. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).

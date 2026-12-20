@@ -6,7 +6,8 @@ Studio lets a consumer decide when to trust a reading. A policy belongs to the a
 
 1. Open [Oracle Studio](https://datarelay-stellar.vercel.app/#studio). Reading a policy needs no wallet. It shows the price of XLM in dollars from Coinbase (oracle 227), checked against Bitstamp (oracle 228). The contract returns the reading only while the two agree within 0.003 USD. The service keeps both updated, so the result is current. A source that stops, or a larger difference, withholds it.
 2. Open **History**. The policy [started](https://stellar.expert/explorer/testnet/tx/e6a8e21c72d23c19c79f7bcffc9d9ace0aa7e018c24173db22d07226c5285a28) requiring two of three publishers as well. The [first vote](https://stellar.expert/explorer/testnet/tx/ef3f72f9b4da053f7ddd79e630f37cdd32e65d08aab2b0cb8fa233285db402db) left the reading pending and the [second](https://stellar.expert/explorer/testnet/tx/588d55e2e8c85133860f354e76a54364b9ba6f9bd566bc42f7fedcf94fbc3a66) released it. The owner then [dropped the signatures](https://stellar.expert/explorer/testnet/tx/ad5585bd31918b6e975b9abe25018c9f338ddffd8098508aa071a82fc8728c5f), because votes cover a single reading and nobody signs the next one.
-3. Choose **Open my policy** to configure your own rules for the same feed, or open another published oracle by ID.
+3. In this build, **Copy example to draft** carries both sources and the 0.003 USD tolerance into an editable preview. Change the allowed difference to see how the comparison changes. Copying a draft requires no signature. **Start with the primary source** starts from Coinbase alone. If you already have a browser account, **Open my policy** loads your own settings.
+4. Use the search button to find another oracle by name, domain or ID. The search also accepts an ID that has yet to appear in the list.
 
 An earlier example, on the Old Dominion rate of oracle 208, is the first proof of the contract: its [configuration](https://stellar.expert/explorer/testnet/tx/d230f991bfb30694cf6c171ec0a337e8331c73be1280eb70aff804ee5ecd0679), the [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) and the [second](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56), which released 62.30%. It stops being accepted when that oracle publishes again.
 
@@ -14,13 +15,15 @@ In both, one operator ran every account. They demonstrate that the contract enfo
 
 ## Choose checks
 
-- **Basic** applies a minimum, maximum and age limit to the primary value. Registry expiry always applies. Enter age and time gap in seconds.
-- **Verified** adds one or two reference feeds in **Sources**. Select an oracle or enter its ID. All sources need distinct registry source strings, matching category, unit and decimal precision, and the same effective start and end days. Check the actual market, location, unit and ownership yourself. Different source strings can point to the same provider.
+- **One source** applies a minimum, maximum and age limit to the primary value. Registry expiry always applies. Enter age and time gap in seconds.
+- **Sources** lets you add one or two reference feeds. Select an oracle or enter its ID. All sources need distinct registry source strings, matching category, unit and decimal precision, and the same effective start and end days. The editor blocks saving or voting when it recognizes different base assets in price fields. This is a browser check with limited coverage. Check the actual market, location, unit and ownership yourself. Different source strings can point to the same provider.
 - **Consensus** adds two to seven distinct publishers. A strict majority of at least two must sign. It can be used with a single source or together with references.
 
 References must each be within the chosen time gap and absolute tolerance of the primary. With 62.30% and a tolerance of 0.50 percentage points, 62.80% passes and 62.81% blocks the reading. A passing policy returns the primary value unchanged.
 
-**Save on Testnet** signs a new policy revision and clears prior votes. The contract checks the previous revision to prevent overwriting a newer edit. Drafts remain in the editor. Refreshing the tab checks Stellar again and leaves the publication schedule alone. Optional automatic checks run every one or five minutes while the tab is visible, pausing during edits, signing and the Consensus view.
+**Save on Testnet** signs a new policy revision and clears prior votes. The contract checks the previous revision to prevent overwriting a newer edit. You can save a valid policy that rejects the current reading. Fix any invalid fields before saving.
+
+Drafts stay in memory when you visit another part of the app in the same tab. On return, Studio checks fresh readings and rule versions. Reloading or closing the browser page clears the drafts. Optional automatic checks run every one or five minutes while the tab is visible, pausing during edits, signing and the Consensus view. These checks leave the publication schedule alone.
 
 ## Collect votes
 

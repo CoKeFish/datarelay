@@ -1,4 +1,102 @@
 {
+  "Coinbase and Bitstamp are within the allowed difference.": [
+    "La diferencia entre Coinbase y Bitstamp está dentro del límite.",
+    "A diferença entre Coinbase e Bitstamp está dentro do limite."
+  ],
+  "Start with the primary source": [
+    "Empezar con la fuente principal",
+    "Começar com a fonte principal"
+  ],
+  "The current reading would be rejected. You can still save this policy.": [
+    "Esta política rechazaría la lectura actual. Puedes guardarla de todos modos.",
+    "Esta política rejeitaria a leitura atual. Você ainda pode salvá-la."
+  ],
+  "This draft will replace your saved rules only when you sign.": [
+    "Este borrador sustituirá tus reglas guardadas solo cuando firmes.",
+    "Este rascunho substituirá suas regras salvas apenas quando você assinar."
+  ],
+  "Retry loading the draft": ["Volver a cargar el borrador", "Recarregar o rascunho"],
+  "Difference": ["Diferencia", "Diferença"],
+  "Largest difference": ["Mayor diferencia", "Maior diferença"],
+  "Allowed difference": ["Diferencia permitida", "Diferença permitida"],
+  "Search by name, site or ID": ["Buscar por nombre, sitio o ID", "Buscar por nome, site ou ID"],
+  "No matches. Try an oracle ID.": [
+    "Sin coincidencias. Prueba con el ID del oráculo.",
+    "Nenhum resultado. Tente o ID do oráculo."
+  ],
+  "Rules changed": ["Las reglas cambiaron", "As regras mudaram"],
+  "Different assets": ["Activos distintos", "Ativos diferentes"],
+  "Check your rules": ["Corrige las reglas", "Corrija as regras"],
+  "Reading would be rejected": [
+    "Esta regla rechazaría la lectura",
+    "Esta regra rejeitaria a leitura"
+  ],
+  "Reading rejected": ["Lectura rechazada", "Leitura rejeitada"],
+  "Votes required": ["Se requieren votos", "Votos necessários"],
+  "Within limits": ["Dentro de los límites", "Dentro dos limites"],
+  "The saved rules changed. Discard the draft and review the new version.": [
+    "Las reglas guardadas cambiaron. Descarta el borrador y revisa la nueva versión.",
+    "As regras salvas mudaram. Descarte o rascunho e revise a nova versão."
+  ],
+  "Compare the same asset. Remove #{id} ({other}) or choose another {asset} source.": [
+    "Compara el mismo activo. Quita #{id} ({other}) o elige otra fuente de {asset}.",
+    "Compare o mesmo ativo. Remova #{id} ({other}) ou escolha outra fonte de {asset}."
+  ],
+  "Use a number with up to {n} decimal places.": [
+    "Usa un número con hasta {n} decimales.",
+    "Use um número com até {n} casas decimais."
+  ],
+  "Minimum cannot exceed maximum.": [
+    "El mínimo no puede superar el máximo.",
+    "O mínimo não pode superar o máximo."
+  ],
+  "The difference must be zero or greater.": [
+    "La diferencia debe ser cero o mayor.",
+    "A diferença deve ser zero ou maior."
+  ],
+  "Enter a positive whole number of seconds.": [
+    "Introduce un número entero de segundos mayor que cero.",
+    "Informe um número inteiro de segundos maior que zero."
+  ],
+  "Use whole seconds from zero to the maximum age.": [
+    "Usa segundos enteros entre cero y la antigüedad máxima.",
+    "Use segundos inteiros de zero até a idade máxima."
+  ],
+  "One source": ["1 fuente", "1 fonte"],
+  "{n} sources": ["{n} fuentes", "{n} fontes"],
+  "This policy does not require votes.": [
+    "Esta política no requiere votos.",
+    "Esta política não exige votos."
+  ],
+  "Version 2 compares Coinbase and Bitstamp. The two votes were for version 1, using test accounts run by one operator.": [
+    "La versión 2 compara Coinbase y Bitstamp. Los dos votos de la versión 1 proceden de cuentas de prueba de un mismo operador.",
+    "A versão 2 compara Coinbase e Bitstamp. Os dois votos da versão 1 vieram de contas de teste de um único operador."
+  ],
+  "View earlier votes": ["Ver votos anteriores", "Ver votos anteriores"],
+  "Restore publishers": ["Restaurar publicadores", "Restaurar publicadores"],
+  "Disable consensus and remove both publishers": [
+    "Desactivar el consenso y quitar ambos publicadores",
+    "Desativar o consenso e remover os dois publicadores"
+  ],
+  "The starting limits come from the registry. Narrow them for your use case.": [
+    "Los límites iniciales provienen del registro. Puedes ajustarlos a tu caso.",
+    "Os limites iniciais vêm do registro. Ajuste-os ao seu caso."
+  ],
+  "Read only": ["Solo lectura", "Somente leitura"],
+  "Copy example to draft": ["Copiar ejemplo al borrador", "Copiar exemplo para o rascunho"],
+  "Saved": ["Guardada", "Salva"],
+  "These limits apply to the primary reading. Registry expiry still applies.": [
+    "Estos límites se aplican a la lectura principal. Se respeta la caducidad del registro.",
+    "Estes limites se aplicam à leitura principal. A validade do registro continua em vigor."
+  ],
+  "Each reference is compared with the primary reading. Both must cover the same period.": [
+    "Cada referencia se compara con la lectura principal. Ambas deben cubrir el mismo periodo.",
+    "Cada referência é comparada à leitura principal. Ambas devem cobrir o mesmo período."
+  ],
+  "Saving a new version clears all current votes.": [
+    "Al guardar una nueva versión se borran todos los votos actuales.",
+    "Salvar uma nova versão apaga todos os votos atuais."
+  ],
   "No matching reference listed. Enter an oracle ID or create a compatible oracle.": [
     "No hay referencias compatibles en la lista. Introduce un ID o crea un oráculo compatible.",
     "Não há referências compatíveis na lista. Insira um ID ou crie um oráculo compatível."
@@ -74,10 +172,6 @@
   ],
   "Maximum age": ["Antigüedad máxima", "Idade máxima"],
   "Maximum age (seconds)": ["Antigüedad máxima (segundos)", "Idade máxima (segundos)"],
-  "Maximum difference in source units": [
-    "Diferencia máxima en unidades de la fuente",
-    "Diferença máxima em unidades da fonte"
-  ],
   "Maximum time gap (seconds)": ["Desfase máximo (segundos)", "Desvio máximo de tempo (segundos)"],
   "Maximum value": ["Valor máximo", "Valor máximo"],
   "Minimum value": ["Valor mínimo", "Valor mínimo"],
@@ -163,10 +257,6 @@
   "This policy belongs to your browser test account. The source oracle and existing payments stay unchanged.": [
     "Esta política pertenece a tu cuenta de prueba del navegador. El oráculo original y los pagos actuales se conservan.",
     "Esta política pertence à conta de teste do navegador. O oráculo de origem e os pagamentos existentes continuam iguais."
-  ],
-  "Accepted while Coinbase and Bitstamp agree within 0.003 USD. History keeps the two votes it started with, from test accounts run by one operator. This example is read-only.": [
-    "Se acepta mientras Coinbase y Bitstamp coincidan con un margen de 0,003 USD. El historial conserva los dos votos con los que empezó, de cuentas de prueba de un mismo operador. El ejemplo es de solo lectura.",
-    "É aceito enquanto Coinbase e Bitstamp coincidirem com margem de 0,003 USD. O histórico guarda os dois votos com que começou, de contas de teste de um mesmo operador. O exemplo é somente leitura."
   ],
   "Use distinct Stellar accounts and a majority of at least two.": [
     "Usa cuentas de Stellar distintas y una mayoría de al menos dos votos.",

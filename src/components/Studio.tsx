@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import {
   Activity,
   ArrowRight,
+  CircleCheck,
+  CircleAlert,
+  Undo2,
   ArrowUpRight,
   Check,
   ChevronRight,
@@ -18,14 +21,20 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { t, label, type Message } from '../i18n'
-import { contractUrl, displayName, stamp, txUrl } from '../format'
+import { t, label, getLanguage, type Message } from '../i18n'
+import { contractUrl, stamp, txUrl } from '../format'
 import { fromServer, type Feed } from '../engine'
-import { describeListed, type Directory, type Listed } from '../directory'
+import { StudioPicker, describeSource, exchange } from './StudioPicker'
+import { type Directory, type Listed } from '../directory'
 import { registryId } from '../chain'
 import { savedTestAddress, testAccount } from '../testnet'
 import {
   buildPolicy,
+  invalidFields,
+  priceAsset,
+  largestGap,
+  isAccount,
+  type NumericField,
   currentVotes,
   draftOf,
   evidence,
@@ -53,20 +62,40 @@ const sections = [
 ] as const
 type Tab = (typeof sections)[number][0]
 const short = (s: string) => s.slice(0, 6) + '…' + s.slice(-5)
-function describeSource(row: Listed) {
-  const info = describeListed(row)
-  // A custom rule may reuse a preset category without using the preset website.
-  if (row.category !== 'web' && info.url !== row.source)
-    return { title: row.category, host: row.source, url: '' }
-  return info
-}
 const description = (s: Source) => describeSource(toListed(s))
 const unit = (s: Source) =>
   (({ percent: '%', unitless: '', celsius: '°C', usd_gal: 'USD/gal' }) as Record<string, string>)[
     s.feed.rule.unit
   ] ?? s.feed.rule.unit
-const rendered = (s: Source) =>
-  s.reading ? formatFixed(s.reading.value, s.feed.rule.decimals) + ' ' + unit(s) : '—'
+const localized = (s: string) =>
+  getLanguage() === 'en' ? s.replace(',', '.') : s.replace('.', ',')
+const amount = (value: bigint, source: Source, minPlaces = 0) =>
+  localized(formatFixed(value, source.feed.rule.decimals, minPlaces)) + ' ' + unit(source)
+const rendered = (s: Source) => (s.reading ? amount(s.reading.value, s) : '—')
+function duration(value: string) {
+  const n = Number(value)
+  if (!Number.isSafeInteger(n) || n <= 0) return value + ' s'
+  return n % 3600 === 0 ? n / 3600 + ' h' : n % 60 === 0 ? n / 60 + ' min' : n + ' s'
+}
+function Comparison({ sources, limit }: { sources: Source[]; limit: string }) {
+  const gap = largestGap(sources)
+  if (gap === undefined) return null
+  const first = sources[0]
+  const tolerance = fixed(limit, first.feed.rule.decimals)
+  const invalid = tolerance === undefined || tolerance < 0n
+  return (
+    <div className="studio-comparison">
+      <div>
+        <span>{t(sources.length === 2 ? 'Difference' : 'Largest difference')}</span>
+        <b className={!invalid && gap > tolerance ? 'studio-bad' : ''}>{amount(gap, first, 6)}</b>
+      </div>
+      <div>
+        <span>{t('Allowed difference')}</span>
+        <b>{invalid ? '—' : amount(tolerance, first)}</b>
+      </div>
+    </div>
+  )
+}
 const acct = () => {
   try {
     return savedTestAddress() ?? ''
@@ -86,36 +115,36 @@ const issue = {
   period: 'The service periods differ.',
   tolerance: 'The difference exceeds the tolerance.',
 } as const satisfies Record<string, Message>
-function Copy({ text }: { text: string }) {
+function Copy({ text, what }: { text: string; what: string }) {
   const [done, set] = useState(false)
   return (
     <button
       className="flat"
-      title={t('Copy')}
-      aria-label={t('Copy')}
-      onClick={() =>
-        void navigator.clipboard
-          .writeText(text)
-          .then(() => {
-            set(true)
-            setTimeout(() => set(false), 1800)
-          })
-          .catch(() => window.prompt(t('Copy'), text))
-      }
+      title={t('Copy') + ' · ' + what}
+      aria-label={t('Copy') + ' · ' + what}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          set(true)
+          setTimeout(() => set(false), 1800)
+        } catch {
+          window.prompt(t('Copy') + ' · ' + what, text)
+        }
+      }}
     >
-      {done ? <Check /> : <CopyIcon />}
+      {done ? <Check /> : <CopyGlyph size={16} />}
+      <span className="studio-sr" role="status">
+        {done ? t('Copied') + ' · ' + what : ''}
+      </span>
     </button>
   )
-}
-function CopyIcon() {
-  return <CopyGlyph size={16} />
 }
 function AddressLine({ title, address }: { title: string; address: string }) {
   return (
     <div className="studio-address">
       <span>{title}</span>
       <code title={address}>{short(address)}</code>
-      <Copy text={address} />
+      <Copy what={title} text={address} />
     </div>
   )
 }
@@ -124,8 +153,8 @@ function SourceRow({ item, remove }: { item: Source; remove?: () => void }) {
   return (
     <div className="studio-source">
       <div>
-        <b>
-          #{item.id} · {label(a.title)}
+        <b title={a.title}>
+          #{item.id} · {exchange(a.host) ?? label(a.title)}
         </b>
         {a.url ? (
           <a href={a.url} rel="noreferrer" target="_blank">
@@ -148,61 +177,85 @@ function SourceRow({ item, remove }: { item: Source; remove?: () => void }) {
         </small>
       </div>
       {remove && (
-        <button className="flat" onClick={remove} aria-label={t('Remove source')}>
+        <button className="flat" onClick={remove} aria-label={t('Remove source') + ' #' + item.id}>
           <Trash2 />
         </button>
       )}
     </div>
   )
 }
-function choices(feeds: Feed[], directory: Listed[], id: string) {
-  const all = new Map<string, string>([[example.id, 'XLM / USD · Coinbase']])
-  for (const row of directory) {
-    const info = describeSource(row)
-    all.set(String(row.id), label(info.title) + ' · ' + info.host)
-  }
-  for (const f of feeds) if (f.chain?.registry === registryId) all.set(f.chain.id, displayName(f))
-  if (!all.has(id)) all.set(id, t('Oracle'))
-  return Array.from(all, ([key, title]) => (
-    <option value={key} key={key}>
-      #{key} · {title}
-    </option>
-  ))
+// Keep edits in this tab's memory only. On return, fetch fresh observations and
+// compare the saved revision before allowing a write. Never cache a signed vote.
+type Edits = { account: string; draft: Draft; tab: Tab; revision?: number; versions: number[] }
+const edits = new Map<string, Edits>()
+function initialPolicy(address: string) {
+  const last = Array.from(edits.keys())
+    .reverse()
+    .find((key) => edits.get(key)?.account === address)
+  const chosen = target(
+    location.hash === '#studio' && last ? studioHash(last, address) : location.hash,
+  )
+  return { ...chosen, owner: chosen.owner || address }
 }
 type Props = { feeds: Feed[]; now: number; create: () => void }
 export function Studio({ feeds, now, create }: Props) {
   const [address, setAddress] = useState(acct)
-  const [active, setActive] = useState(() => {
-    const chosen = target(location.hash)
-    return { ...chosen, owner: chosen.owner || address }
-  })
+  const [active, setActive] = useState(() => initialPolicy(address))
+  const [resume, setResume] = useState(() =>
+    active.owner === address && edits.get(active.id)?.account === address
+      ? edits.get(active.id)
+      : undefined,
+  )
   const [directory, setDirectory] = useState<Listed[]>([])
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [revision, reload] = useState(0)
   const [error, setError] = useState(false)
   const [pending, setPending] = useState(false)
   const [receipt, setReceipt] = useState('')
-  const [dirty, setDirty] = useState(false)
-  const [tab, section] = useState<Tab>('Overview')
+  const [dirty, setDirty] = useState(Boolean(resume))
+  const [tab, section] = useState<Tab>(resume?.tab ?? 'Overview')
   const [checking, setChecking] = useState(false)
-  const [lookup, setLookup] = useState('')
   const [every, setEvery] = useState(0)
   const [observed, setObserved] = useState<
     { time: number; value: string; reason?: Message; seq: string }[]
   >([])
   const { id, owner } = active
-  function change(nextId: string, nextOwner: string, tx = '', nextTab: Tab = 'Overview') {
+  function change(
+    nextId: string,
+    nextOwner: string,
+    tx = '',
+    nextTab: Tab = 'Overview',
+    copy?: Snapshot,
+  ) {
     if (dirty && (!tx || tx === receipt) && !window.confirm(t('Discard unsaved policy changes?')))
       return
+    if (
+      copy &&
+      edits.get(nextId)?.account === address &&
+      !window.confirm(t('Discard unsaved policy changes?'))
+    )
+      return
+    if (dirty) edits.delete(id)
+    if (copy)
+      edits.set(nextId, {
+        account: address,
+        draft: draftOf(copy),
+        versions: copy.sources.map((x) => x.feed.version),
+        tab: 'Sources',
+      })
+    const next =
+      nextOwner === address && edits.get(nextId)?.account === address
+        ? edits.get(nextId)
+        : undefined
+    setResume(next)
     history.replaceState(null, '', studioHash(nextId, nextOwner))
     if (nextId !== id || nextOwner !== owner) setObserved([])
     setActive({ id: nextId, owner: nextOwner })
     setSnapshot(undefined)
     setError(false)
     setReceipt(tx)
-    setDirty(false)
-    setLookup('')
-    section(nextTab)
+    setDirty(Boolean(next))
+    section(next?.tab ?? nextTab)
     reload((n) => n + 1)
   }
   useEffect(() => {
@@ -217,9 +270,26 @@ export function Studio({ feeds, now, create }: Props) {
     }
   }, [])
   useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+  useEffect(() => {
     let current = true
     void loadStudio(id, owner)
-      .then((s) => {
+      .then(async (s) => {
+        if (!current) return
+        const references = resume
+          ? await Promise.all(
+              resume.draft.references.map(
+                (key) => s.sources.find((src) => src.id === key) ?? loadSource(key),
+              ),
+            )
+          : undefined
         if (current) {
           const policy = s.config?.policy
           const problem = policy
@@ -245,7 +315,7 @@ export function Studio({ feeds, now, create }: Props) {
               ...list,
             ].slice(0, 16),
           )
-          setSnapshot(s)
+          setSnapshot(references ? { ...s, sources: [s.sources[0], ...references] } : s)
         }
       })
       .catch(() => {
@@ -254,7 +324,7 @@ export function Studio({ feeds, now, create }: Props) {
     return () => {
       current = false
     }
-  }, [id, owner, revision])
+  }, [id, owner, revision, resume])
   useEffect(() => {
     if (!every || dirty || pending || !snapshot || tab === 'Consensus' || error) return
     const timer = setInterval(() => {
@@ -292,34 +362,22 @@ export function Studio({ feeds, now, create }: Props) {
         </a>
       </div>
       <div className="studio-select">
-        <label>
-          {t('Oracle')}
-          <select disabled={pending} value={id} onChange={(e) => change(e.target.value, address)}>
-            {choices(feeds, directory, id)}
-          </select>
-        </label>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (validId(lookup)) change(lookup, address)
-          }}
+        <StudioPicker
+          key={getLanguage()}
+          feeds={feeds}
+          directory={directory}
+          id={id}
+          pending={pending}
+          open={(key) => change(key, address)}
+        />
+        <button
+          className="studio-refresh"
+          title={t('Refresh')}
+          disabled={pending}
+          onClick={() => change(id, owner, receipt, tab)}
         >
-          <label>
-            {t('Open by ID')}
-            <input
-              inputMode="numeric"
-              placeholder="#208"
-              value={lookup}
-              onChange={(e) => setLookup(e.target.value.replace(/^#/, ''))}
-            />
-          </label>
-          <button disabled={pending || !validId(lookup)} aria-label={t('Open by ID')}>
-            <ArrowRight />
-          </button>
-        </form>
-        <button disabled={pending} onClick={() => change(id, owner, receipt, tab)}>
           <RefreshCw />
-          {t('Refresh')}
+          <span>{t('Refresh')}</span>
         </button>
         {!sample && (
           <button
@@ -342,7 +400,15 @@ export function Studio({ feeds, now, create }: Props) {
       {error ? (
         <div className="notice error" role="alert">
           {t('Could not read this oracle. Check its ID or retry.')}{' '}
-          <button onClick={() => change(id, owner)}>{t('Retry')}</button>
+          <button
+            onClick={() => {
+              setError(false)
+              reload((n) => n + 1)
+            }}
+          >
+            {t(dirty ? 'Retry loading the draft' : 'Retry')}
+          </button>
+          {dirty && <button onClick={() => change(id, owner)}>{t('Discard changes')}</button>}
         </div>
       ) : !snapshot ? (
         <div className="studio-loading" role="status">
@@ -373,7 +439,8 @@ export function Studio({ feeds, now, create }: Props) {
             observed,
           }}
           dirtyChange={setDirty}
-          mine={() => change(id, address, '', 'Sources')}
+          resume={resume}
+          mine={(copy) => change(id, address, '', 'Sources', copy ? snapshot : undefined)}
           saved={(who, tx) => {
             setAddress(acct())
             change(id, who, tx, 'Overview')
@@ -406,7 +473,8 @@ type EditorProps = {
   create: () => void
   identify: () => void
   dirtyChange: (b: boolean) => void
-  mine: () => void
+  resume?: Edits
+  mine: (copy?: boolean) => void
   saved: (owner: string, tx: string) => void
   reset: () => void
 }
@@ -430,11 +498,12 @@ function Editor({
   create,
   identify,
   dirtyChange,
+  resume,
   mine,
   saved,
   reset,
 }: EditorProps) {
-  const [draft, setDraft] = useState(() => draftOf(s))
+  const [draft, setDraft] = useState(() => resume?.draft ?? draftOf(s))
   const [sources, setSources] = useState(s.sources)
   const [ref, setRef] = useState('')
   const [error, fail] = useState<Message>()
@@ -442,16 +511,42 @@ function Editor({
   const [first] = sources
   const { config, history } = s
   const before = config?.revision ?? 0
+  const [removed, setRemoved] = useState<Pick<Draft, 'publishers' | 'threshold'>>()
+  const conflict = Boolean(
+    resume &&
+    ((resume.revision !== undefined && resume.revision !== before) ||
+      resume.versions.some((v, i) => v !== s.sources[i]?.feed.version)),
+  )
+  useEffect(() => {
+    if (!dirty || readonly || conflict) return
+    edits.delete(id)
+    edits.set(id, {
+      account: address,
+      draft,
+      revision: before,
+      versions: sources.map((x) => x.feed.version),
+      tab,
+    })
+  }, [dirty, readonly, conflict, id, address, draft, before, sources, tab])
+  const fields = invalidFields(draft, first.feed.rule.decimals)
   const p = buildPolicy(draft, sources)
   const problem =
     typeof p === 'string'
       ? p
       : obstruction(dirty || !config ? p : config.policy, sources, Math.floor(now / 1000))
   const votes = dirty ? [] : currentVotes(s)
-  const accepted = !problem && !dirty && s.accepted && s.accepted.seq === first.reading?.seq
   const threshold = draft.threshold
   const count = threshold ? votes.length + ' / ' + draft.publishers.length : t('Off')
-  const kind = threshold ? 'Consensus' : sources.length > 1 ? 'Verified' : 'Basic'
+  const primaryAsset = priceAsset(first)
+  const mismatch = sources
+    .slice(1)
+    .find((source) => primaryAsset && priceAsset(source) && primaryAsset !== priceAsset(source))
+  const mismatched = Boolean(mismatch)
+  const accepted =
+    !problem && !dirty && !mismatched && s.accepted && s.accepted.seq === first.reading?.seq
+  const invalid = typeof p === 'string'
+  const preview = dirty || !config
+  const limits = first.feed.rule
   const options = directory.filter(
     (f) =>
       f.category === first.feed.rule.category &&
@@ -465,9 +560,10 @@ function Editor({
     draft.publishers.includes(address) &&
     !votes.includes(address) &&
     votes.length < threshold &&
-    !problem,
+    !problem &&
+    !mismatched,
   )
-  const locked = readonly || pending
+  const locked = readonly || pending || conflict
   function edit(patch: Partial<Draft>) {
     if (locked) return
     fail(undefined)
@@ -476,10 +572,17 @@ function Editor({
   }
   function references(next: Source[]) {
     setSources(next)
-    edit({ references: next.slice(1).map((r) => r.id) })
+    // Comparison inputs disappear with the last reference. Never keep an
+    // invalid hidden field that the user can no longer reach.
+    edit({
+      references: next.slice(1).map((r) => r.id),
+      ...(next.length === 1
+        ? { tolerance: '0', skew: fields.age ? '0' : String(Math.min(3600, Number(draft.age))) }
+        : {}),
+    })
   }
   async function add() {
-    if (!validId(ref)) return
+    if (locked || !validId(ref)) return
     setPending(true)
     fail(undefined)
     try {
@@ -504,7 +607,7 @@ function Editor({
     }
   }
   async function submit(vote: boolean) {
-    if (typeof p === 'string' || pending) return
+    if (typeof p === 'string' || pending || conflict || mismatched) return
     setPending(true)
     fail(undefined)
     try {
@@ -522,32 +625,83 @@ function Editor({
       setPending(false)
     }
   }
-  const status = problem
-    ? 'Blocked'
-    : dirty
-      ? 'Draft'
-      : !config
-        ? 'Preview'
-        : accepted
-          ? 'Accepted'
-          : votes.length < threshold
-            ? 'Awaiting votes'
-            : 'Refresh needed'
-  const field = (name: 'age' | 'skew' | 'minimum' | 'maximum' | 'tolerance', title: Message) => (
-    <label>
-      {t(title)}
-      <input
-        inputMode="decimal"
-        disabled={locked}
-        maxLength={60}
-        value={draft[name]}
-        onChange={(e) => edit({ [name]: e.target.value })}
-      />
-    </label>
-  )
+  function feedback(): [Message, string] {
+    if (conflict)
+      return [
+        'Rules changed',
+        t('The saved rules changed. Discard the draft and review the new version.'),
+      ]
+    if (mismatch)
+      return [
+        'Different assets',
+        t('Compare the same asset. Remove #{id} ({other}) or choose another {asset} source.', {
+          id: mismatch.id,
+          other: priceAsset(mismatch)!,
+          asset: primaryAsset!,
+        }),
+      ]
+    if (typeof p === 'string') return ['Check your rules', t(issue[p])]
+    if (problem)
+      return [preview ? 'Reading would be rejected' : 'Reading rejected', t(issue[problem])]
+    if (preview)
+      return [
+        threshold ? 'Votes required' : 'Within limits',
+        t('Preview only. Save a policy to check it on Stellar.'),
+      ]
+    if (accepted)
+      return [
+        'Accepted',
+        sample && before === 2
+          ? t('Coinbase and Bitstamp are within the allowed difference.')
+          : t('Soroban returned the reading for this version.'),
+      ]
+    return [
+      votes.length < threshold ? 'Awaiting votes' : 'Refresh needed',
+      t('Only an approved reading is available to consumers.'),
+    ]
+  }
+  const [status, reason] = feedback()
+  const field = (name: NumericField, title: Message) => {
+    const code = fields[name]
+    const time = name === 'age' || name === 'skew'
+    const errors = {
+      precision: t('Use a number with up to {n} decimal places.', { n: limits.decimals }),
+      order: t('Minimum cannot exceed maximum.'),
+      negative: t('The difference must be zero or greater.'),
+      age: t('Enter a positive whole number of seconds.'),
+      skew: t('Use whole seconds from zero to the maximum age.'),
+    }
+    const value = draft[name]
+    const hintId = 'studio-' + name + '-hint'
+    const hint = code ? errors[code] : time ? duration(value) : ''
+    return (
+      <label>
+        <span>
+          {t(title)}
+          {!time && unit(first) ? ' (' + unit(first) + ')' : ''}
+        </span>
+        <input
+          id={'studio-' + name}
+          inputMode={time ? 'numeric' : 'decimal'}
+          disabled={locked}
+          maxLength={60}
+          aria-invalid={!!code}
+          aria-describedby={hint ? hintId : undefined}
+          value={time ? value : localized(value)}
+          onChange={(e) => edit({ [name]: e.target.value })}
+        />
+        {hint && (
+          <small id={hintId} className={code ? 'studio-bad' : ''}>
+            {hint}
+          </small>
+        )}
+      </label>
+    )
+  }
   const publicKey = (i: number, v: string) =>
     edit({ publishers: draft.publishers.map((a, n) => (i === n ? v.trim() : a)) })
   function members(next: string[]) {
+    setRemoved(next.length ? undefined : { publishers: draft.publishers, threshold })
     edit({
       publishers: next,
       threshold: next.length
@@ -573,24 +727,91 @@ function Editor({
         ))}
       </div>
       <div className="studio-grid">
+        <section className="studio-ticket" aria-label={t('Policy check')}>
+          <div className="studio-status">
+            <FileCheck2 />
+            {t('Policy check')}
+            {readonly && <b>{t('Read only')}</b>}
+          </div>
+          <div role="status" aria-atomic="true">
+            <strong
+              className={
+                'studio-verdict ' +
+                (problem || conflict || mismatched ? 'studio-bad' : accepted ? 'studio-ok' : '')
+              }
+            >
+              {accepted ? (
+                <CircleCheck />
+              ) : problem || conflict || mismatched ? (
+                <CircleAlert />
+              ) : null}
+              {t(status)}
+            </strong>
+            {!mismatched && <Comparison sources={sources} limit={draft.tolerance} />}
+            <p>{reason}</p>
+          </div>
+          {threshold > 0 && (
+            <div className="studio-stat">
+              <span>{t('Publisher votes')}</span>
+              <b>
+                {count} · {t('Required votes')} {threshold}
+              </b>
+            </div>
+          )}
+          {readonly && (
+            <>
+              {sample && config && (
+                <button className="primary wide" disabled={pending} onClick={() => mine(true)}>
+                  {t('Copy example to draft')} <ArrowRight />
+                </button>
+              )}
+              <button
+                className={sample && config ? 'flat wide' : 'primary wide'}
+                disabled={pending}
+                onClick={() => mine()}
+              >
+                {t(
+                  sample && !address && !edits.has(id)
+                    ? 'Start with the primary source'
+                    : 'Open my policy',
+                )}{' '}
+                <ArrowRight />
+              </button>
+            </>
+          )}
+          <small>
+            {t('Last check')} · {stamp(s.checked)}
+          </small>
+        </section>
         <section className="studio-sheet">
           <div className="studio-intro">
             <div>
               <span className="small-title">
-                {sample ? t('Testnet example') : readonly ? t('Public policy') : t('My policy')} ·{' '}
-                {before ? 'v' + before : t('Not saved')}
-                {dirty ? ' · ' + t('Draft') : ''}
+                {sample ? t('Testnet example') : readonly ? t('Public policy') : t('My policy')}
+                {before ? ' · v' + before : ''}
+                {!readonly && ' · ' + t(dirty ? 'Draft' : before ? 'Saved' : 'Not saved')}
               </span>
-              <h2>{tab === 'Overview' ? label(description(first).title) : t(tab)}</h2>
+              <h2>
+                {tab === 'Overview'
+                  ? primaryAsset
+                    ? primaryAsset + ' / ' + unit(first)
+                    : label(description(first).title)
+                  : t(tab)}
+              </h2>
             </div>
-            <span className="studio-level">{t(kind)}</span>
+            <span className="studio-level">
+              {sources.length === 1 ? t('One source') : t('{n} sources', { n: sources.length })}
+            </span>
           </div>
           {tab === 'Overview' && (
             <>
               <div className="studio-reading">
                 <strong>{rendered(first)}</strong>
                 <div>
-                  {t('Primary reading')} · #{id}
+                  {exchange(description(first).host) ||
+                    description(first).host ||
+                    t('Primary reading')}{' '}
+                  · #{id}
                   <small>
                     {first.reading
                       ? stamp(Number(first.reading.observed_at) * 1000)
@@ -612,16 +833,19 @@ function Editor({
               <button className="studio-next" onClick={() => section('Rules')}>
                 <Clock3 />
                 {t('Maximum age')}
-                <b>{draft.age} s</b>
+                <b>{duration(draft.age)}</b>
                 <ChevronRight />
               </button>
-              {config && owner && (
+              {config && owner && !dirty && (
                 <div className="studio-call">
                   <span>{t('Read from the Studio contract')}</span>
                   <code>
                     get_latest({owner}, {id}, {config.revision})
                   </code>
-                  <Copy text={'get_latest(' + owner + ', ' + id + ', ' + config.revision + ')'} />
+                  <Copy
+                    what={t('Read from the Studio contract')}
+                    text={'get_latest(' + owner + ', ' + id + ', ' + config.revision + ')'}
+                  />
                 </div>
               )}
             </>
@@ -629,9 +853,13 @@ function Editor({
           {tab === 'Sources' && (
             <>
               <p>
-                {t(
-                  'Compare the same measurement across registered feeds. Check units, market and location before adding a source.',
-                )}
+                {readonly
+                  ? t(
+                      'Each reference is compared with the primary reading. Both must cover the same period.',
+                    )
+                  : t(
+                      'Compare the same measurement across registered feeds. Check units, market and location before adding a source.',
+                    )}
               </p>
               <div className="studio-list">
                 {sources.map((item, i) => (
@@ -644,7 +872,28 @@ function Editor({
                   />
                 ))}
               </div>
-              {!readonly && sources.length < 3 && (
+              {mismatched && (
+                <p role="alert" className="studio-bad">
+                  {reason}
+                </p>
+              )}
+              {sources.length > 1 && (
+                <>
+                  <div className="studio-fields">
+                    {field('tolerance', 'Allowed difference')}
+                    {field('skew', 'Maximum time gap (seconds)')}
+                  </div>
+                  {!mismatched && (
+                    <div className="studio-field-result">
+                      <Comparison sources={sources} limit={draft.tolerance} />
+                      {problem === 'tolerance' && (
+                        <p className="studio-bad">{t(issue.tolerance)}</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+              {!readonly && !conflict && sources.length < 3 && (
                 <div className="studio-add">
                   {options.length === 0 && (
                     <small>
@@ -691,16 +940,40 @@ function Editor({
                   </button>
                 </div>
               )}
-              {sources.length > 1 && (
-                <div className="studio-fields">
-                  {field('tolerance', 'Maximum difference in source units')}
-                  {field('skew', 'Maximum time gap (seconds)')}
-                </div>
-              )}
             </>
           )}
           {tab === 'Consensus' && (
             <>
+              {!threshold && (
+                <div className="studio-explain">
+                  <p>{t('This policy does not require votes.')}</p>
+                  {sample && before === 2 && (
+                    <>
+                      <p>
+                        {t(
+                          'Version 2 compares Coinbase and Bitstamp. The two votes were for version 1, using test accounts run by one operator.',
+                        )}
+                      </p>
+                      <button className="flat" onClick={() => section('History')}>
+                        {t('View earlier votes')} <ArrowRight />
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {removed && (
+                <button
+                  className="flat"
+                  disabled={locked}
+                  onClick={() => {
+                    edit(removed)
+                    setRemoved(undefined)
+                  }}
+                >
+                  <Undo2 />
+                  {t('Restore publishers')}
+                </button>
+              )}
               <p>
                 {t(
                   'Each publisher signs the same value, policy version and source sequences. A new reading starts a new round.',
@@ -714,31 +987,39 @@ function Editor({
                     <input
                       disabled={locked}
                       placeholder="G…"
+                      aria-invalid={!isAccount(a) || draft.publishers.indexOf(a) !== i}
+                      aria-describedby={p === 'votes' ? 'studio-voter-error' : undefined}
                       value={a}
                       maxLength={56}
                       onChange={(e) => publicKey(i, e.target.value)}
                     />
                   </label>
                   {readonly ? (
-                    <Copy text={a} />
+                    <Copy what={t('Publisher') + ' ' + (i + 1)} text={a} />
                   ) : (
-                    <button
-                      className="flat"
-                      disabled={locked}
-                      aria-label={t('Remove publisher')}
-                      onClick={() =>
-                        members(
-                          draft.publishers.length <= 2
-                            ? []
-                            : draft.publishers.filter((_, n) => n !== i),
-                        )
-                      }
-                    >
-                      <Trash2 />
-                    </button>
+                    draft.publishers.length > 2 && (
+                      <button
+                        className="flat"
+                        disabled={locked}
+                        aria-label={t('Remove publisher') + ' ' + (i + 1)}
+                        onClick={() => members(draft.publishers.filter((_, n) => n !== i))}
+                      >
+                        <Trash2 />
+                      </button>
+                    )
                   )}
                 </div>
               ))}
+              {p === 'votes' && (
+                <p id="studio-voter-error" className="studio-bad">
+                  {t(issue.votes)}
+                </p>
+              )}
+              {!readonly && draft.publishers.length === 2 && (
+                <button className="flat wide" disabled={locked} onClick={() => members([])}>
+                  {t('Disable consensus and remove both publishers')}
+                </button>
+              )}
               {!readonly && draft.publishers.length < 7 && (
                 <button
                   onClick={() =>
@@ -797,10 +1078,17 @@ function Editor({
           {tab === 'Rules' && (
             <>
               <p>
-                {t(
-                  'Set the range and expiry your contract accepts. These limits cannot extend registry freshness.',
-                )}
+                {readonly
+                  ? t('These limits apply to the primary reading. Registry expiry still applies.')
+                  : t(
+                      'Set the range and expiry your contract accepts. These limits cannot extend registry freshness.',
+                    )}
               </p>
+              {!config && !dirty && (
+                <small>
+                  {t('The starting limits come from the registry. Narrow them for your use case.')}
+                </small>
+              )}
               <div className="studio-fields">
                 {field('minimum', 'Minimum value')}
                 {field('maximum', 'Maximum value')}
@@ -808,7 +1096,7 @@ function Editor({
                 {sources.length > 1 && field('skew', 'Maximum time gap (seconds)')}
               </div>
               <p>
-                {t('Registry age limit')} · {String(first.feed.rule.max_age)} s
+                {t('Registry age limit')} · {duration(String(limits.max_age))}
               </p>
               <p>
                 {t(
@@ -819,6 +1107,13 @@ function Editor({
           )}
           {tab === 'History' && (
             <>
+              {sample && before === 2 && (
+                <p>
+                  {t(
+                    'Version 2 compares Coinbase and Bitstamp. The two votes were for version 1, using test accounts run by one operator.',
+                  )}
+                </p>
+              )}
               <h3>{t('Checks in this tab')}</h3>
               {observed.map((item) => (
                 <div key={item.time} className="studio-entry">
@@ -855,69 +1150,45 @@ function Editor({
           )}
         </section>
         <aside className="studio-side">
-          <div className="studio-ticket">
-            <div className="studio-status">
-              <FileCheck2 />
-              {t('Policy check')}
-            </div>
-            <strong className={problem ? 'studio-bad' : accepted ? 'studio-ok' : ''}>
-              {t(status)}
-            </strong>
-            <p>
-              {problem
-                ? t(issue[problem])
-                : accepted
-                  ? t('Soroban returned the reading for this version.')
-                  : dirty || !config
-                    ? t('Preview only. Save a policy to check it on Stellar.')
-                    : t('Only an approved reading is available to consumers.')}
-            </p>
-            <div className="studio-stat">
-              <span>{t('Sources')}</span>
-              <b>{sources.length}</b>
-            </div>
-            <div className="studio-stat">
-              <span>{t('Publisher votes')}</span>
-              <b>{count}</b>
-            </div>
-            {threshold > 0 && (
-              <div className="studio-stat">
-                <span>{t('Required votes')}</span>
-                <b>{threshold}</b>
-              </div>
-            )}
-            <small>
-              {t('Last check')} · {stamp(s.checked)}
-            </small>
-            {sample && (
-              <p className="studio-note">
-                {t(
-                  'Accepted while Coinbase and Bitstamp agree within 0.003 USD. History keeps the two votes it started with, from test accounts run by one operator. This example is read-only.',
-                )}
-              </p>
-            )}
+          <div className="studio-controls">
             {owner && <AddressLine title={t('Policy owner')} address={owner} />}
-            {owner && config && (
+            {owner && config && !dirty && (
               <div className="studio-address">
                 <span>{t('Share policy link')}</span>
-                <Copy text={location.origin + location.pathname + studioHash(id, owner)} />
+                <Copy
+                  what={t('Share policy link')}
+                  text={location.origin + location.pathname + studioHash(id, owner)}
+                />
               </div>
             )}
-            {readonly ? (
-              <button disabled={pending} className="primary wide" onClick={mine}>
-                {t('Open my policy')} <ArrowRight />
-              </button>
-            ) : (
+            {!readonly && (
               <>
                 <p>
                   {t(
                     'This policy belongs to your browser test account. The source oracle and existing payments stay unchanged.',
                   )}
                 </p>
+                {(conflict || invalid || mismatched || (problem && preview)) && (
+                  <p className="studio-note">
+                    {conflict || invalid || mismatched
+                      ? reason
+                      : t('The current reading would be rejected. You can still save this policy.')}
+                  </p>
+                )}
+                {dirty && config && (
+                  <small>{t('This draft will replace your saved rules only when you sign.')}</small>
+                )}
+                {dirty && config && config.policy.threshold > 0 && (
+                  <p className="studio-note">
+                    {t('Saving a new version clears all current votes.')}
+                  </p>
+                )}
                 <button
                   className="primary wide"
                   disabled={
                     pending ||
+                    conflict ||
+                    mismatched ||
                     typeof p === 'string' ||
                     (!dirty && !!config && problem !== 'changed')
                   }
