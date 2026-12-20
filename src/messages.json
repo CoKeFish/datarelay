@@ -382,26 +382,8 @@
     "Publica el oráculo en Testnet para que un contrato inteligente lo consulte y actúe según el resultado.",
     "Publique o oráculo na Testnet para que um contrato inteligente consulte o dado e aja de acordo com o resultado."
   ],
-  "A": ["Un recargo del", "Um adicional de"],
-  "container surcharge triggered a": [
-    "por contenedor generó un pago de",
-    "por contêiner gerou um pagamento de"
-  ],
-  "payment on Stellar Testnet.": ["en Stellar Testnet.", "na Stellar Testnet."],
   "View Testnet proof": ["Ver comprobante", "Ver comprovante"],
   "Build this oracle": ["Crear este oráculo", "Criar este oráculo"],
-  "Old Dominion listed two rates on the same page. The container order used": [
-    "Old Dominion publicó dos tarifas en la misma página. Para el contenedor se usó",
-    "A Old Dominion publicou duas tarifas na mesma página. Para o contêiner foi usada a tarifa"
-  ],
-  ". The less-than-truckload rate of": [
-    ". La tarifa de carga parcial del",
-    ". A tarifa de carga fracionada de"
-  ],
-  "% applied to a different shipment type.": [
-    "% correspondía a otro tipo de envío.",
-    "% era para outro tipo de envio."
-  ],
   "Toggle menu": ["Abrir o cerrar menú", "Abrir ou fechar menu"],
   "Main": ["Principal", "Principal"],
   "How it works": ["Cómo funciona", "Como funciona"],
@@ -422,8 +404,6 @@
   "View workspace": ["Ver panel", "Ver painel"],
   "Freight": ["Flete", "Frete"],
   "NYC weather": ["Clima de NY", "Clima de NY"],
-  "Hide calculation": ["Ocultar cálculo", "Ocultar cálculo"],
-  "See the calculation": ["Ver el cálculo", "Ver o cálculo"],
   "Build from {name}": ["Crear a partir de {name}", "Criar a partir de {name}"],
   "Resume globe animation": ["Reanudar animación del globo", "Retomar animação do globo"],
   "Pause globe animation": ["Pausar animación del globo", "Pausar animação do globo"],
@@ -879,11 +859,6 @@
   "Testnet rejected the transaction.": [
     "Testnet rechazó la transacción.",
     "A Testnet recusou a transação."
-  ],
-  "Freight order #{id}": ["Pedido de transporte n.º {id}", "Pedido de frete nº {id}"],
-  "The contract checked the service date and rejected a second payment for order #{id}.": [
-    "El contrato verificó la fecha del servicio y rechazó el segundo pago del pedido n.º {id}.",
-    "O contrato verificou a data do serviço e recusou o segundo pagamento do pedido nº {id}."
   ],
   "Order #{id} · Container freight": [
     "Pedido n.º {id} · Flete de contenedor",
@@ -1391,9 +1366,9 @@
   ],
   "Who owns it?": ["¿De quién será?", "De quem será?"],
   "Public": ["Público", "Público"],
-  "DataRelay owns it. No sign-in.": [
-    "Su dueño es DataRelay. Sin registro.",
-    "O dono é o DataRelay. Sem cadastro."
+  "DataRelay owns it. No sign-in. Everyone who asks for this number shares it.": [
+    "Su dueño es DataRelay. Sin registro. Lo comparten todos los que piden este número.",
+    "O dono é o DataRelay. Sem cadastro. Todos que pedem este número o compartilham."
   ],
   "Mine, with a passkey": ["Mío, con una passkey", "Meu, com uma passkey"],
   "Your fingerprint, face or PIN opens a Stellar wallet that owns it.": [
@@ -1408,9 +1383,9 @@
     "Crea tu passkey, o usa la que tienes, para continuar.",
     "Crie sua passkey, ou use a que você tem, para continuar."
   ],
-  "Oracle #{id} already existed. Your reading is its number {n}.": [
-    "El oráculo n.º {id} ya existía. Tu lectura es su número {n}.",
-    "O oráculo nº {id} já existia. Sua leitura é a número {n} dele."
+  "Public oracles are shared. #{id} already reads this number, and your reading is its number {n}.": [
+    "Los oráculos públicos se comparten. El n.º {id} ya lee este número y tu lectura es la {n} de ese oráculo.",
+    "Os oráculos públicos são compartilhados. O nº {id} já lê este número e a sua leitura é a {n} dele."
   ],
   "Create a passkey": ["Crear una passkey", "Criar uma passkey"],
   "I already have one": ["Ya tengo una", "Já tenho uma"],
@@ -1770,5 +1745,36 @@
     "Un contrato mínimo que lee un oráculo",
     "Um contrato mínimo que lê um oráculo"
   ],
-  "View last publication": ["Ver la última publicación", "Ver a última publicação"]
+  "View last publication": ["Ver la última publicación", "Ver a última publicação"],
+  "It refused the order in a simulation, before anything was sent. This attempt has no transaction and paid nothing.": [
+    "Rechazó el pedido en una simulación, antes de enviar nada. Este intento no tiene transacción y no pagó nada.",
+    "Recusou o pedido em uma simulação, antes de enviar qualquer coisa. Esta tentativa não tem transação e não pagou nada."
+  ],
+  "See a refusal recorded on Stellar": [
+    "Ver un rechazo registrado en Stellar",
+    "Ver uma recusa registrada na Stellar"
+  ],
+  "Euro to yen · oracle #{id}": ["Euro a yen · oráculo n.º {id}", "Euro em iene · oráculo nº {id}"],
+  "A contract on Stellar Testnet read": [
+    "Un contrato en Stellar Testnet leyó",
+    "Um contrato na Stellar Testnet leu"
+  ],
+  "per euro, a rate that the European Central Bank publishes on its website.": [
+    "por euro, una tasa que el Banco Central Europeo publica en su sitio web.",
+    "por euro, uma taxa que o Banco Central Europeu publica em seu site."
+  ],
+  "What else can a contract do?": [
+    "¿Qué más puede hacer un contrato?",
+    "O que mais um contrato pode fazer?"
+  ],
+  "It can refuse a reading. This one gets nothing when the reading is too old, and does not accept an oracle that follows another rule.": [
+    "Puede rechazar una lectura. Este no recibe nada cuando la lectura es muy vieja y no acepta un oráculo que siga otra regla.",
+    "Pode recusar uma leitura. Este não recebe nada quando a leitura é antiga demais e não aceita um oráculo que siga outra regra."
+  ],
+  "It can also pay.": ["También puede pagar.", "Também pode pagar."],
+  "A second contract paid a surcharge of {amount} on a freight order of {base}, using the {rate} that an oracle read on a carrier's page. It checked the service date and rejected a second payment.": [
+    "Un segundo contrato pagó un recargo de {amount} en un pedido de flete de {base}, con el {rate} que un oráculo leyó en la página de una transportadora. Revisó la fecha del servicio y rechazó un segundo pago.",
+    "Um segundo contrato pagou um adicional de {amount} em um pedido de frete de {base}, com os {rate} que um oráculo leu na página de uma transportadora. Verificou a data do serviço e recusou um segundo pagamento."
+  ],
+  "Hide details": ["Ocultar detalles", "Ocultar detalhes"]
 }

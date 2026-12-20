@@ -5,6 +5,9 @@ import { reason } from './reasons'
 /** The part of a node's answer that says why. A node can be set up to leave it out. */
 type Found = { diagnosticEventsXdr?: unknown[]; resultXdr?: unknown }
 
+/** The contract refused a call when it was simulated, so no transaction was sent. */
+export class Refused extends Error {}
+
 export class Undone extends Error {
   /** The transaction, to look it up on any explorer. */
   hash: string

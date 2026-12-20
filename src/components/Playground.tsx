@@ -22,13 +22,15 @@ import { isFreight, sources, type FreightKey, type Key } from '../sources'
 import type { Workspace } from '../useWorkspace'
 import { Evidence, Problem } from './ui'
 import { SourceCheck } from './SourceCheck'
+import { Refused } from '../undone'
+import { transactions } from '../../contracts/deployments/settlement.json'
 
 const amountText = (units: bigint) =>
   localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
 const nextDay = (iso: string) => new Date(Date.parse(iso) + 86400000).toISOString().slice(0, 10)
 
 type Order = { id: string; shipment: Key; date: string; amount: string }
-type Payment = { state: 'busy' } | { state: 'refused'; text: string }
+type Payment = { state: 'busy' } | { state: 'refused'; text: string; unsent: boolean }
 
 /** Settles the same order in the deployed freight contract, with test XLM. */
 function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: Workspace['log'] }) {
@@ -45,7 +47,7 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
       log(event(feed, 'Paid on Testnet', `${order.id} · ${amount} XLM`, 'ok'))
     } catch (e) {
       const text = e instanceof Error ? e.message : t('Payment failed.')
-      setPayment({ state: 'refused', text })
+      setPayment({ state: 'refused', text, unsent: e instanceof Refused })
       log(event(feed, 'Testnet refused payment', `${order.id} · ${text}`, 'warn'))
     }
   }
@@ -67,6 +69,16 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
       {payment?.state === 'refused' && (
         <div className="notice error" role="alert">
           {t('Contract:')} {label(payment.text)}
+          {payment.unsent && (
+            <p>
+              {t(
+                'It refused the order in a simulation, before anything was sent. This attempt has no transaction and paid nothing.',
+              )}{' '}
+              <a href={txUrl(transactions.duplicate.hash)} target="_blank" rel="noreferrer">
+                {t('See a refusal recorded on Stellar')} <ArrowUpRight size={13} />
+              </a>
+            </p>
+          )}
         </div>
       )}
       {receipt && (

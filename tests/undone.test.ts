@@ -2,7 +2,8 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { xdr } from '@stellar/stellar-sdk'
 import { note } from '../server/log'
-import { numbered, undone, Undone } from '../src/undone'
+import { send } from '../src/chain'
+import { numbered, Refused, undone, Undone } from '../src/undone'
 
 /**
  * What Testnet left in transaction 09134b4c…: two accounts registered an oracle in ledger
@@ -86,4 +87,23 @@ test('a problem is one line with its cause and its transaction, and nothing abou
   assert.match(line.why, /outside of the footprint/)
   assert.doesNotMatch(text, /s3cret|ana|cart/)
   assert.ok(Math.abs(Date.parse(line.at) - Date.now()) < 5000)
+})
+
+test('only a refusal in the simulation says that nothing was sent', async () => {
+  const simulated = Promise.reject(Error('HostError: Error(Contract, #101)'))
+  await assert.rejects(send(simulated), (error) => error instanceof Refused)
+  // The network received this one, so it has a transaction to show.
+  const received = Promise.resolve({
+    result: 0,
+    signAndSend: async () => ({
+      result: 0,
+      sendTransactionResponse: { hash: 'ab'.repeat(32) },
+      getTransactionResponse: { status: 'FAILED' },
+    }),
+  })
+  await assert.rejects(send(received), (error) => error instanceof Undone)
+  // A connection that drops says nothing about what the contract decided.
+  await assert.rejects(send(Promise.reject(Error('fetch failed'))), (error) => {
+    return !(error instanceof Refused)
+  })
 })

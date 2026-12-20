@@ -1,6 +1,6 @@
 import { offline } from './engine'
 import { LanguagePicker } from './components/LanguagePicker'
-import { localizedValue as valueText } from './format'
+import { localizedValue as valueText, txUrl } from './format'
 import { t, label, locale } from './i18n'
 import { useState } from 'react'
 import {
@@ -17,8 +17,9 @@ import {
 import { Globe } from './Globe'
 import courier from './courier.png'
 import { Brand } from './Relay'
+import { reading } from '../contracts/deployments/reader.json'
 import receipt from '../contracts/deployments/settlement.json'
-import { examplePages, sources, ODFL } from './sources'
+import { examplePages, sources } from './sources'
 
 function Postmark({ open }: { open: () => void }) {
   return (
@@ -151,10 +152,13 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
         </div>
         <div className="order">
           <p className="small-title">{t('One example of a contract that uses an oracle')}</p>
-          <h3>{t('Freight order #{id}', { id: payment.orderId })}</h3>
+          <h3>{t('Euro to yen · oracle #{id}', { id: reading.feed })}</h3>
           <p>
-            {t('A')} <strong>{rate}</strong> {t('container surcharge triggered a')}{' '}
-            <strong>{testAmount(payment.amount)}</strong> {t('payment on Stellar Testnet.')}
+            {t('A contract on Stellar Testnet read')}{' '}
+            <strong>
+              {reading.value.toLocaleString(locale())} {reading.unit}
+            </strong>{' '}
+            {t('per euro, a rate that the European Central Bank publishes on its website.')}
           </p>
           <button
             className="trace"
@@ -162,35 +166,33 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
             aria-controls="receipt-detail"
             onClick={() => setDetail(!detail)}
           >
-            {t(detail ? 'Hide calculation' : 'See the calculation')} <ChevronDown />
+            {t(detail ? 'Hide details' : 'What else can a contract do?')} <ChevronDown />
           </button>
         </div>
         <div className="stub">
-          <button className="portal" onClick={proof}>
-            {t('View Testnet proof')} <ArrowUpRight />
-          </button>
-          <button className="trace" onClick={() => create(ODFL)}>
+          <a className="portal" href={txUrl(reading.transaction)} target="_blank" rel="noreferrer">
+            {t('View transaction')} <ArrowUpRight />
+          </a>
+          <button className="trace" onClick={() => create(examplePages.rates)}>
             {t('Build this oracle')} <ArrowRight />
           </button>
         </div>
         <div hidden={!detail} id="receipt-detail">
           <p>
-            {t('Old Dominion listed two rates on the same page. The container order used')}{' '}
-            <strong>ODFL 705 ({rate})</strong>
-            {t('. The less-than-truckload rate of')} {valueText('ltl', fields.ltl.value)}
-            {t('% applied to a different shipment type.')}
-          </p>
-          <p>
-            <strong>
-              {testAmount(payment.base)} × {rate} = {testAmount(payment.amount)}
-            </strong>
-          </p>
-          <p>
             {t(
-              'The contract checked the service date and rejected a second payment for order #{id}.',
-              { id: payment.orderId },
+              'It can refuse a reading. This one gets nothing when the reading is too old, and does not accept an oracle that follows another rule.',
             )}
           </p>
+          <p>{t('It can also pay.')}</p>
+          <p>
+            {t(
+              "A second contract paid a surcharge of {amount} on a freight order of {base}, using the {rate} that an oracle read on a carrier's page. It checked the service date and rejected a second payment.",
+              { amount: testAmount(payment.amount), base: testAmount(payment.base), rate },
+            )}
+          </p>
+          <button className="trace" onClick={proof}>
+            {t('View Testnet proof')} <ArrowUpRight />
+          </button>
         </div>
       </div>
     </section>

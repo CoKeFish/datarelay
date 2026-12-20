@@ -14,7 +14,7 @@ import {
   webDecimals,
   type Origin,
 } from '../rule'
-import { intervalName, periods, isFreight, type Reading } from '../sources'
+import { intervalName, periods, type Reading } from '../sources'
 import { referenceUrl, tolerance } from '../alternatives'
 import type { Wallet } from '../useWallet'
 import { PasskeyForm } from './Account'
@@ -171,10 +171,7 @@ function DraftRow({
           })}
         </p>
       )}
-      <details
-        className="flow-more"
-        open={invalid || (!multiple && isFreight(origin.key)) || undefined}
-      >
+      <details className="flow-more" open={invalid || !multiple || undefined}>
         <summary>
           {multiple ? t('Details and name') : t('Source evidence')} ·{' '}
           {reading.sample ? t('Sample') : info.org}
@@ -458,7 +455,9 @@ export function Review({
             <input type="radio" name="owner" checked={!mine} onChange={() => setMine(false)} />
             <span className="field-description">
               <b>{t('Public')}</b>
-              <small>{t('DataRelay owns it. No sign-in.')}</small>
+              <small>
+                {t('DataRelay owns it. No sign-in. Everyone who asks for this number shares it.')}
+              </small>
             </span>
           </label>
           <label className="check-label">

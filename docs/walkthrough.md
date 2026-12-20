@@ -19,7 +19,7 @@ Any contract can read an oracle. This example pays the fuel surcharge of a freig
 
 1. Select **See a contract pay with an oracle** from the publication result, or open **Payments**. Choose **Use the public container rate**: it brings the surcharge that the carrier Old Dominion publishes for containers. Check the ID under **Rate oracle**. The order starts at 1,000 test XLM and the first day of the selected rate. The December 16, 2026 rate of 62.30% gave 623 test XLM. A later week can differ.
 2. Select **Verify source**. Old Dominion does not let other sites read its page from a browser, so open **Old Dominion** and copy the whole paragraph from **CONTAINER SHIPMENTS** through **ODFL 705 TARIFF ONLY**. Select **Compare pasted text**. The comparison reports the Testnet sequence, rate and dates. Review any difference before paying.
-3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract refuses a mismatched shipment. **Expired rate** selects a day outside the displayed period.
+3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract refuses a mismatched shipment in a simulation, so there is no transaction and nothing is paid. The page links to [a refusal that did reach the network](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b). **Expired rate** selects a day outside the displayed period.
 4. Choose **Valid order** and pay. Check the order ID, oracle ID and transaction link. **Test duplicate payment** retries the same order. A stored receipt prevents a second transfer.
 
 ### Check a source independently

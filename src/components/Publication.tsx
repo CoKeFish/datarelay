@@ -105,10 +105,13 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
       : reused
         ? t('Existing oracles were reused.')
         : renewed.length === 1 && feeds.length === 1
-          ? t('Oracle #{id} already existed. Your reading is its number {n}.', {
-              id: renewed[0].chain!.id,
-              n: renewed[0].chain!.seq,
-            })
+          ? t(
+              'Public oracles are shared. #{id} already reads this number, and your reading is its number {n}.',
+              {
+                id: renewed[0].chain!.id,
+                n: renewed[0].chain!.seq,
+              },
+            )
           : t('Reading confirmed.'),
   }[phase]
   const sharedTx =

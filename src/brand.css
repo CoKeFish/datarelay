@@ -168,6 +168,15 @@ a:focus-visible {
 .portal:hover {
   background: var(--accent);
 }
+a.portal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .portal .lucide {
   stroke-width: 2.3;
   width: 18px;
@@ -678,6 +687,11 @@ a:focus-visible {
   }
   .order p {
     margin-top: 28px;
+  }
+  /* The stamp shares this corner of the card. */
+  .order .small-title {
+    margin-top: 0;
+    padding-right: 96px;
   }
   .postage {
     align-self: start;

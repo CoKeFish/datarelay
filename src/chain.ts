@@ -13,7 +13,7 @@ import bridge from '../contracts/deployments/bridge.json'
 import { reason } from './reasons'
 import { definition, rulePreimage, toObservation, type Limits, type Origin } from './rule'
 import type { Reading } from './sources'
-import { Undone, undone } from './undone'
+import { Refused, Undone, undone } from './undone'
 
 // Nothing here can reach an account that holds real money.
 export const rpcUrl = 'https://soroban-testnet.stellar.org'
@@ -191,7 +191,8 @@ function explain(error: unknown): Error {
   if (error instanceof Undone) return error
   const text = error instanceof Error ? error.message : String(error)
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1])
-  return Error(reason[code] ?? 'Testnet rejected the transaction. ' + text.slice(0, 160))
+  if (reason[code]) return new Refused(reason[code])
+  return Error('Testnet rejected the transaction. ' + text.slice(0, 160))
 }
 export async function send<T>(prepare: Promise<Prepared<T>>) {
   try {

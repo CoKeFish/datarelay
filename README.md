@@ -18,9 +18,9 @@ With DataRelay you paste the address. An AI agent finds the numbers that matter 
 
 ## Try it in 2 minutes
 
-1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro rates of the European Central Bank. Pick a currency, choose **Review data** and compare the value with the excerpt of the page.
-2. Under **Who owns it?**, keep **Public**, which needs no sign-in. Or choose **Mine, with a passkey**: your fingerprint, face or PIN opens a Stellar wallet that owns the oracle. Select **Create and publish**, then **View transaction**.
-3. Choose **See a contract pay with an oracle**, then **Use the public container rate**. This example contract pays the fuel surcharge of a freight order. With **Wrong category**, the order is refused. With **Valid order**, it reads the oracle and pays in test XLM. **Test duplicate payment** shows it refuse to pay twice.
+1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. It opens the euro rates of the European Central Bank. Pick a currency, choose **Review data** and compare the value with the text of the page, under **Source evidence**.
+2. Under **Who owns it?**, keep **Public**, which needs no sign-in. Public oracles are shared: if someone already asked for that number, you publish the next reading of the same oracle. For one of your own, choose **Mine, with a passkey** and **Create a passkey**: your fingerprint, face or PIN opens a Stellar wallet that owns it. Select **Create and publish**, then **View transaction**.
+3. Choose **See a contract pay with an oracle**, then **Use the public container rate**. This example contract pays the fuel surcharge of a freight order. Choose **Wrong category** and select **Pay on Testnet with test XLM**: the contract refuses the order in a simulation, so nothing is sent. Choose **Valid order** and select it again: the contract reads the oracle and pays. **Test duplicate payment** shows it refuse to pay twice.
 
 After publishing, the page also offers an optional deposit for the next updates, held in a Trustless Work escrow and priced with Reflector.
 
@@ -41,8 +41,8 @@ The [evidence tables](docs/walkthrough.md#proof-on-testnet) list the individual 
 
 ## How it works
 
-1. **Read.** The [reader](docs/reading.md) records where the number is in a table, text, JSON or XML, never its value. [The agent](docs/hosting.md#the-agent) chooses what to offer and writes the name, unit and scale. It takes no part in later readings. A page drawn by scripts opens in a browser on our server.
-2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication costs about 0.11 test XLM, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
+1. **Read.** The [reader](docs/reading.md) records where the number is in a table, text, JSON or XML, never its value. [The agent](docs/hosting.md#the-agent) chooses what to offer and writes the name, unit and scale. It takes no part in later readings. An excerpt of the public page goes to OpenAI, or to another AI provider when OpenAI fails. A page drawn by scripts opens in a browser on our server.
+2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication costs about 0.1 test XLM, which the network sets, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
 3. **Consume.** A contract calls `get_latest`, or `get_group_latest` for up to eight values. It gets nothing when the reading is too old.
 
 [Oracle Studio](docs/studio.md) is an optional layer for contracts that want two sources to agree, or several publishers to sign. Copy the XLM/USD example to a draft to test a different tolerance without signing.
