@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
   Activity,
@@ -44,12 +44,14 @@ import {
   fixed,
   formatFixed,
   obstruction,
+  readingIssues,
   studioHash,
   studioId,
   target,
   toListed,
   validId,
   type Draft,
+  type ReadingIssue,
   type Snapshot,
   type Source,
 } from '../studio'
@@ -85,6 +87,41 @@ function duration(value: string) {
   const n = Number(value)
   if (!Number.isSafeInteger(n) || n <= 0) return value + ' s'
   return n % 3600 === 0 ? n / 3600 + ' h' : n % 60 === 0 ? n / 60 + ' min' : n + ' s'
+}
+function elapsed(seconds: bigint) {
+  const hours = seconds / 3600n
+  const minutes = (seconds / 60n) % 60n
+  const rest = seconds % 60n
+  return [hours && hours + '\u00a0h', minutes && minutes + '\u00a0min', rest && rest + '\u00a0s']
+    .filter(Boolean)
+    .join(' ')
+}
+function ReadingDetails({ issues }: { issues: ReadingIssue[] }) {
+  return issues.map((item) => {
+    const { id } = item
+    if (item.kind === 'expired') {
+      const key = item.registry
+        ? 'Age {age} · Registry limit {limit}'
+        : 'Age {age} · Policy limit {limit}'
+      return (
+        <p key={id}>
+          <strong className="studio-bad">
+            {t('The reading from oracle #{id} expired {excess} ago.', {
+              id,
+              excess: elapsed(item.excess),
+            })}
+          </strong>
+          <small>{t(key, { age: elapsed(item.age), limit: elapsed(item.limit) })}</small>
+        </p>
+      )
+    }
+    const message = {
+      paused: 'Oracle #{id} is paused.',
+      missing: 'Oracle #{id} has no current reading.',
+      version: 'Oracle #{id} has no reading for the current version.',
+    } as const
+    return <p key={id}>{t(message[item.kind], { id })}</p>
+  })
 }
 function Comparison({ sources, limit }: { sources: Source[]; limit: string }) {
   const gap = largestGap(sources)
@@ -133,7 +170,7 @@ const issue = {
   limits: 'Check the limits, tolerance and decimal places.',
   time: 'Use whole seconds. The time gap cannot exceed the maximum age.',
   votes: 'Use distinct Stellar accounts and a majority of at least two.',
-  unavailable: 'A reading is missing, paused or too old.',
+  unavailable: 'A required reading is unavailable.',
   range: 'The primary value is outside the allowed range.',
   changed: 'A source rule changed. Review the new rule before saving.',
   skew: 'The readings are too far apart in time.',
@@ -212,6 +249,7 @@ function SourceRow({ item, remove }: { item: Source; remove?: () => void }) {
 // Keep edits in this tab's memory only. On return, fetch fresh observations and
 // compare the saved revision before allowing a write. Never cache a signed vote.
 type Edits = { account: string; draft: Draft; tab: Tab; revision?: number; versions: number[] }
+type PolicyCheck = { time: number; value: string; reason: Message | ReadingIssue[]; seq: string }
 const edits = new Map<string, Edits>()
 function initialPolicy(address: string) {
   const last = Array.from(edits.keys())
@@ -241,9 +279,7 @@ export function Studio({ feeds, now, create }: Props) {
   const [tab, section] = useState<Tab>(resume?.tab ?? 'Overview')
   const [checking, setChecking] = useState(false)
   const [every, setEvery] = useState(0)
-  const [observed, setObserved] = useState<
-    { time: number; value: string; reason?: Message; seq: string }[]
-  >([])
+  const [observed, setObserved] = useState<PolicyCheck[]>([])
   const { id, owner } = active
   function refresh() {
     if (dirty) setResume(edits.get(id) ?? resume)
@@ -326,7 +362,7 @@ export function Studio({ feeds, now, create }: Props) {
           const problem = policy
             ? obstruction(policy, s.sources, Math.floor(s.checked / 1000))
             : undefined
-          const reason: Message | undefined = problem
+          const reason: Message = problem
             ? issue[problem]
             : !policy
               ? 'Preview'
@@ -340,7 +376,10 @@ export function Studio({ feeds, now, create }: Props) {
               {
                 time: s.checked,
                 value: rendered(s.sources[0]),
-                reason,
+                reason:
+                  policy && problem === 'unavailable'
+                    ? readingIssues(policy, s.sources, Math.floor(s.checked / 1000))
+                    : reason,
                 seq: String(s.sources[0].feed.seq),
               },
               ...list,
@@ -480,7 +519,7 @@ export function Studio({ feeds, now, create }: Props) {
 type EditorProps = {
   every: number
   setEvery: (seconds: number) => void
-  observed: { time: number; value: string; reason?: Message; seq: string }[]
+  observed: PolicyCheck[]
   id: string
   owner: string
   snapshot: Snapshot
@@ -560,10 +599,9 @@ function Editor({
   }, [dirty, readonly, conflict, id, address, draft, before, sources, tab])
   const fields = invalidFields(draft, first.feed.rule.decimals)
   const p = buildPolicy(draft, sources)
-  const problem =
-    typeof p === 'string'
-      ? p
-      : obstruction(dirty || !config ? p : config.policy, sources, Math.floor(now / 1000))
+  const policy = typeof p === 'string' || dirty || !config ? p : config.policy
+  const seconds = Math.floor(Math.max(now, s.checked) / 1000)
+  const problem = typeof policy === 'string' ? policy : obstruction(policy, sources, seconds)
   const votes = dirty ? [] : currentVotes(s)
   const threshold = draft.threshold
   const count = threshold ? votes.length + ' / ' + draft.publishers.length : t('Off')
@@ -572,12 +610,19 @@ function Editor({
     .slice(1)
     .find((source) => primaryAsset && priceAsset(source) && primaryAsset !== priceAsset(source))
   const mismatched = Boolean(mismatch)
+  const details =
+    !conflict && !mismatched && problem === 'unavailable' && typeof policy !== 'string'
+      ? readingIssues(policy, sources, seconds)
+      : []
   const accepted =
     !problem && !dirty && !mismatched && s.accepted && s.accepted.seq === first.reading?.seq
   const invalid = typeof p === 'string'
   const preview = dirty || !config
   const limits = first.feed.rule
-  const options = directory.filter((row) => !referenceIssue(sources, row))
+  const options = useMemo(
+    () => directory.filter((row) => !referenceIssue(sources, row)),
+    [directory, sources],
+  )
   const canVote = Boolean(
     !dirty &&
     config &&
@@ -826,9 +871,26 @@ function Editor({
               ) : null}
               {t(status)}
             </strong>
-            {!mismatched && <Comparison sources={sources} limit={draft.tolerance} />}
-            <p>{reason}</p>
+            {!mismatched && !details.length && (
+              <Comparison sources={sources} limit={draft.tolerance} />
+            )}
+            <p className={details.length ? 'studio-sr' : undefined}>{reason}</p>
           </div>
+          {!!details.length && (
+            <>
+              <ReadingDetails issues={details} />
+              {details.some((item) => item.kind === 'expired' && !item.registry) && !readonly && (
+                <button
+                  className="flat studio-fix"
+                  disabled={pending}
+                  onClick={() => navigate('Rules', 'studio-age')}
+                >
+                  {t('Review {field} in {tab}', { field: t('Maximum age'), tab: t('Rules') })}
+                  <ArrowRight />
+                </button>
+              )}
+            </>
+          )}
           {fixLink}
           {threshold > 0 && (
             <div className="studio-stat">
@@ -1225,7 +1287,13 @@ function Editor({
                     <b>{item.value}</b> · {t('Sequence')} {item.seq}
                     <small>{stamp(item.time)}</small>
                   </div>
-                  <span>{item.reason && t(item.reason)}</span>
+                  {typeof item.reason === 'string' ? (
+                    <span>{t(item.reason)}</span>
+                  ) : (
+                    <div>
+                      <ReadingDetails issues={item.reason} />
+                    </div>
+                  )}
                 </div>
               ))}
               <h3>Stellar Testnet</h3>

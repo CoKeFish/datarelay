@@ -10,6 +10,7 @@ import {
   invalidFields,
   largestGap,
   priceAsset,
+  readingIssues,
   referenceIssue,
   studioSearchKey,
   toListed,
@@ -224,6 +225,50 @@ test('Preview checks source freshness, range, periods and inclusive comparison b
   other.feed.paused = true
   assert.equal(obstruction(settings, [pair[0], other], 10000), 'unavailable')
 })
+test('Expiry names every late oracle and uses the tighter age limit, inclusive to the second', () => {
+  const primary = source('208')
+  const ref = source('210')
+  ref.feed.rule.max_age = 25n
+  const rule = { ...settings, max_age: 30n }
+  const sources = [primary, ref]
+  assert.deepEqual(readingIssues(rule, sources, 10025), [])
+  assert.equal(obstruction(rule, sources, 10025), undefined)
+  const late = { id: '210', kind: 'expired', age: 30n, limit: 25n, excess: 5n, registry: true }
+  assert.deepEqual(readingIssues(rule, sources, 10030), [late])
+  assert.equal(obstruction(rule, sources, 10030), 'unavailable')
+  assert.deepEqual(readingIssues(rule, sources, 10031), [
+    { id: '208', kind: 'expired', age: 31n, limit: 30n, excess: 1n, registry: false },
+    { ...late, age: 31n, excess: 6n },
+  ])
+})
+
+test('A historical timestamp can explain expiry without restoring a withheld reading', () => {
+  const old = source('208')
+  old.reading = undefined
+  old.lastObservedAt = 10000n
+  assert.deepEqual(readingIssues(settings, [old], 13601), [
+    { id: '208', kind: 'expired', age: 3601n, limit: 3600n, excess: 1n, registry: true },
+  ])
+  assert.deepEqual(readingIssues(settings, [old], 10001), [{ id: '208', kind: 'missing' }])
+  assert.equal(obstruction(settings, [old, pair[1]], 10001), 'unavailable')
+  assert.equal(largestGap([old, pair[1]]), undefined)
+  assert.equal(toListed(old).value, undefined)
+})
+
+test('Missing, paused and wrong-version readings are distinguished from expiry', () => {
+  const missing = source('208')
+  missing.reading = undefined
+  const paused = source('210')
+  paused.feed.paused = true
+  const changed = source('211')
+  changed.feed.version++
+  assert.deepEqual(readingIssues(settings, [missing, paused, changed], 14000), [
+    { id: '208', kind: 'missing' },
+    { id: '210', kind: 'paused' },
+    { id: '211', kind: 'version' },
+  ])
+})
+
 test('A new reference sequence or policy revision hides votes even when prices match', () => {
   const voters = policy.publishers.slice(0, 2)
   const s: Snapshot = {

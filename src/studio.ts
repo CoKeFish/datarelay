@@ -34,7 +34,7 @@ export type Entry = {
   votes: number
   threshold: number
 }
-export type Source = { id: string; feed: ChainFeed; reading?: Observation }
+export type Source = { id: string; feed: ChainFeed; reading?: Observation; lastObservedAt?: bigint }
 export type Snapshot = {
   sources: Source[]
   config?: Config
@@ -225,24 +225,45 @@ export function buildPolicy(
     threshold,
   }
 }
+export type ReadingIssue =
+  | { id: string; kind: 'paused' | 'missing' | 'version' }
+  | { id: string; kind: 'expired'; age: bigint; limit: bigint; excess: bigint; registry: boolean }
+
+export function readingIssues(p: Policy, sources: Source[], now: number): ReadingIssue[] {
+  const issues: ReadingIssue[] = []
+  for (const { id, feed, reading, lastObservedAt } of sources) {
+    if (feed.paused) {
+      issues.push({ id, kind: 'paused' })
+      continue
+    }
+    if (reading && reading.version !== feed.version) {
+      issues.push({ id, kind: 'version' })
+      continue
+    }
+    const registry = feed.rule.max_age <= p.max_age
+    const limit = registry ? feed.rule.max_age : p.max_age
+    const at = reading?.observed_at ?? lastObservedAt
+    if (at !== undefined && BigInt(now) - at > limit) {
+      const age = BigInt(now) - at
+      issues.push({ id, kind: 'expired', age, limit, excess: age - limit, registry })
+    } else if (!reading) {
+      issues.push({ id, kind: 'missing' })
+    }
+  }
+  return issues
+}
+
 export function obstruction(p: Policy, sources: Source[], now: number) {
   const first = sources[0]?.reading
   if (sources.length !== p.feeds.length) return 'unavailable'
   if (sources.some((s, i) => s.feed.version !== p.versions[i] || s.id !== String(p.feeds[i])))
     return 'changed'
-  if (!first) return 'unavailable'
+  if (!first || readingIssues(p, sources, now).length) return 'unavailable'
   if (first.value < p.minimum || first.value > p.maximum) return 'range'
   const abs = (x: bigint) => (x < 0n ? -x : x)
-  for (const [i, s] of sources.entries()) {
+  for (const s of sources) {
     const r = s.reading
-    if (
-      !r ||
-      s.feed.paused ||
-      r.version !== p.versions[i] ||
-      BigInt(now) - r.observed_at > s.feed.rule.max_age ||
-      BigInt(now) - r.observed_at > p.max_age
-    )
-      return 'unavailable'
+    if (!r) return 'unavailable'
     if (r.start_day !== first.start_day || r.end_day !== first.end_day) return 'period'
     if (abs(r.observed_at - first.observed_at) > p.skew) return 'skew'
     if (abs(r.value - first.value) > p.tolerance) return 'tolerance'

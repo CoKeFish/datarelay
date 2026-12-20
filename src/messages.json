@@ -131,9 +131,30 @@
   ],
   "Oracle Studio": ["Oracle Studio", "Oracle Studio"],
   "Advanced settings": ["Configuración avanzada", "Configurações avançadas"],
-  "A reading is missing, paused or too old.": [
-    "Falta una lectura, está pausada o caducó.",
-    "Uma leitura está ausente, pausada ou vencida."
+  "A required reading is unavailable.": [
+    "Una lectura necesaria no está disponible.",
+    "Uma leitura necessária está indisponível."
+  ],
+  "The reading from oracle #{id} expired {excess} ago.": [
+    "La lectura del oráculo #{id} caducó hace {excess}.",
+    "A leitura do oráculo #{id} expirou há {excess}."
+  ],
+  "Age {age} · Registry limit {limit}": [
+    "Antigüedad {age} · Límite del registro {limit}",
+    "Idade {age} · Limite do registro {limit}"
+  ],
+  "Age {age} · Policy limit {limit}": [
+    "Antigüedad {age} · Límite de la política {limit}",
+    "Idade {age} · Limite da política {limit}"
+  ],
+  "Oracle #{id} is paused.": ["El oráculo #{id} está pausado.", "O oráculo #{id} está pausado."],
+  "Oracle #{id} has no current reading.": [
+    "El oráculo #{id} no tiene una lectura vigente.",
+    "O oráculo #{id} não tem uma leitura atual."
+  ],
+  "Oracle #{id} has no reading for the current version.": [
+    "El oráculo #{id} no tiene una lectura para la versión actual.",
+    "O oráculo #{id} não tem uma leitura para a versão atual."
   ],
   "A source rule changed. Review the new rule before saving.": [
     "Cambió la regla de una fuente. Revísala antes de guardar.",

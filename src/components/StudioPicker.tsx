@@ -79,7 +79,8 @@ export function StudioPicker({ feeds, directory, id, pending, open }: Props) {
   }
   function choose(key: string) {
     close()
-    open(key)
+    // Opening a feed starts a personal policy. Reselecting it must keep the current owner.
+    if (key !== id) open(key)
   }
   return (
     <div
@@ -130,8 +131,11 @@ export function StudioPicker({ feeds, directory, id, pending, open }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && found.length && !e.nativeEvent.isComposing)
-                choose(validId(term) ? term : found[0][0])
+              if (e.key === 'Enter' && found.length && !e.nativeEvent.isComposing) {
+                // Focus returns to the trigger. Do not activate it with the same Enter.
+                e.preventDefault()
+                choose(found[0][0])
+              }
             }}
           />
           <div className="studio-results">
