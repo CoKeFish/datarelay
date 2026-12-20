@@ -4,7 +4,7 @@ Studio lets a consumer decide when to trust a reading. A policy belongs to the a
 
 ## Try the example
 
-1. [Start the app locally](../README.md#run-it-locally) and open **Oracle Studio** or append `/#studio` to the local URL. Reading a policy needs no wallet.
+1. Open [Oracle Studio](https://datarelay-stellar.vercel.app/#studio). Reading a policy needs no wallet.
 2. Open **History**. The [configuration](https://stellar.expert/explorer/testnet/tx/d230f991bfb30694cf6c171ec0a337e8331c73be1280eb70aff804ee5ecd0679) required two of three publishers for Old Dominion oracle 208. The [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) left sequence 1 pending. The [second vote](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56) released 62.30%.
 3. Check **Overview** for the current result. A newer sequence or expiry can make the historical example unavailable. Choose **Open my policy** to configure your own rules for the same feed, or open another published oracle by ID.
 

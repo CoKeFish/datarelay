@@ -82,7 +82,7 @@ The [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJ
 
 ## Oracle Studio
 
-Run the app locally and open `/#studio` to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
+Open [Oracle Studio](https://datarelay-stellar.vercel.app/#studio) to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
 
 For oracle 208, the [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) left 62.30% pending. The [second vote](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56) met the two-of-three threshold. One test runner controlled all three publisher accounts. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).
 
