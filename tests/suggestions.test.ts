@@ -265,10 +265,15 @@ test('the figure of each record of an indicators API is offered, first ones firs
       '}',
     'application/json',
   )
-  const { suggestions } = guidanceFor(api, 'es')
+  const { suggestions, fields } = guidanceFor(api, 'es')
   assert.deepEqual(
     suggestions.map((i) => api.candidates[i].value),
     [41590.13, 1012.7, 9.98],
+  )
+  // Each one by the name of its record, instead of three times "value".
+  assert.deepEqual(
+    suggestions.map((i) => fields[i].name),
+    ['Unidad de fomento (UF)', 'Dólar observado', 'Tasa de desempleo'],
   )
 })
 test('a name that was cut in the middle of a word starts at the next word', () => {

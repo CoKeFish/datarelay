@@ -122,6 +122,10 @@ test('a number is named the way a person would say it, with words from its rule 
     nameOf({ kind: 'offer', packageId: '82712', currency: 'COP', metric: 'price' }),
     'Price · package 82712',
   )
+  // "uf · valor" says no more than "uf", and the name of the record says it best.
+  assert.equal(nameOf(json('uf', 'valor')), 'uf')
+  assert.equal(nameOf(json('uf', 'valor'), 'Unidad de fomento (UF)'), 'Unidad de fomento (UF)')
+  assert.equal(nameOf(json('blue', 'compra'), 'Blue'), 'Blue · compra')
   // With nothing left to say, the exact position is the name.
   assert.equal(nameOf(json('data')), locatorText(json('data')))
 })
@@ -133,7 +137,7 @@ test('a price takes the market that its address names, only when its own name sa
     return describeListed(listed).title
   }
   const coinbase = 'https://api.coinbase.com/v2/prices/XLM-USD/spot'
-  assert.equal(title(coinbase, 'data', 'amount'), 'XLM / USD · amount')
+  assert.equal(title(coinbase, 'data', 'amount'), 'XLM / USD')
   const bitstamp = 'https://www.bitstamp.net/api/v2/ticker/xlmusd/'
   assert.equal(title(bitstamp, 'last'), 'XLM / USD · last')
   assert.equal(title(bitstamp, 'volume'), 'volume')

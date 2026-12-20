@@ -24,6 +24,10 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   const registry = {
     feed_id: async ({ name }: { name: string }) => ({ result: name.startsWith('v') ? 212n : 211n }),
     get_feed: async () => ({ result: { rule, seq: 4n, version: 1 } }),
+    // The registry refuses the reading of now, so the last one it has is shown.
+    publish_batch: async () => {
+      throw Error('ExcessiveChange')
+    },
     get_latest: async () => ({
       result: available
         ? {
@@ -40,12 +44,13 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   t.mock.method(contract.Client, 'from', async () => registry)
   t.mock.method(rpcServer, 'getAccount', async () => ({}))
   // The oracle number is made up. On the real network it belongs to someone's oracle.
-  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 200_000 }))
+  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 200_000, closeTime: 2000 }))
   const asked = t.mock.method(rpcServer, 'getEvents', async () => ({ events: [] }))
   const service = createService(signer.secret(), 'parser', async () => ({
     time: 2000000,
     value: 173,
     evidence: 'source',
+    hash: '11'.repeat(32),
     sample: false,
   }))
   const create = async () =>
@@ -65,6 +70,52 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   assert.equal(missing.observedAt, 0)
   rule.max_delta = limitsFor(origin, 0, null).maxDelta
   assert.equal((await create()).id, '212')
+})
+
+test('an oracle that already exists gets the reading of whoever asks, once a minute', async (t) => {
+  const signer = Keypair.random()
+  const origin: Origin = { key: 'container' }
+  const rule = await buildRule(origin, signer.publicKey(), 'parser', limitsFor(origin, 62), 10800)
+  let seq = 4n
+  const sent: { feed_id: bigint; seq: bigint; value: bigint }[][] = []
+  const registry = {
+    feed_id: async () => ({ result: 208n }),
+    get_feed: async () => ({ result: { rule, seq, version: 1 } }),
+    get_latest: async () => ({ result: undefined }),
+    publish_batch: async ({ readings }: { readings: (typeof sent)[number] }) => ({
+      async signAndSend() {
+        sent.push(readings)
+        seq += 1n
+        return {
+          sendTransactionResponse: { hash: 'ab' + seq },
+          getTransactionResponse: { status: 'SUCCESS' },
+        }
+      },
+    }),
+  }
+  t.mock.method(contract.Client, 'from', async () => registry)
+  t.mock.method(rpcServer, 'getAccount', async () => ({}))
+  const closeTime = Math.floor(Date.now() / 1000) + 60
+  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 200_000, closeTime }))
+  const reading = { value: 62.3, start: '2026-12-16', end: '2026-12-22', evidence: 'source' }
+  const hash = '11'.repeat(32)
+  const service = createService(signer.secret(), 'parser', async () => ({
+    ...reading,
+    hash,
+    time: Date.now(),
+    sample: false,
+  }))
+  const create = async () =>
+    (await service.create({ origins: [origin], minutes: 60, change: 0.25 })).feeds[0]
+  const made = await create()
+  assert.deepEqual([made.id, made.reused, made.renewed], ['208', true, true])
+  assert.deepEqual([made.seq, made.tx], ['5', 'ab5'])
+  assert.equal(made.confirmed?.value, 62.3)
+  assert.equal(made.confirmed?.start, '2026-12-16')
+  assert.deepEqual([sent.length, sent[0][0].value, sent[0][0].seq], [1, 6230n, 5n])
+  // Asked again right away, it shows the same publication instead of paying for another.
+  const again = await create()
+  assert.deepEqual([again.seq, again.tx, sent.length], ['5', 'ab5', 1])
 })
 
 test('work asked at once runs one piece at a time, in order', async () => {

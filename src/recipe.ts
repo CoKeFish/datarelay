@@ -21,6 +21,9 @@ export type OfferMetric = 'price' | 'original' | 'discount'
 /** The most characters kept of a label, a row name or the words before a number. */
 export const maxLabel = 80
 
+/** A key that only says "here is the figure". What it measures is said somewhere else. */
+export const figureKey = /^(value|valor|amount|importe|monto)$/i
+
 export type Locator =
   | { kind: 'offer'; packageId: string; currency: string; metric: OfferMetric }
   // Each step is a key. In a list it is a position, or a row step such as "?symbol=XLM".
@@ -57,6 +60,8 @@ export type Candidate = {
   /** A guess from the symbol next to the number. The owner can change it. */
   unit: string
   spot?: Spot
+  /** What the source itself calls the number: a field of its record, or the label of its box. */
+  name?: string
   /** The number is the whole text of its element: a value on display, not a mention. */
   alone?: true
 }

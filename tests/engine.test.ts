@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type * as Engine from '../src/engine'
 import { definition, rulePreimage, type Origin } from '../src/rule'
 import type { Reading } from '../src/sources'
+import type { Wallet } from '../src/useWallet'
 
 // Vite injects these values in the browser build.
 let engine: typeof Engine
@@ -41,6 +42,16 @@ const yen = {
   },
 } satisfies Origin
 
+/** A browser where nobody signed in. */
+const noWallet: Wallet = {
+  who: undefined,
+  busy: false,
+  error: '',
+  async signUp() {},
+  async signIn() {},
+  signOut() {},
+}
+
 test('review keeps the table heading without changing the recipe or the rule identity', async () => {
   const { Review } = await import('../src/components/Review')
   const legacy = { ...yen, web: { ...yen.web, tableLabel: undefined } }
@@ -58,6 +69,7 @@ test('review keeps the table heading without changing the recipe or the rule ide
           },
         ],
         minutes: 60,
+        wallet: noWallet,
         add() {},
         back() {},
       }),

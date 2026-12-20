@@ -5,10 +5,47 @@ import { label, t } from '../i18n'
 import type { Wallet } from '../useWallet'
 import { ModalBox } from './ui'
 
+/** Create a passkey, or use the one this person already has. */
+export function PasskeyForm({ wallet }: { wallet: Wallet }) {
+  const [name, setName] = useState('')
+  const { busy, error } = wallet
+  const create = () => void wallet.signUp(name.trim() || 'DataRelay')
+  return (
+    <>
+      <label>
+        {t('A name for this passkey (optional)')}
+        <input
+          maxLength={40}
+          value={name}
+          placeholder="DataRelay"
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            // Inside a longer form, Enter would send that form instead.
+            e.preventDefault()
+            if (!busy) create()
+          }}
+        />
+      </label>
+      {error && (
+        <div className="notice error" role="alert">
+          {label(error)}
+        </div>
+      )}
+      <button type="button" className="primary wide" disabled={busy} onClick={create}>
+        {busy ? <RefreshCw className="spin" /> : <KeyRound />}
+        {t('Create a passkey')}
+      </button>
+      <button type="button" className="wide" disabled={busy} onClick={() => void wallet.signIn()}>
+        {t('I already have one')}
+      </button>
+    </>
+  )
+}
+
 /** Sign in with a passkey to own oracles. Without it, every oracle is public. */
 export function Account({ wallet, close }: { wallet: Wallet; close: () => void }) {
-  const [name, setName] = useState('')
-  const { who, busy, error } = wallet
+  const { who } = wallet
   return (
     <ModalBox title={who ? t('Your wallet') : t('Sign in')} close={close}>
       {who ? (
@@ -37,31 +74,7 @@ export function Account({ wallet, close }: { wallet: Wallet; close: () => void }
               'A passkey is kept by your device and unlocked with your fingerprint, face or PIN. It controls a wallet on Stellar Testnet that owns your oracles. There is no password and nothing to install.',
             )}
           </p>
-          <label>
-            {t('A name for this passkey')}
-            <input
-              maxLength={40}
-              value={name}
-              placeholder={t('For example, your name')}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          {error && (
-            <div className="notice error" role="alert">
-              {label(error)}
-            </div>
-          )}
-          <button
-            className="primary wide"
-            disabled={busy || !name.trim()}
-            onClick={() => void wallet.signUp(name.trim())}
-          >
-            {busy ? <RefreshCw className="spin" /> : <KeyRound />}
-            {t('Create a passkey')}
-          </button>
-          <button className="wide" disabled={busy} onClick={() => void wallet.signIn()}>
-            {t('I already have one')}
-          </button>
+          <PasskeyForm wallet={wallet} />
           <p className="hint">
             {t(
               'Without signing in you can still create oracles. They are public and DataRelay owns them.',

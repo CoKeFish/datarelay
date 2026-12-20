@@ -1,6 +1,6 @@
 // What the public directory shows for each oracle of the registry. Everything comes from
 // the chain: nobody has to sign in to read it, and no name is invented for it.
-import { decodeSource, locatorText, type Locator } from './recipe'
+import { decodeSource, figureKey, locatorText, type Locator } from './recipe'
 import { refreshSeconds } from './rule'
 import { keys, sources, type Key } from './sources'
 
@@ -32,7 +32,15 @@ export const isFresh = (item: Listed, now: number) =>
 export const checkedEvery = (item: Listed) => refreshSeconds(item.maxAge)
 
 /** Steps of a JSON address that only hold other data and say nothing about the number. */
-const holders = new Set(['data', '_embedded', 'records', 'results', 'result', 'items', 'rows'])
+export const holders = new Set([
+  'data',
+  '_embedded',
+  'records',
+  'results',
+  'result',
+  'items',
+  'rows',
+])
 const spaced = (key: string) =>
   key
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -56,25 +64,35 @@ export function nameOf(locator: Locator, label?: string) {
     const row = [locator.row, locator.table].filter(Boolean).join(' · ')
     return apart(label || row || locatorText(locator))
   }
-  if (locator.kind !== 'json') return locatorText(locator)
+  if (locator.kind !== 'json') return label || locatorText(locator)
+  const key = locator.path.at(-1) ?? ''
+  // The record of the number has a name of its own, such as "Unidad de fomento (UF)".
+  if (label) return figureKey.test(key) ? label : label + ' · ' + spaced(key)
   const parts = locator.path
     // A row step such as "?code=AQUA" is known by its value.
     .map((step) => (step.startsWith('?') ? step.slice(step.indexOf('=') + 1) : step))
     .filter((step) => !holders.has(step))
     .map(spaced)
     .filter(Boolean)
+  // "uf · valor" says no more than "uf".
+  if (parts.length > 1 && figureKey.test(key)) parts.pop()
   return parts.length ? parts.join(' · ') : locatorText(locator)
 }
 
 /** Field names that many price services share. Alone they do not say the price of what. */
-const bare = new Set(['amount', 'close', 'last', 'price', 'rate', 'value'])
+const bare = /^(amount|close|last|price|rate|value)$/i
 /** The market that an address names, such as "XLM-USD" or "xlmusd". */
 const market =
   /[/=]([a-z]{3,5})[-_]?(usd|usdc|usdt|eur|gbp|jpy|brl|clp|cop|mxn|ars|try)(?=[/&.]|$)/i
 function named(title: string, url: string) {
-  const pair = bare.has(title.toLowerCase()) && market.exec(url)
-  return pair ? `${pair[1]} / ${pair[2]}`.toUpperCase() + ' · ' + title : title
+  const pair = bare.test(title) && market.exec(url)
+  if (!pair) return title
+  const name = `${pair[1]} / ${pair[2]}`.toUpperCase()
+  return figureKey.test(title) ? name : name + ' · ' + title
 }
+/** The name of a number: its own, with the market of its address when that says too little. */
+export const titleOf = (locator: Locator, url: string, label?: string) =>
+  named(nameOf(locator, label), url)
 
 /** What an oracle reads, in words: where the number is, and on which site. */
 export function describeListed({ category, source, label }: Listed) {
@@ -83,7 +101,7 @@ export function describeListed({ category, source, label }: Listed) {
   const recipe = category === 'web' ? decodeSource(source) : null
   if (!recipe) return { title: category, host: '', url: '' }
   return {
-    title: named(nameOf(recipe.locator, label), recipe.url),
+    title: titleOf(recipe.locator, recipe.url, label),
     host: new URL(recipe.url).hostname,
     url: recipe.url,
     browser: recipe.via === 'browser',

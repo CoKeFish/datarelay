@@ -181,14 +181,15 @@ export function useWorkspace() {
           )
         else
           log(
-            ...published.map(({ chain }, i) =>
-              event(
+            ...published.map(({ chain }, i) => {
+              const found = chain.reused && !chain.renewed
+              return event(
                 members[i],
-                chain.reused ? 'Existing oracle found' : 'Published to Testnet',
+                found ? 'Existing oracle found' : 'Published to Testnet',
                 `Feed #${chain.id} · sequence ${chain.seq}`,
-                chain.reused ? 'info' : 'ok',
-              ),
-            ),
+                found ? 'info' : 'ok',
+              )
+            }),
           )
       } catch (e) {
         const chainError = messageOf(e, 'Publication failed.')

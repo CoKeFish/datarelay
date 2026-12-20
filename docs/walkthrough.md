@@ -10,7 +10,8 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. The two checkboxes refer to different tariffs from Old Dominion. Leave only **Container · ODFL 705** selected.
 2. Choose **Review data**. Compare the rate and effective dates in **Source evidence** with the carrier's current page. Review the update interval and the largest change you want to allow.
-3. Select **Create and publish**. For a new oracle, keep the tab open through **Prepare**, **Register** and **First reading**. **Published on Stellar Testnet** shows the ID and **View transaction**. For an existing oracle, **Existing oracle found** shows the ID, the web reading and the last confirmed Testnet value separately. **View registry on Stellar** opens the shared registry. To check that specific ID, search for it in **Explore**. If Testnet has no current reading, wait for the next successful publication before consuming the value. **View oracle** opens the detail in either case.
+3. Under **Who owns it?**, keep **Public** or choose **Mine, with a passkey**. A passkey creates a wallet on Testnet that owns the oracle, so you always get a new one. **Public** needs no sign-in and shares one oracle among everyone who asks for the same data.
+4. Select **Create and publish** and keep the tab open through **Prepare**, **Register** and **First reading**. **Published on Stellar Testnet** shows the ID and **View transaction**. When the public oracle already existed, your reading joins it and the page says which number it got. Asked again within a minute, it shows that same publication. If the registry refuses the new reading, **Existing oracle found** shows the web reading and the last confirmed Testnet value separately. **View oracle** opens the detail in every case.
 
 ### 2. Watch an example contract use a reading
 
@@ -33,7 +34,8 @@ Paying needs a key, so the page keeps a test account in the local storage of thi
 
 ### 3. More to try
 
-- **An oracle of your own.** **Sign in → Create a passkey** creates a wallet on Testnet. With **Make it mine** ticked, the oracles you create belong to it.
+- **Come back to your wallet.** **Sign in** in the header opens the passkey wallet you created before. While signed in, **Mine, with a passkey** is already selected.
+- **An API with names and units.** Paste `https://mindicador.cl/api`. Each indicator of Chile comes with the name and the unit that the API gives it, such as "Unidad de fomento (UF)" in CLP.
 - **Pay for an oracle's updates.** In **Explore**, select an oracle that DataRelay keeps updated and, under **Pay for its updates**, select **Deposit**. The Testnet account of your browser gets its test USDC by itself. For a deposit of 12 publications, the first part shows **Delivered** after three new ones: **Approve** pays it, and **Take back what is left** returns the rest.
 - **Every oracle, without creating one.** **Explore** lists the registry: each piece of data once, with its value, owner and the line a contract uses to read it.
 - **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server.
