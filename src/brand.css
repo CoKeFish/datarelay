@@ -1435,6 +1435,25 @@ a:focus-visible {
   font-size: 12px;
   color: var(--dim);
 }
+.owner-choice {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.owner-choice legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 620;
+}
+.owner-choice .check-label {
+  align-items: flex-start;
+  gap: 10px;
+}
+.owner-choice .check-label input {
+  flex: none;
+  margin-top: 1px;
+}
 .field-description b,
 .field-description small {
   display: -webkit-box;

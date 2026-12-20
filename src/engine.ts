@@ -87,6 +87,8 @@ export type ChainState = {
   observedAt: number
   /** Creating this feed found an existing ID. A null result means get_latest was empty. */
   reused?: boolean
+  /** The existing oracle took the reading of this request, in the transaction of `tx`. */
+  renewed?: boolean
   confirmed?: Confirmed | null
   /** An equal reading was checked locally without moving the on-chain timestamp. */
   checkedAt?: number

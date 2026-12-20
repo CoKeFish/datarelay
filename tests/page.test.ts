@@ -53,6 +53,70 @@ test('a page that lost the row, the table or the number withholds the reading', 
     }
   }
 })
+test('a row of a ranking is known by its name, and an older rule still reads it by place', () => {
+  const ranking = (...rows: [string, string][]) =>
+    '<table><thead><tr><th>#</th><th>Country</th><th>Population</th></tr></thead>' +
+    rows.map(([a, b], i) => `<tr><td>${i + 1}</td><td>${a}</td><td>${b}</td></tr>`).join('') +
+    '</table>'
+  const before = ranking(['India', '1,463,865,525'], ['China', '1,416,096,094'])
+  const after = ranking(['China', '1,416,000,000'], ['India', '1,470,000,000'])
+  const india = by(find(before), 1463865525)
+  assert.equal(india.label, 'India · Population')
+  // It follows the country when it changes places.
+  assert.equal(follow(after, html, india.locator).value, 1470000000)
+  // Rules published before that name no row. They keep reading the first one.
+  const first: Locator = { ...(india.locator as Locator & { kind: 'table' }), row: '', rowNth: 0 }
+  assert.equal(follow(before, html, first).value, 1463865525)
+  assert.equal(follow(after, html, first).value, 1416000000)
+})
+test('a row with no name says which year it is today, and a bullet takes its heading', () => {
+  const years =
+    '<table><thead><tr><th>Year</th><th>Population</th></tr></thead>' +
+    '<tr><td>2026</td><td>8,300,678,396</td></tr></table>'
+  assert.equal(by(find(years), 8300678396).label, 'Row 1 (2026) · Population')
+  const city =
+    '<table><tr><th colspan="2">Population (2017)[1]</th></tr>' +
+    '<tr><th>• Capital city</th><td>6,269,384</td></tr></table>'
+  const found = by(find(city), 6269384)
+  assert.equal(found.label, 'Population (2017), Capital city')
+  assert.equal(follow(city, html, found.locator).value, 6269384)
+})
+test('a figure takes the name and the unit that its record gives', () => {
+  const api = (body: unknown, host = '') =>
+    findNumbers(JSON.stringify(body), 'application/json', undefined, host).candidates
+  const uf = { nombre: 'Unidad de fomento (UF)', unidad_medida: 'Pesos', valor: 41590.13 }
+  const [found] = api({ uf }, 'mindicador.cl')
+  assert.deepEqual([found.name, found.unit], ['Unidad de fomento (UF)', 'CLP'])
+  // Without a country, "Pesos" stays as the source writes it.
+  assert.equal(api({ uf })[0].unit, 'Pesos')
+  assert.equal(api({ ipc: { unidad_medida: 'Porcentaje', valor: -0.2 } })[0].unit, '%')
+  assert.equal(api({ data: { amount: '0.117', base: 'XLM', currency: 'USD' } })[0].unit, 'USD')
+  // Here the euro is what has a price, not its unit. And a quantity is not a unit.
+  assert.equal(api({ currency: 'EUR', rate: 1.07 })[0].unit, '')
+  assert.equal(api({ Unit: '1', unit: '100', value: 5.5 })[2].unit, '')
+  const rates = api({ base: 'USD', rates: { EUR: 0.93 } })
+  assert.equal(rates[0].unit, 'EUR')
+})
+test('a number on display is named by its own box, not by the next one', () => {
+  const row = (name: string, value: string) =>
+    `<div class="row"><div><label>${name}</label></div><div><b>${value}</b></div><a>See</a></div>`
+  const bank = find(
+    row('Unit of account (UF)', '41590.13') + row('Average value (IVP)', '43005.41'),
+  )
+  assert.equal(by(bank, 41590.13).name, 'Unit of account (UF)')
+  assert.equal(by(bank, 43005.41).name, 'Average value (IVP)')
+  // "Compra" says too little without the heading of its group.
+  const side = (name: string, value: string) => `<div><i>${name}</i><div>$${value}</div></div>`
+  const group = (name: string, a: string, b: string) =>
+    `<section><h3>${name}</h3>${side('Compra', a)}${side('Venta', b)}</section>`
+  const house = find(
+    group('Dólar blue', '1670.5', '1690.5') + group('Dólar MEP', '1655.5', '1661.5'),
+  )
+  assert.deepEqual(
+    house.map((c) => c.name),
+    ['Dólar blue, Compra', 'Dólar blue, Venta', 'Dólar MEP, Compra', 'Dólar MEP, Venta'],
+  )
+})
 test('rows without a label and repeated tables stay distinct', () => {
   const grid = '<table><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>'
   const found = find(grid + grid)

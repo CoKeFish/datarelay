@@ -37,10 +37,14 @@ function ElapsedTime() {
   )
 }
 
+/** It existed and kept its last reading: this request published nothing for it. */
+const kept = (f: Feed) => Boolean(f.chain?.reused && !f.chain.renewed)
+
 export function Publication({ feeds, busy, stages, retry, open, pay, close }: Props) {
   const running = feeds.some((f) => busy.includes(f.id))
   const pending = feeds.filter((f) => !f.chain?.reused && !isPublished(f))
-  const reused = feeds.filter((f) => f.chain?.reused).length
+  const reused = feeds.filter(kept).length
+  const renewed = feeds.filter((f) => f.chain?.renewed)
   const allReused = reused > 0 && reused === feeds.length
   const active =
     pending.find((f) => stages[f.id] && busy.includes(f.id) && !f.chainError) ?? pending[0]
@@ -57,7 +61,7 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
     : running
       ? t('Publishing to Stellar Testnet…')
       : t('Publication incomplete')
-  const unavailable = feeds.some((feed) => feed.chain?.reused && feed.chain.confirmed === null)
+  const unavailable = feeds.some((feed) => kept(feed) && feed.chain?.confirmed === null)
   const progress = {
     prepare: t('Preparing the oracle and its test account…'),
     register: t('Registering the oracle in the Stellar contract…'),
@@ -66,7 +70,12 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
       ? t('No new transaction was needed.')
       : reused
         ? t('Existing oracles were reused.')
-        : t('Reading confirmed.'),
+        : renewed.length === 1 && feeds.length === 1
+          ? t('Oracle #{id} already existed. Your reading is its number {n}.', {
+              id: renewed[0].chain!.id,
+              n: renewed[0].chain!.seq,
+            })
+          : t('Reading confirmed.'),
   }[phase]
   const sharedTx =
     group && !pending.length && feeds.every((f) => f.chain?.tx === feeds[0].chain?.tx)
@@ -135,14 +144,14 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
                 {displayName(f)}
                 {f.chain && ' · #' + f.chain.id}
               </strong>
-              {!f.chain?.reused && <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />}
+              {!kept(f) && <Val unit={meta(f).unit} k={f.key} n={f.readings[0].value} />}
             </div>
-            {isPublished(f) && f.chain?.tx && !f.chain.reused && !sharedTx && (
+            {isPublished(f) && f.chain?.tx && !kept(f) && !sharedTx && (
               <a className="source-link" href={txUrl(f.chain.tx)} target="_blank" rel="noreferrer">
                 {t('View transaction')} <ArrowUpRight size={15} />
               </a>
             )}
-            {f.chain?.reused && (
+            {f.chain && kept(f) && (
               <div className="reused-reading">
                 <ConfirmedReading feed={f} />
                 <div className="between">

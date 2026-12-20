@@ -1317,17 +1317,38 @@
     "Una passkey la guarda tu aparato y se abre con tu huella, tu rostro o tu PIN. Controla una billetera en Stellar Testnet que es dueña de tus oráculos. No hay contraseña ni nada que instalar.",
     "Uma passkey fica guardada no seu aparelho e é aberta com sua digital, seu rosto ou seu PIN. Ela controla uma carteira na Stellar Testnet que é dona dos seus oráculos. Não há senha nem nada para instalar."
   ],
-  "A name for this passkey": ["Un nombre para esta passkey", "Um nome para esta passkey"],
-  "For example, your name": ["Por ejemplo, tu nombre", "Por exemplo, seu nome"],
+  "A name for this passkey (optional)": [
+    "Un nombre para esta passkey (opcional)",
+    "Um nome para esta passkey (opcional)"
+  ],
+  "Who owns it?": ["¿De quién será?", "De quem será?"],
+  "Public": ["Público", "Público"],
+  "DataRelay owns it. No sign-in.": [
+    "Su dueño es DataRelay. Sin registro.",
+    "O dono é o DataRelay. Sem cadastro."
+  ],
+  "Mine, with a passkey": ["Mío, con una passkey", "Meu, com uma passkey"],
+  "Your fingerprint, face or PIN opens a Stellar wallet that owns it.": [
+    "Tu huella, tu cara o tu PIN abren una billetera de Stellar que será la dueña.",
+    "Sua digital, seu rosto ou seu PIN abrem uma carteira Stellar que será a dona."
+  ],
+  "Your wallet {wallet} owns it.": [
+    "Tu billetera {wallet} será la dueña.",
+    "Sua carteira {wallet} será a dona."
+  ],
+  "Create your passkey, or use the one you have, to continue.": [
+    "Crea tu passkey, o usa la que tienes, para continuar.",
+    "Crie sua passkey, ou use a que você tem, para continuar."
+  ],
+  "Oracle #{id} already existed. Your reading is its number {n}.": [
+    "El oráculo n.º {id} ya existía. Tu lectura es su número {n}.",
+    "O oráculo nº {id} já existia. Sua leitura é a número {n} dele."
+  ],
   "Create a passkey": ["Crear una passkey", "Criar uma passkey"],
   "I already have one": ["Ya tengo una", "Já tenho uma"],
   "Without signing in you can still create oracles. They are public and DataRelay owns them.": [
     "Sin entrar también puedes crear oráculos. Son públicos y su dueño es DataRelay.",
     "Sem entrar você também pode criar oráculos. Eles são públicos e a dona é a DataRelay."
-  ],
-  "Make it mine: my passkey wallet owns it": [
-    "Que sea mío: mi billetera con passkey es la dueña",
-    "Que seja meu: minha carteira com passkey é a dona"
   ],
   "Your passkey wallet will own it, and your device will ask for the passkey. DataRelay keeps it updated. The URL and values are public on Stellar Testnet.": [
     "Tu billetera con passkey será la dueña, y tu aparato te pedirá la passkey. DataRelay lo mantiene al día. La URL y los datos son públicos en Stellar Testnet.",

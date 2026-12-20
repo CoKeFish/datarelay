@@ -48,3 +48,5 @@ Not drawn: the presets with [reviewed parsers](../server/extract.ts) and the [ba
 | [server/escrow.ts](../server/escrow.ts) and [server/reflector.ts](../server/reflector.ts) | The Trustless Work escrow that holds a deposit, and the price of XLM from Reflector. |
 | [scripts](../scripts/) | Install, publish, verify and test a project from a template. |
 | [deploy](../deploy/) | The two containers of a machine of your own: the site and the browser. |
+
+The [product brief](../PRODUCT.md), the [design system](../DESIGN.md) and the [brand assets](../BRAND.md) cover how DataRelay looks and speaks.

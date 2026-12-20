@@ -38,7 +38,7 @@ The [hosted app](https://datarelay-stellar.vercel.app/) ran in Chrome 134.0.6998
 
 1. On the physical device or emulator, enable a screen lock and configure a passkey provider. For KeePassDX Libre, [select Chrome in privileged apps](https://github.com/Kunzisoft/KeePassDX/wiki/Passkeys).
 2. Open the hosted app and choose **Launch app → Sign in → Create a passkey**. Save the test credential and complete verification. Note the wallet address under **Your wallet**.
-3. Select a source and a reading, then choose **Review data**. Keep **Make it mine** selected, then choose **Create and publish**. Authorize the registry call with the same passkey.
+3. Select a source and a reading, then choose **Review data**. Under **Who owns it?**, keep **Mine, with a passkey** selected (**Make it mine** in the captures below), then choose **Create and publish**. Authorize the registry call with the same passkey.
 4. Open the oracle and verify the first publication. Check that the registry lists the wallet from step 2 as the owner. Use the oracle ID from that run.
 
 ## Android emulator screenshots

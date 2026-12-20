@@ -15,6 +15,7 @@ import {
   type WebField,
 } from '../recipe'
 import { guidanceFor, most } from '../suggestions'
+import { titleOf } from '../directory'
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
 import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
@@ -22,6 +23,7 @@ import { Review, type Draft, type ReviewOptions } from './Review'
 import { alternativeFor, locationHint, providerAddress } from '../alternatives'
 import { popularFor } from '../popular'
 import { SourceAlternative, type Recovery } from './SourceAlternative'
+import type { Wallet } from '../useWallet'
 import { Problem } from './ui'
 
 type Edits = { name: string; unit?: string; divide?: number }
@@ -137,21 +139,22 @@ function suggested({ url, candidates }: Found) {
   if (candidates.length === 1) return [0]
   return candidates.flatMap(({ locator }, i) => (exampleRate(url, locator) ? [i] : []))
 }
-/** "XLM price" for a row found by its name, and the whole path otherwise. */
-function jsonName(path: string[]) {
+/** "XLM price" for a row found by its name. Otherwise what its record or its path says. */
+function jsonName(locator: Locator & { kind: 'json' }, url: string, said?: string) {
+  const { path } = locator
   const row = path.map(parseRowStep).filter(Boolean).at(-1)
-  return row ? `${row.value} ${path.at(-1)}` : path.join('.')
+  return row ? `${row.value} ${path.at(-1)}` : titleOf(locator, url, said)
 }
-function nameFor({ url, locator }: WebField) {
+function nameFor({ url, locator }: WebField, said?: string) {
   const rate = exampleRate(url, locator)
   if (rate) return 'USD / ' + rate
   if (locator.kind === 'offer') return locator.metric + ' #' + locator.packageId
   const label =
     locator.kind === 'json'
-      ? jsonName(locator.path)
+      ? jsonName(locator, url, said)
       : locator.kind === 'table'
         ? locator.row
-        : locator.before
+        : (said ?? locator.before)
   return label.slice(-50) || new URL(url).hostname.slice(0, 50)
 }
 /** Write the recipe and read through it, as every later refresh will. */
@@ -168,7 +171,9 @@ async function draftWeb(
   return {
     origin,
     reading: await read(origin, false),
-    name: saved?.name ?? (hint?.name || name || web.tableLabel?.slice(0, 50) || nameFor(web)),
+    name:
+      saved?.name ??
+      (hint?.name || name || web.tableLabel?.slice(0, 50) || nameFor(web, candidate.name)),
   }
 }
 async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Draft> {
@@ -182,8 +187,8 @@ async function draftPreset(key: Key, sample: boolean, saved?: Edits): Promise<Dr
 type Props = {
   initial: string
   add: (feeds: Feed[]) => void
-  /** The passkey wallet of whoever is signed in. It can own what is created. */
-  wallet?: string
+  /** The passkey wallet of this browser, signed in or not. It can own what is created. */
+  wallet: Wallet
 }
 export function Builder({ initial, add, wallet }: Props) {
   const [url, setUrl] = useState(initial)

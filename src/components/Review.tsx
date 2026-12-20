@@ -16,6 +16,8 @@ import {
 } from '../rule'
 import { intervalName, periods, isFreight, type Reading } from '../sources'
 import { referenceUrl, tolerance } from '../alternatives'
+import type { Wallet } from '../useWallet'
+import { PasskeyForm } from './Account'
 import { Evidence, Help, Val } from './ui'
 
 export type Draft = { origin: Origin; reading: Reading; name: string; alternative?: boolean }
@@ -75,7 +77,8 @@ function DraftRow({
       <div className="metric between">
         <div>
           <div className="small-title">
-            {multiple || draft.alternative || origin.web?.locator.kind === 'offer'
+            {/* A cell has the heading of its column. Any other position is for machines. */}
+            {multiple || draft.alternative || (origin.web && origin.web.locator.kind !== 'table')
               ? name
               : origin.web
                 ? info.field
@@ -177,7 +180,7 @@ export type ReviewOptions = {
 export function Review({
   saved,
   group,
-  wallet,
+  wallet: passkey,
   initial,
   minutes,
   back,
@@ -188,8 +191,7 @@ export function Review({
   saved?: ReviewOptions
   /** The table or list that every value came from, if they share one. */
   group?: string
-  /** The passkey wallet of whoever is signed in. */
-  wallet?: string
+  wallet: Wallet
   back: (rows: Draft[], options: ReviewOptions) => void
   add: (feeds: Feed[]) => void
 }) {
@@ -201,7 +203,10 @@ export function Review({
   )
   const [groupName, setGroupName] = useState(saved?.groupName ?? group ?? '')
   // Signed in, the oracle is yours unless you choose to make it public.
+  const wallet = passkey.who?.wallet
   const [mine, setMine] = useState(Boolean(wallet))
+  // A server with a key pays the fees of passkey wallets, so people can have one.
+  const [canOwn, setCanOwn] = useState(Boolean(wallet))
   // Whether the server creates the oracle for the visitor, and then owns it.
   const [byService, setByService] = useState(false)
   const [fee, setFee] = useState(updateFee)
@@ -210,6 +215,7 @@ export function Review({
     if (offline) return
     void serviceInfo(true).then((info) => {
       setByService(Boolean(info.creates))
+      if (info.wallets) setCanOwn(true)
       setFee(info.feePerReading ?? updateFee)
       setUpdated(info.feeUpdatedAt)
     })
@@ -223,7 +229,9 @@ export function Review({
       : composite && !groupName.trim()
         ? t('Enter a group name.')
         : ''
-  const valid = !error
+  /** Chose to own it and has no passkey yet. */
+  const unsigned = mine && !wallet
+  const valid = !error && !unsigned
   const share = changes[change][1]
   const hasFree = drafts.some((d) => d.origin.key === 'web')
   const fixed = drafts.filter(
@@ -363,27 +371,49 @@ export function Review({
           )}
         </p>
       )}
-      {wallet && !offline && (
-        <label className="check-label">
-          <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
-          {t('Make it mine: my passkey wallet owns it')}
-        </label>
+      {canOwn && !offline && (
+        <fieldset className="owner-choice">
+          <legend>{t('Who owns it?')}</legend>
+          <label className="check-label">
+            <input type="radio" name="owner" checked={!mine} onChange={() => setMine(false)} />
+            <span className="field-description">
+              <b>{t('Public')}</b>
+              <small>{t('DataRelay owns it. No sign-in.')}</small>
+            </span>
+          </label>
+          <label className="check-label">
+            <input type="radio" name="owner" checked={mine} onChange={() => setMine(true)} />
+            <span className="field-description">
+              <b>{t('Mine, with a passkey')}</b>
+              <small>
+                {wallet
+                  ? t('Your wallet {wallet} owns it.', {
+                      wallet: wallet.slice(0, 6) + '…' + wallet.slice(-6),
+                    })
+                  : t('Your fingerprint, face or PIN opens a Stellar wallet that owns it.')}
+              </small>
+            </span>
+          </label>
+          {unsigned && <PasskeyForm wallet={passkey} />}
+        </fieldset>
       )}
       <p className="hint" id="review-note" role="status">
         {error ||
           (offline
             ? t('Samples replay the same example and stay in this browser.')
-            : mine && wallet
-              ? t(
-                  'Your passkey wallet will own it, and your device will ask for the passkey. DataRelay keeps it updated. The URL and values are public on Stellar Testnet.',
-                )
-              : byService
+            : unsigned
+              ? t('Create your passkey, or use the one you have, to continue.')
+              : mine
                 ? t(
-                    'It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.',
+                    'Your passkey wallet will own it, and your device will ask for the passkey. DataRelay keeps it updated. The URL and values are public on Stellar Testnet.',
                   )
-                : t(
-                    'The URL and values will be public on Stellar Testnet. Only test funds are used.',
-                  ))}
+                : byService
+                  ? t(
+                      'It will be a public oracle on Stellar Testnet: DataRelay owns it and keeps it updated, anyone can read it, and it cannot be changed later.',
+                    )
+                  : t(
+                      'The URL and values will be public on Stellar Testnet. Only test funds are used.',
+                    ))}
       </p>
       <div className="actions">
         <button

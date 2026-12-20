@@ -240,7 +240,8 @@ export async function publishGroup(
 
 /**
  * Ask the service to create public oracles. It owns them and keeps them updated, so this
- * browser needs no account and no key. An oracle that already exists is reused.
+ * browser needs no account and no key. An oracle that already exists is reused, with a new
+ * reading.
  */
 export async function createPublic(members: Feed[]): Promise<Published[]> {
   if (!members.every(canPublish)) throw Error('Fetch a live reading before publishing.')
@@ -266,7 +267,8 @@ export function wantedOf(members: Feed[]) {
     group: members.length > 1 ? first.group?.name : undefined,
   }
 }
-type Made = ServicePublication & Pick<ChainState, 'id' | 'ruleHash' | 'reused' | 'confirmed'>
+type Made = ServicePublication &
+  Pick<ChainState, 'id' | 'ruleHash' | 'reused' | 'renewed' | 'confirmed'>
 export type Creation = { owner: string; publisher: string; group?: string; feeds: Made[] }
 /** The state of each oracle after the service created it, whoever owns it. */
 export function madeBy(members: Feed[], made: Creation): Published[] {
@@ -279,6 +281,7 @@ export function madeBy(members: Feed[], made: Creation): Published[] {
       tx,
       observedAt,
       reused,
+      renewed,
       confirmed,
       id: feedId,
     } = made.feeds[i]
@@ -293,6 +296,7 @@ export function madeBy(members: Feed[], made: Creation): Published[] {
       version,
       seq,
       reused,
+      renewed,
       confirmed: reused ? (confirmed ?? null) : undefined,
       observedAt: reused ? (observedAt ?? 0) : reading.time,
       maxAge: maxAgeSeconds(members[i].interval),

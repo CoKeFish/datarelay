@@ -17,7 +17,7 @@ const fresh = 15_000
 /** Longer while its owner chooses: an agent must see the same list that the owner sees. */
 const choosing = 120_000
 const maxKept = 20
-/** Names of table cells remembered, each a few dozen characters. */
+/** Names of numbers remembered, each a few dozen characters. */
 const maxNamed = 2000
 
 /** The words a page must show for a recipe to find its number: the row, or the text before it. */
@@ -26,7 +26,7 @@ function expected(locator: Locator) {
   if (locator.kind === 'text') return locator.before.slice(-40).trim() || undefined
 }
 
-/** Where the names of table cells are kept between starts, when a server has a place for them. */
+/** Where the names of the numbers are kept between starts, when a server has a place for them. */
 export type NameStore = {
   load: () => Record<string, string>
   save: (all: Record<string, string>) => void | Promise<void>
@@ -36,9 +36,10 @@ export type NameStore = {
 export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameStore) {
   const kept = new Map<string, { time: number; page: Promise<Opened> }>()
   /**
-   * What the page calls each table cell that was read: its row and the heading of its
-   * column. A rule only holds the number of the column, so the directory asks here. Kept
-   * between starts, so a restart does not bring back "column 3" until the next reading.
+   * What the source calls each number that was read: the row of a cell and the heading of
+   * its column, or the name beside a figure. A rule only holds the position, so the
+   * directory asks here. Kept between starts, so a restart does not bring back "column 3"
+   * until the next reading.
    */
   const named = new Map(Object.entries(names?.load() ?? {}).slice(-maxNamed))
   function remember(source: string, label: string) {
@@ -73,7 +74,8 @@ export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameS
   /** The numbers of an address, and the start of its text for an agent to understand them. */
   async function examine(url: string, inBrowser = false) {
     const page = await textOf(url, inBrowser, choosing)
-    const result = findNumbers(page.body, page.contentType)
+    const host = new URL(url).hostname
+    const result = findNumbers(page.body, page.contentType, undefined, host)
     const { title, decimal, candidates, context } = result
     const shown: Inspection = {
       title,
@@ -121,8 +123,9 @@ export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameS
       refuseLab(page.labProfile)
       found = pick(page.body, page.contentType, web)
     }
-    const { value, spot, label } = found
-    if (web.locator.kind === 'table') await remember(encodeSource(web), label)
+    const { value, spot, label, name } = found
+    const title = web.locator.kind === 'table' ? label : name
+    if (title) await remember(encodeSource(web), title)
     const checked = web.check ? await compareTemperature(web, page.body, value) : undefined
     const evidence = checked?.evidence ?? found.evidence
     const hash = createHash('sha256').update(evidence).digest('hex')
@@ -134,7 +137,7 @@ export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameS
     examine,
     inspect: async (url: string, inBrowser = false) => (await examine(url, inBrowser)).shown,
     readOrigin,
-    /** The words of the page for the table cell that a rule source points at, once it was read. */
+    /** The words of the source for the number that a rule points at, once it was read. */
     nameOf: (source: string) => named.get(source),
     /** A picture of the page as the browser shows it, with the number framed. */
     async picture(url: string, mark: Spot) {

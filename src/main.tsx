@@ -342,7 +342,7 @@ function App() {
       )}
       {modal === 'new' && (
         <ModalBox title={t('Create oracle')} close={close}>
-          <Builder initial={url} add={add} wallet={wallet.who?.wallet} />
+          <Builder initial={url} add={add} wallet={wallet} />
         </ModalBox>
       )}
       {modal === 'publication' && (

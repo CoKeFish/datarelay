@@ -1,5 +1,6 @@
 import type { ChainFeed, Observation } from './chain'
-import { describeListed, type Listed } from './directory'
+import { priceMarket, type Listed } from './directory'
+import { decodeSource } from './recipe'
 import { StrKey } from '@stellar/stellar-sdk'
 import proof from '../contracts/deployments/studio.json'
 
@@ -120,12 +121,17 @@ export function largestGap(sources: Source[]) {
 
 // A common quote currency does not imply a common asset. Only compare explicit
 // market pairs and asset-qualified price fields. Unknown recipes need human review.
-export function priceAsset(source: Source) {
-  if (source.feed.rule.category !== 'web') return
-  const { title } = describeListed(toListed(source))
-  return /^([a-z0-9]{2,12})(?: \/ [a-z]{3,5})? · (?:price|amount|last|close|rate|value)$/i
-    .exec(title)?.[1]
-    .toUpperCase()
+export function priceAsset(source: Source | Listed) {
+  const rule = 'feed' in source ? source.feed.rule : source
+  if (rule.category !== 'web') return
+  const recipe = decodeSource(rule.source)
+  if (recipe?.locator.kind !== 'json') return
+  const path = recipe.locator.path
+  const field = path.at(-1) ?? ''
+  const pair = priceMarket(field, recipe.url)
+  if (pair) return pair.base
+  if (!/^(price|amount|last|close|rate|value)$/i.test(field)) return
+  return /^\?(?:code|symbol|asset)=([a-z0-9]{2,12})$/i.exec(path.at(-2) ?? '')?.[1].toUpperCase()
 }
 
 export type NumericField = Exclude<keyof Draft, 'references' | 'publishers' | 'threshold'>

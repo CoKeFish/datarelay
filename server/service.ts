@@ -24,6 +24,7 @@ import {
   definition,
   limitsFor,
   maxAgeSeconds,
+  toObservation,
   minimumMaxAge,
   rulePreimage,
   symbolOf,
@@ -76,6 +77,8 @@ export type Created = {
     id: string
     ruleHash: string
     reused: boolean
+    /** It already existed and took the reading of this request. */
+    renewed?: boolean
     confirmed?: Confirmed | null
   })[]
 }
@@ -370,6 +373,21 @@ export function createService(
     }
     return { ...base, isNew }
   }
+  /**
+   * Give oracles that already exist the reading that a visitor just asked for, so a request
+   * always ends in a publication. One updated less than a minute ago keeps that reading, and
+   * one that refuses the new value keeps its last.
+   */
+  async function renew(asked: { id: bigint; reading: Reading }[]) {
+    const waiting = asked.filter(({ id }) => !justPublished(id))
+    const entries = await Promise.all(waiting.map(({ id }) => load(id)))
+    const ready = waiting.flatMap(({ id, reading }, i): Prepared[] => {
+      const entry = entries[i]
+      if (!entry) return []
+      return [{ entry, reading, next: nextReading(id, entry.feed, entry.origin, reading) }]
+    })
+    await publishAll(ready)
+  }
   /** Publish the first reading of the new oracles and say what each one is now. */
   async function finish(made: Plan, owner: string, groupId?: bigint): Promise<Created> {
     const { origins, readings, rules, ids, isNew } = made
@@ -384,14 +402,26 @@ export function createService(
       ]
     })
     const published = items.length ? await publish(items) : []
+    // Without a new reading the oracle still shows its last one, so a failure is only noted.
+    await renew(ids.flatMap((id, i) => (isNew[i] ? [] : [{ id, reading: readings[i] }]))).catch(
+      (error) => note('renew', error),
+    )
     const client = await registry()
     const feeds = await Promise.all(
       origins.map(async (_, i) => {
         const base = { id: String(ids[i]), ruleHash: toHex(rules[i].rule_hash), reused: !isNew[i] }
         const mine = published[items.findIndex((item) => item.entry.id === ids[i])]
         if (isNew[i] && mine) return { ...base, ...mine }
-        // Only get_latest tells us what a consumer can use. History may be stale or paused.
         const { result: feed } = await client.get_feed({ id: ids[i] })
+        const renewed = justPublished(ids[i])
+        if (renewed) {
+          const { decimals, rule_hash } = feed.rule
+          const confirmed = confirmedValue(toObservation(renewed.reading, decimals), decimals)
+          const observedAt = renewed.reading.time
+          const ruleHash = toHex(rule_hash)
+          return { ...base, ...renewed, ruleHash, renewed: true, confirmed, observedAt }
+        }
+        // Only get_latest tells us what a consumer can use. History may be stale or paused.
         const { result: last } = await client.get_latest({ id: ids[i] })
         // The transaction of that reading: remembered when this service published it, or
         // found in the events of the registry while a node still keeps them.
@@ -418,7 +448,7 @@ export function createService(
   }
   /**
    * Create oracles that this service owns, for a visitor without an account. A group is
-   * created whole; a single oracle that already exists is reused.
+   * created whole; a single oracle that already exists is reused and gets a new reading.
    */
   async function create(wanted: Wanted): Promise<Created> {
     await fund(address)

@@ -1,4 +1,5 @@
 import {
+  figureKey,
   parseRowStep,
   type Candidate,
   type DataList,
@@ -8,6 +9,7 @@ import {
   type Locator,
   maxLabel,
 } from './recipe'
+import { holders } from './directory'
 
 const words = (s: string) =>
   s
@@ -98,10 +100,10 @@ const filler = new Set(
   ),
 )
 const metadata =
-  /\b(id|timestamp|version|updated|created|year|date|time|page|offset|precision|decimals|latitude|longitude|index|rank|height|width|copyright|phone|zip)\b/
+  /\b(id|timestamp|version|updated|created|year|date|time|page|offset|precision|decimals|latitude|longitude|index|rank|height|width|copyright|phone|zip|postal)\b/
 // "amount" and "value" name the figure of a record: `{"nombre": "Dólar", "valor": 1012.7}`.
 const useful =
-  /\b(price|discount|temperature|humidity|volume|total|rate|balance|cost|sales|stock|supply|amount|value)\b/
+  /\b(price|discount|temperature|humidity|volume|total|rate|balance|cost|sales|stock|supply|amount|value|buying|selling|compra|venta|venda)\b/
 const readable = (s: string) =>
   s
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -138,7 +140,7 @@ export function guidanceFor(found: Inspection, language: string, request = ''): 
     type: 'currency',
     fallback: 'none',
   })
-  const fields = found.candidates.map(({ locator, label }): FieldDescription => {
+  const fields = found.candidates.map(({ locator, label, name: said }): FieldDescription => {
     if (locator.kind === 'offer') {
       const name = {
         price: ['Current price', 'Precio actual', 'Preço atual'],
@@ -152,6 +154,7 @@ export function guidanceFor(found: Inspection, language: string, request = ''): 
       return { name: row, detail: columns.join(' · ') }
     }
     if (locator.kind === 'text') {
+      if (said) return { name: said, detail: '' }
       // The words kept before a number can start in the middle of one: leave it out.
       const whole =
         locator.before.length >= maxLabel ? locator.before.replace(/^\S*\s/, '') : locator.before
@@ -184,12 +187,22 @@ export function guidanceFor(found: Inspection, language: string, request = ''): 
       .slice(0, -1)
       .map((k) => parseRowStep(k)?.value ?? readable(k))
       .filter(Boolean)
-    const detail = context.slice(-2).join(' · ') || ''
-    return { name: fieldName(key, lang) || label, detail }
+    const field = fieldName(key, lang) || label
+    // `{"uf": {"nombre": "Unidad de fomento (UF)", "valor": 41590}}` is the UF, not a "value".
+    const subject = said ?? holderName(path)
+    if (figureKey.test(key) && subject) return { name: title(subject), detail: '' }
+    return { name: field, detail: said ?? context.slice(-2).join(' · ') }
   })
   const lists = listsOf(found, fields, lang)
   const suggestions = suggest(found.candidates, fields, lists, request, found.title)
   return { request, fields, lists, suggestions }
+}
+
+/** The key that holds a figure, when it says what the figure is: "uf" in `uf.valor`. */
+function holderName(path: string[]) {
+  const holder = path.at(-2) ?? ''
+  const says = /\p{L}{2}/u.test(holder) && !parseRowStep(holder) && !holders.has(holder)
+  return says ? readable(holder) : undefined
 }
 
 /**
@@ -305,10 +318,16 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
           : locator.kind === 'text'
             ? near.join(' ')
             : label
-    const primary = words(key + (locator.kind === 'text' ? '' : ' ' + field.name)).map(token)
+    const described = locator.kind === 'text' ? '' : ' ' + field.name
+    const primary = words(key + described).map(token)
     const all = words([label, field.name, field.detail, evidence, unit].join(' ')).map(token)
     if (unit === '%') all.push('%')
-    const keys = primary.join(' ')
+    // What a record calls itself can hold any word, such as the "index" of a price index. Only
+    // its key says whether the number is data.
+    const keys =
+      locator.kind === 'json' && figureKey.test(key)
+        ? words(key).map(token).join(' ')
+        : primary.join(' ')
     // A field takes the meaning of the group it is in: `price_overview.final` is a price.
     const group =
       locator.kind === 'json'
@@ -331,8 +350,10 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
       !Number.isInteger(value) &&
       currencies.test(words(locator.before).slice(-4).map(token).join(' '))
     const cash = money || quoted || (Boolean(unit) && unit !== '%')
+    // In running text "population" is a word of the sentence. In a table it is the data.
+    const counted = locator.kind === 'table' && /\bpopulation\b/.test(keys)
     let score =
-      (useful.test(keys) ? 14 : inherited ? 10 : 0) +
+      (useful.test(keys) || counted ? 14 : inherited ? 10 : 0) +
       (unit || cash ? 8 : 0) +
       (locator.kind === 'table' ? 8 : 0)
     // A price on display comes before a figure that a sentence mentions, and a number
@@ -345,7 +366,9 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
         score += 6
       }
     }
-    if (metadata.test(keys) || (value > 1e9 && Number.isInteger(value))) score -= 18
+    // A huge whole number is an identifier or a time, except in a table for people.
+    const huge = value > 1e9 && Number.isInteger(value) && locator.kind !== 'table'
+    if (metadata.test(keys) || huge) score -= 18
     if (locator.kind === 'text' && isDate(locator, value, unit)) score -= 30
     // The same holds in a table: the year of a calendar or a date picker is not data.
     if (locator.kind === 'table' && isYear(value, unit)) score -= 30

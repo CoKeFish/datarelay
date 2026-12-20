@@ -2,6 +2,7 @@
 import { load, type CheerioAPI } from 'cheerio'
 import {
   divided,
+  figureKey,
   locatorKey,
   parseRowStep,
   pathText,
@@ -104,18 +105,47 @@ function rowKey(rows: unknown[]) {
     return names.every((name) => name !== undefined) && new Set(names).size === rows.length
   })
 }
-function jsonCandidate(path: string[], x: unknown): Candidate | undefined {
+/** Fields that name a record, and fields that say what its figure is measured in. */
+const titleKeys = ['nombre', 'name', 'title', 'titulo', 'label']
+const unitKeys = ['unidad_medida', 'unidad', 'unit', 'units']
+const priceKey = /^(price|precio|rate|last|close)$/i
+const pesos: Record<string, string> = { ar: 'ARS', cl: 'CLP', co: 'COP', mx: 'MXN', uy: 'UYU' }
+/** A unit written in words, as the code that contracts use. */
+function unitWord(said: unknown, host: string) {
+  const text = typeof said === 'string' ? clean(said) : ''
+  if (/^(percent|percentage|porcentaje|porcentagem)$/i.test(text)) return '%'
+  if (/^(us )?d[oó]lar(es)?$|^(us )?dollars?$/i.test(text)) return 'USD'
+  if (/^euros?$/i.test(text)) return 'EUR'
+  // "Pesos" names many currencies. The country of the site says which one.
+  if (/^pesos?$/i.test(text)) return pesos[host.split('.').at(-1) ?? ''] ?? text
+  return text.length <= 10 && /\p{L}/u.test(text) && !/\d/.test(text) ? text : ''
+}
+/** What the record around a figure says of it: `{"nombre": "Euro", "unidad_medida": "Pesos"}`. */
+function described(row: Row, key: string, host: string): Pick<Candidate, 'unit' | 'name'> {
+  const title = titleKeys.map((field) => row[field]).find((x) => typeof x === 'string' && x)
+  const name = typeof title === 'string' ? clean(title).slice(0, 50) : ''
+  const isFigure = figureKey.test(key)
+  let unit = ''
+  if (isFigure || priceKey.test(key)) {
+    unit = unitWord(unitKeys.map((field) => row[field]).find(Boolean), host)
+    // In `{"currency": "EUR", "rate": 1.07}` the euro is what has a price, not its unit.
+    if (!unit && /^(amount|price|precio)$/i.test(key)) unit = unitWord(row.currency, host)
+  }
+  return name ? { unit, name } : { unit }
+}
+function jsonCandidate(path: string[], x: unknown, row?: Row, host = ''): Candidate | undefined {
   const value = numeric(x)
   if (value === undefined) return
   const label = pathText(path)
   const evidence = label + ' = ' + JSON.stringify(x)
-  return { locator: { kind: 'json', path }, label, value, evidence, unit: '' }
+  const about = row ? described(row, path.at(-1)!, host) : { unit: '' }
+  return { locator: { kind: 'json', path }, label, value, evidence, ...about }
 }
-function fromJson(body: unknown) {
+function fromJson(body: unknown, host: string) {
   const found: Candidate[] = []
-  function visit(x: unknown, path: string[]) {
+  function visit(x: unknown, path: string[], row?: Row) {
     if (path.length > maxDepth || found.length >= maxFound) return
-    const candidate = jsonCandidate(path, x)
+    const candidate = jsonCandidate(path, x, row, host)
     if (candidate) found.push(candidate)
     else if (Array.isArray(x)) {
       const key = rowKey(x)
@@ -124,7 +154,7 @@ function fromJson(body: unknown) {
       )
     } else if (isRow(x)) {
       for (const [key, child] of Object.entries(x))
-        if (key.length <= maxLabel) visit(child, [...path, key])
+        if (key.length <= maxLabel) visit(child, [...path, key], x)
     }
   }
   visit(body, [])
@@ -133,19 +163,31 @@ function fromJson(body: unknown) {
 /** Follow a path. In a list, a step is a position or names exactly one row. */
 function jsonAt(body: unknown, path: string[]) {
   let node = body
+  let row: Row | undefined
   for (const step of path) {
+    row = isRow(node) ? node : undefined
     if (Array.isArray(node)) {
-      const row = parseRowStep(step)
-      const rows = row ? node.filter((x) => isRow(x) && String(x[row.key]) === row.value) : []
-      if (row ? rows.length !== 1 : !/^\d+$/.test(step)) return
-      node = row ? rows[0] : node[Number(step)]
+      const named = parseRowStep(step)
+      const rows = named ? node.filter((x) => isRow(x) && String(x[named.key]) === named.value) : []
+      if (named ? rows.length !== 1 : !/^\d+$/.test(step)) return
+      node = named ? rows[0] : node[Number(step)]
     } else if (isRow(node) && Object.hasOwn(node, step)) node = node[step]
     else return
   }
-  return jsonCandidate(path, node)
+  return jsonCandidate(path, node, row)
 }
+/** A place in a ranking, such as "3" or "#12": it moves, so it cannot name its row. */
+const isRank = (text: string) => /^#?\d{1,4}\.?$/.test(text) && !isYear(text)
+const isYear = (text: string) => /^(19|20)\d\d$/.test(text)
+/** The words that name a row of a ranking: its next cell, as in "1 · India · 1,463,865,525". */
+const rankedName = (texts: string[]) =>
+  isRank(texts[0]) && /\p{L}{2}/u.test(texts[1]) ? texts[1].slice(0, maxLabel) : ''
 
-function fromTables($: CheerioAPI, decimal: Decimal) {
+/**
+ * The cells of every table. `byPlace` finds the rows of a ranking by their position, the
+ * way recipes did before such a row was known by its name.
+ */
+function fromTables($: CheerioAPI, decimal: Decimal, byPlace = false) {
   const found: Candidate[] = []
   const tables = new Map<string, number>()
   $('table').each((_, element) => {
@@ -162,22 +204,30 @@ function fromTables($: CheerioAPI, decimal: Decimal) {
       .toArray()
       .flatMap((cell) => Array(Number($(cell).attr('colspan')) || 1).fill(clean($(cell).text())))
     const rows = new Map<string, number>()
+    /** The last row of a single cell: the heading of the rows with a bullet under it. */
+    let section = ''
     table.find('tr').each((_, tr) => {
       const cells = $(tr).children('th,td').toArray()
       const texts = cells.map((cell) => clean($(cell).text()))
+      if (texts.length === 1) section = texts[0].replace(/\[\w+\]/g, '').slice(0, 40)
       if (texts.length < 2) return
       // A row is known by its first cell, unless that cell is a number that will change.
       const labelled = writtenNumber(texts[0], decimal) === undefined
-      const row = labelled ? texts[0].slice(0, maxLabel) : ''
+      const row = labelled ? texts[0].slice(0, maxLabel) : byPlace ? '' : rankedName(texts)
       const rowNth = nth(rows, row)
+      const bullet = /^[•·]\s*(?=\p{L})/u
+      const title = row
+        ? bullet.test(row) && section
+          ? section + ', ' + row.replace(bullet, '')
+          : row
+        : // A row found by its place. The year says which one it is today.
+          'Row ' + (rowNth + 1) + (isYear(texts[0]) ? ` (${texts[0]})` : '')
       texts.forEach((text, column) => {
         const value = writtenNumber(text, decimal)
         if (value === undefined) return
-        const parts = [
-          row || 'Row ' + (rowNth + 1),
-          header[column] || 'column ' + (column + 1),
-          name,
-        ]
+        // The only value of its row needs no column number.
+        const place = header.length || texts.length > 2 ? 'column ' + (column + 1) : ''
+        const parts = [title, header[column] || place, name]
         const label = parts.filter(Boolean).join(' · ')
         found.push({
           locator: { kind: 'table', table: name, tableNth, row, rowNth, column },
@@ -248,14 +298,55 @@ function fromOffers($: CheerioAPI) {
 const aloneWithin = 60
 /** An invisible character put before a number that is the whole text of its element. */
 const mark = '\u2063'
-/** Take the marks out and keep where each marked number starts. The text is as if they never were there. */
-function unmarked(marked: string) {
-  const alone = new Set<number>()
+/** Words that name a side of a price and not the price of what. */
+const side =
+  /^(alış|ask|bid|buy|close|compra|high|low|máximo|mínimo|open|precio|price|satış|sell|venda|venta)$/iu
+/**
+ * The label of a number on display: the words before it in the smallest box that has any.
+ * The words after it belong to the next box, so they say nothing of this one.
+ */
+function boxLabel($: CheerioAPI, node: ReturnType<CheerioAPI>) {
+  const plain = (part: ReturnType<CheerioAPI>) => clean(part.text().replaceAll(mark, ''))
+  const own = plain(node)
+  let label = ''
+  let box = node.parent()
+  for (let i = 0; i < 6 && box.length && !box.is('body'); i++, box = box.parent()) {
+    const text = plain(box)
+    if (text.length > 200) break
+    if (!label) {
+      const before = clean(text.slice(0, text.indexOf(own))).replace(/\s*:$/, '')
+      if (!letters.test(before)) continue
+      if (/\d/.test(before) || before.length > 60) break
+      label = before
+    }
+    if (!side.test(label)) break
+    // "Compra" needs the heading of its group: "Dólar blue, Compra".
+    const leaves = box
+      .find('*')
+      .toArray()
+      .filter((part) => !$(part).children().length)
+    const heading = leaves
+      .slice(
+        0,
+        leaves.findIndex((part) => part === node[0]),
+      )
+      .map((part) => plain($(part)))
+      .find((part) => letters.test(part) && !side.test(part))
+    if (heading && heading.length <= 40 && !/\d|:$/.test(heading)) return heading + ', ' + label
+  }
+  return label
+}
+/**
+ * Take the marks out and keep where each marked number starts, with its label. The text is
+ * as if they never were there.
+ */
+function unmarked(marked: string, names: string[]) {
+  const alone = new Map<number, string>()
   let text = ''
   marked.split(mark).forEach((part, i) => {
     const head = text.trimEnd()
     const next = part.trimStart()
-    if (i) alone.add(head ? head.length + 1 : 0)
+    if (i) alone.set(head ? head.length + 1 : 0, names[i - 1] ?? '')
     text = head && next ? head + ' ' + next : head + next
   })
   return { text, alone }
@@ -279,17 +370,21 @@ function fromText($: CheerioAPI, decimal: Decimal) {
   })
   $('script,style,noscript,template,svg,select,head').remove()
   // A price in a box of its own is data. The same figure inside a sentence is a mention.
+  const shown: ReturnType<CheerioAPI>[] = []
   $('body *').each((_, element) => {
     const node = $(element)
     if (node.children().length) return
     const own = node.text()
     if (own.length > 40 || !written.test(own.trim())) return
     // Within a sentence it is still a mention, whatever element wraps it.
-    if (clean(node.parent().text()).length <= aloneWithin) node.prepend(mark)
+    if (clean(node.parent().text()).length > aloneWithin) return
+    node.prepend(mark)
+    shown.push(node)
   })
   // A space at every element edge keeps the order of the page and never joins two numbers.
   $('body *').prepend(' ').append(' ')
-  const { text, alone } = unmarked(clean($('body').text()))
+  const labels = shown.map((node) => boxLabel($, node))
+  const { text, alone } = unmarked(clean($('body').text()), labels)
   const found: Candidate[] = []
   const seen = new Map<string, number>()
   for (const match of text.matchAll(token)) {
@@ -309,10 +404,11 @@ function fromText($: CheerioAPI, decimal: Decimal) {
     if (!letters.test(locator.before)) continue
     nth(seen, locatorKey(locator))
     // A plus sign is written before the number but is not part of it.
-    const displayed =
-      alone.has(match.index) || (text[match.index - 1] === '+' && alone.has(match.index - 1))
+    const name =
+      alone.get(match.index) ?? (text[match.index - 1] === '+' && alone.get(match.index - 1))
     found.push({
-      ...(displayed ? { alone: true as const } : {}),
+      ...(typeof name === 'string' ? { alone: true as const } : {}),
+      ...(name ? { name } : {}),
       locator,
       label: `${locator.before} … ${locator.after}`.trim(),
       value,
@@ -370,25 +466,32 @@ const parseData = (raw: string, contentType: string) =>
  * Every number that can be found again later, in the order of the page. Without a
  * decimal mark, the language that the page declares decides it.
  */
-export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
+export function findNumbers(raw: string, contentType: string, mark?: Decimal, host = '') {
   const json = parseData(raw, contentType)
   if (json) {
     const decimal: Decimal = '.'
     const context = raw.slice(0, contextLength)
     const base = isRow(json.body) && isRow(json.body.rates) ? json.body.base : undefined
     const baseCurrency = typeof base === 'string' && /^[A-Z]{3}$/.test(base) ? base : undefined
-    return { title: '', decimal, candidates: fromJson(json.body), context, baseCurrency }
+    const candidates = fromJson(json.body, host)
+    // `{"base": "USD", "rates": {"EUR": 0.93}}` counts euros.
+    if (baseCurrency)
+      for (const candidate of candidates) {
+        const [parent, code] = candidate.locator.kind === 'json' ? candidate.locator.path : []
+        if (parent === 'rates' && /^[A-Z]{3}$/.test(code)) candidate.unit ||= code
+      }
+    return { title: '', decimal, candidates, context, baseCurrency }
   }
   return fromPage(raw, mark)
 }
 /** The numbers of a page: its offers, the cells of its tables and its text. */
-function fromPage(raw: string, mark?: Decimal) {
+function fromPage(raw: string, mark?: Decimal, byPlace = false) {
   const $ = load(raw)
   const title = clean($('title').first().text()).slice(0, maxLabel)
   const decimal = mark ?? decimalOf($('html').attr('lang'))
   // Tables first: reading the text removes them from the document.
   const offers = fromOffers($)
-  const cells = fromTables($, decimal)
+  const cells = fromTables($, decimal, byPlace)
   const { found, text } = fromText($, decimal)
   const context = clean(title + '. ' + text).slice(0, contextLength)
   return { title, decimal, candidates: [...offers, ...cells, ...found], context }
@@ -404,7 +507,7 @@ function matching(raw: string, contentType: string, { locator, decimal }: Omit<R
   // A recipe written when a feed in XML was read as a page still finds its number that way.
   const found = parseJson(raw, contentType)
     ? findNumbers(raw, contentType, decimal)
-    : fromPage(raw, decimal)
+    : fromPage(raw, decimal, locator.kind === 'table' && !locator.row)
   return found.candidates.filter((candidate) => locatorKey(candidate.locator) === key)
 }
 /**
@@ -418,5 +521,6 @@ export function pick(raw: string, contentType: string, recipe: Omit<Recipe, 'url
   const value = divided(found[0].value, recipe.divide)
   if (value === undefined)
     throw new Refusal('The value needs more than six decimal places after dividing.')
-  return { value, evidence: found[0].evidence, spot: found[0].spot, label: found[0].label }
+  const { evidence, spot, label, name } = found[0]
+  return { value, evidence, spot, label, name }
 }
