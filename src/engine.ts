@@ -130,11 +130,24 @@ export function serviceInfo() {
   })
   return info
 }
+/**
+ * Call the DataRelay server. A lost connection, a wait that ran out and an answer that is
+ * not its own come back in our words: a browser words them for programmers.
+ */
+export async function callServer(path: string, wait: number, init?: RequestInit) {
+  const res = await fetch('/api/' + path, { ...init, signal: AbortSignal.timeout(wait) }).catch(
+    (error: unknown) => {
+      const late = error instanceof DOMException && error.name === 'TimeoutError'
+      throw Error(late ? 'DataRelay took too long to answer.' : 'Could not reach DataRelay.')
+    },
+  )
+  if (!res.headers.get('Content-Type')?.includes('application/json'))
+    throw Error('DataRelay is not answering right now.')
+  return res
+}
 export async function fromServer<T>(path: string, wait = 15000): Promise<T> {
   if (offline) throw Error('Live refresh requires the local server.')
-  const res = await fetch('/api/' + path, { signal: AbortSignal.timeout(wait) })
-  if (!res.headers.get('Content-Type')?.includes('application/json'))
-    throw Error('Live source service unavailable. Try the sample.')
+  const res = await callServer(path, wait)
   const result = await res.json()
   if (!res.ok) throw new Refusal(result.error || 'Source unavailable.', result.reason)
   return result

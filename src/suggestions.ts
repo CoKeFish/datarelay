@@ -377,8 +377,9 @@ export function suggest(
   request: string,
 ) {
   const { searching, ranked } = rank(candidates, fields, request)
-  // The only number of a page is the one to offer.
-  if (!searching && candidates.length === 1) return [0]
+  // The only number of a page is the one to offer, unless it is a date or the like: the
+  // year in the footer of a page that draws everything else with scripts.
+  if (!searching && candidates.length === 1) return ranked[0].score >= 0 ? [0] : []
   if (searching) {
     const best = ranked[0]?.score ?? 0
     return ranked

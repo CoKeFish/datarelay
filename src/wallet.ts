@@ -5,7 +5,7 @@ import { MercuryIndexer, PasskeyKit, SignerKey } from 'passkey-kit'
 import { LocalStorageAdapter } from 'passkey-kit/storage'
 import { xdr } from 'stellar-sdk-v16'
 import { networkPassphrase, rpcUrl, walletWasmHash } from './chain'
-import type { Feed } from './engine'
+import { callServer, type Feed } from './engine'
 import { readSession as session, writeSession, type Session } from './session'
 import { madeBy, wantedOf, type Creation, type Published } from './testnet'
 
@@ -20,10 +20,9 @@ function passkeys() {
   return kit
 }
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch('/api/' + path, {
+  const response = await callServer(path, 90000, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    signal: AbortSignal.timeout(90000),
     body: JSON.stringify(body),
   })
   const answer = await response.json()

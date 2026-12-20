@@ -122,3 +122,31 @@ test('an address without a key is asked as before', async () => {
   await download('https://www.example.net/page', keys, ask)
   assert.deepEqual(Object.keys(sent[0].headers).sort(), ['accept', 'user-agent'])
 })
+
+test('a site may send the reader on through its own addresses, but not to a private one', async () => {
+  // A hop that carries a signature of the site in its query is the business of the site.
+  const hop = 'https://www.example.com/sync?url=https://www.example.com/quote&sig=abc123'
+  const { sent, ask } = answering(redirect(hop), json({ price: 5 }))
+  const page = await download('https://www.example.com/quote', [], ask)
+  assert.equal(page.body, '{"price":5}')
+  assert.equal(sent[1].url, hop)
+  for (const closed of ['https://192.168.1.10/admin', 'http://www.example.com/quote']) {
+    const next = answering(redirect(closed), json({ price: 5 }))
+    await assert.rejects(download('https://www.example.com/quote', [], next.ask), {
+      message: 'The address redirects to one that is not public.',
+    })
+    assert.equal(next.sent.length, 1, closed)
+  }
+})
+
+test('a page of an encyclopedia fits, and a heavier one is refused with the limit', async () => {
+  const mb = 1024 * 1024
+  const body = (bytes: number) =>
+    new Response('a'.repeat(bytes), { headers: { 'content-type': 'text/html' } })
+  const fits = await download('https://www.example.com/long', [], answering(body(3 * mb)).ask)
+  assert.equal(fits.body.length, 3 * mb)
+  const heavier = answering(body(3 * mb + 1))
+  await assert.rejects(download('https://www.example.com/longer', [], heavier.ask), {
+    message: 'The page is larger than 3 MB.',
+  })
+})

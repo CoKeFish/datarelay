@@ -4,7 +4,7 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 
 **Finding the number**
 
-- The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 2 MB.
+- The address must be public HTTPS, with no login, port or credentials. The server never connects to a private network and reads at most 3 MB of a page, without its pictures: listing the numbers of a page takes memory in proportion to its weight, and with the memory of the published server the longest articles of an encyclopedia fit and 4 MB do not. A site may send the reader on through addresses of its own, up to three times, but never to a private one.
 - A number is found again by where it is, never by its value: a table cell by caption, row label and column, a number in text by the words around it, and a JSON field by its path. Listing and reading share [one code path](../server/page.ts).
 - In a JSON list, a row is found by one of its own values, such as `[code=XLM]`, and not by its position. The list can change order or length and the recipe still reads the same row. If that name disappears or repeats, the reading is withheld.
 - Each page writes numbers its own way. The recipe keeps the decimal mark of the page, taken from its declared language, so `89.900` on a page in Spanish is 89,900. **Divide the number by** turns cents into units, and the review shows the number of the page next to the one the oracle will publish. Numbers need at most six decimal places.
@@ -17,7 +17,7 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 
 **Pages drawn by scripts**
 
-- A page that draws its numbers with scripts gives none to a download. On a server with a browser, DataRelay then opens it in headless Chromium and lists what the scripts drew. The recipe records it as `via=browser`, so every refresh opens the page the same way.
+- A page that draws its numbers with scripts gives none to a download. On a server with a browser, DataRelay then opens it in headless Chromium and lists what the scripts drew. It does the same when a download finds only strays, such as the year in a footer, and when a site sends the reader round in circles for a cookie that only a browser keeps. The recipe records it as `via=browser`, so every refresh opens the page the same way.
 - **Data this page loads** lists the JSON addresses that the page requested while it opened. A table that shows a few rows at a time gets all of them from one of these addresses, so reading the address gives every row and needs no browser afterwards.
 - The browser says it is headless Chromium and does not try to pass as a person. A site that refuses automated readers stays unread.
 

@@ -2,10 +2,15 @@
 import { lookup } from 'node:dns'
 import { BlockList, type LookupFunction } from 'node:net'
 import { Agent, fetch } from 'undici'
-import { publicUrl, Refusal } from '../src/recipe'
+import { publicHop, publicUrl, Refusal } from '../src/recipe'
 import { redact, withKey, type ApiKey } from './keys'
 
-const maxBytes = 2_000_000
+/**
+ * Listing the numbers of a page takes memory in proportion to its weight. With the memory
+ * of the published server, the longest articles of an encyclopedia fit and 4 MB do not.
+ */
+const maxMegabytes = 3
+const maxBytes = maxMegabytes * 1024 * 1024
 const maxRedirects = 3
 const timeout = 8500
 /** Requests for one address within this time share a download, in milliseconds. */
@@ -88,8 +93,8 @@ export async function download(first: string, keys: ApiKey[] = [], ask = send): 
     const location = response.headers.get('location')
     if (response.status >= 300 && response.status < 400 && location) {
       await response.body?.cancel()
-      // Each hop is held to the same rules as the first address.
-      url = publicUrl(new URL(location, url).href.split('#')[0])
+      // Each hop must be as public as the first address.
+      url = publicHop(new URL(location, url).href.split('#')[0])
       continue
     }
     if (refusals.has(response.status))
@@ -100,7 +105,7 @@ export async function download(first: string, keys: ApiKey[] = [], ask = send): 
     let size = 0
     for await (const chunk of response.body) {
       size += chunk.length
-      if (size > maxBytes) throw new Refusal('The page is larger than 2 MB.')
+      if (size > maxBytes) throw new Refusal(`The page is larger than ${maxMegabytes} MB.`)
       chunks.push(chunk)
     }
     const contentType = response.headers.get('content-type') ?? ''
@@ -111,12 +116,14 @@ export async function download(first: string, keys: ApiKey[] = [], ask = send): 
 }
 
 const recent = new Map<string, { time: number; page: Promise<Page> }>()
-/** Download a public page or JSON answer, at most 2 MB, with the key of its address if any. */
+/** Download a public page or JSON answer, with the key of its address if any. */
 export function fetchPublic(input: string, keys: ApiKey[] = []): Promise<Page> {
   const url = publicUrl(input)
   const hit = recent.get(url)
   if (hit && Date.now() - hit.time < reuseFor) return hit.page
   const entry = { time: Date.now(), page: download(url, keys) }
+  // A page that nobody can reuse any more is only weight.
+  for (const [old, { time }] of recent) if (entry.time - time >= reuseFor) recent.delete(old)
   recent.delete(url)
   recent.set(url, entry)
   if (recent.size > maxCached) recent.delete(recent.keys().next().value!)

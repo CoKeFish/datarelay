@@ -452,10 +452,6 @@
     "La actualización en vivo requiere el servidor local.",
     "A atualização ao vivo requer o servidor local."
   ],
-  "Live source service unavailable. Try the sample.": [
-    "El servicio de datos en vivo no está disponible. Prueba el ejemplo.",
-    "O serviço de dados ao vivo está indisponível. Teste o exemplo."
-  ],
   "Source unavailable.": ["Fuente no disponible.", "Fonte indisponível."],
   "The publishing service is unavailable.": [
     "El servicio de publicación no está disponible.",
@@ -1056,13 +1052,42 @@
     "O site não entregou esta página (código {code})."
   ],
   "The site did not answer.": ["El sitio no respondió.", "O site não respondeu."],
+  "This site does not show this page where DataRelay runs, for legal reasons (status {code}).": [
+    "Este sitio no muestra esta página donde corre DataRelay, por motivos legales (código {code}).",
+    "Este site não mostra esta página onde o DataRelay roda, por motivos legais (código {code})."
+  ],
+  "Try another site that shows the same number.": [
+    "Prueba con otro sitio que muestre la misma cifra.",
+    "Tente outro site que mostre o mesmo número."
+  ],
+  "This address sends the reader on to one that DataRelay does not open.": [
+    "Esta URL manda al lector a otra que DataRelay no abre.",
+    "Esta URL manda o leitor para outra que o DataRelay não abre."
+  ],
+  "DataRelay took too long to answer.": [
+    "DataRelay tardó demasiado en responder.",
+    "O DataRelay demorou demais para responder."
+  ],
+  "Try again in a moment.": ["Vuelve a intentarlo en un momento.", "Tente de novo em instantes."],
+  "Could not reach DataRelay.": [
+    "No se pudo conectar con DataRelay.",
+    "Não foi possível conectar ao DataRelay."
+  ],
+  "Check your connection and try again.": [
+    "Revisa tu conexión y vuelve a intentarlo.",
+    "Confira sua conexão e tente de novo."
+  ],
+  "DataRelay is not answering right now.": [
+    "DataRelay no está respondiendo en este momento.",
+    "O DataRelay não está respondendo neste momento."
+  ],
   "Check that the address opens in your browser without a login, and try again.": [
     "Comprueba que la URL abra en tu navegador sin iniciar sesión y vuelve a intentarlo.",
     "Confira se a URL abre no seu navegador sem login e tente de novo."
   ],
-  "This page is too heavy to read: it has more than 2 MB, without counting pictures.": [
-    "Esta página pesa demasiado para leerla: tiene más de 2 MB, sin contar las imágenes.",
-    "Esta página é pesada demais para ler: tem mais de 2 MB, sem contar as imagens."
+  "This page is too heavy to read: it has more than {n} MB, without counting pictures.": [
+    "Esta página pesa demasiado para leerla: tiene más de {n} MB, sin contar las imágenes.",
+    "Esta página é pesada demais para ler: tem mais de {n} MB, sem contar as imagens."
   ],
   "Try a page with less on it, such as the page of one product, or the address the site loads its data from.": [
     "Prueba con una página con menos contenido, como la de un solo producto, o con la URL de donde el sitio carga sus datos.",

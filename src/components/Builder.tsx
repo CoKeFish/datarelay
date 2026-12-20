@@ -8,6 +8,7 @@ import {
   parseRowStep,
   publicUrl,
   type Candidate,
+  type Guidance,
   type Inspection,
   type Locator,
   type Suggestion,
@@ -38,6 +39,12 @@ const agentWait = 100_000
 /** A composite oracle holds this many numbers at most. */
 const maxFields = most
 
+const redirectLoop = 'The address redirects too many times.'
+/** A page, not an API, where no number has a unit or a name that says what it is. */
+const nothingStandsOut = (found: Inspection, guidance: Guidance) =>
+  !guidance.suggestions.length &&
+  !guidance.lists.length &&
+  found.candidates.every((c) => c.locator.kind !== 'json')
 /** A page waits its turn for the browser, and then the page itself can be slow. */
 const browserWait = 100_000
 async function inspect(
@@ -55,9 +62,27 @@ async function inspect(
       'inspect?' + query + (deep ? '&browser=1' : ''),
       deep ? browserWait : undefined,
     )
-  let found = await ask(inBrowser)
-  // A page that draws its numbers with scripts has none until a browser opens it.
-  if (!found.candidates.length && !found.via && canBrowse) found = await ask(true)
+  const described = (one: Inspection) =>
+    one.guidance?.lists ? one.guidance : guidanceFor(one, getLanguage(), request)
+  let found: Inspection
+  try {
+    found = await ask(inBrowser)
+  } catch (error) {
+    // A browser keeps the cookies that such a chain of redirects is waiting for.
+    const looping = error instanceof Error && error.message === redirectLoop
+    if (!looping || inBrowser || !canBrowse) throw error
+    found = await ask(true)
+  }
+  if (!found.via && canBrowse) {
+    // A page that draws its numbers with scripts has none until a browser opens it.
+    if (!found.candidates.length) found = await ask(true)
+    else if (nothingStandsOut(found, described(found))) {
+      // Or it has only strays, like the year in its footer. A browser sees those and
+      // whatever the scripts add. What was read stays if the browser fails or sees less.
+      const opened = await ask(true).catch(() => undefined)
+      if (opened && opened.candidates.length >= found.candidates.length) found = opened
+    }
+  }
   if (!found.candidates.length && !found.data?.length)
     throw Error(
       canBrowse
@@ -65,10 +90,7 @@ async function inspect(
         : t('No numbers found. The page may draw its content with scripts or ask for a login.'),
     )
   // A server of an earlier version sends no lists. The page then works them out itself.
-  const guidance = found.guidance?.lists
-    ? found.guidance
-    : guidanceFor(found, getLanguage(), request)
-  return { ...found, url, guidance }
+  return { ...found, url, guidance: described(found) }
 }
 async function askAgent(found: Found, request: string) {
   const { url, via } = found

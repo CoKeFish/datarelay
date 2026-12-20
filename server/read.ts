@@ -35,6 +35,8 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
     const hit = kept.get(url)
     if (hit && Date.now() - hit.time < maxAge) return hit.page
     const entry = { time: Date.now(), page: browse(url, { expect }) }
+    // A page kept longer than anyone may reuse it is only weight.
+    for (const [old, { time }] of kept) if (entry.time - time >= choosing) kept.delete(old)
     kept.delete(url)
     kept.set(url, entry)
     if (kept.size > maxKept) kept.delete(kept.keys().next().value!)

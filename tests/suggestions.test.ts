@@ -213,3 +213,11 @@ test('a field takes the meaning of its group, so the price inside a price block 
     [40, 1920000, 3200000],
   )
 })
+test('the year in a footer is not offered as the only number of a page', () => {
+  const footer = inspect(page('<div id="app"></div><footer>© Example League 2026</footer>'))
+  assert.equal(footer.candidates.length, 1)
+  assert.deepEqual(guidanceFor(footer, 'en').suggestions, [])
+  // A page whose only number is data still offers it.
+  const counter = inspect(page('<p>Subscribers 48200</p>'))
+  assert.deepEqual(guidanceFor(counter, 'en').suggestions, [0])
+})

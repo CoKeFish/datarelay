@@ -60,7 +60,12 @@ function adviceForStatus(code: number): Advice {
       'This address asks for a login or a key (status {code}).',
       'DataRelay reads only what anyone can open without an account. Use a page that asks for no login, or a public API.',
     ]
-  if (code === 403 || code === 451)
+  if (code === 451)
+    return [
+      'This site does not show this page where DataRelay runs, for legal reasons (status {code}).',
+      'Try another site that shows the same number.',
+    ]
+  if (code === 403)
     return [
       'This site does not let automatic readers in (status {code}).',
       'DataRelay says that it is a program and does not get around the block. Try the public API of the site, or another page that shows the same number.',
@@ -84,14 +89,28 @@ function adviceForStatus(code: number): Advice {
   return ['The site did not give this page (status {code}).', checkAddress]
 }
 /** The short sentences of the server about an address, said for whoever pasted it. */
+const pasteTheEnd: Message = 'Open it in your browser and paste the address where it ends up.'
 const adviceFor: Record<string, Advice> = {
-  'The page is larger than 2 MB.': [
-    'This page is too heavy to read: it has more than 2 MB, without counting pictures.',
-    'Try a page with less on it, such as the page of one product, or the address the site loads its data from.',
-  ],
   'The address redirects too many times.': [
     'This address sends the reader on to another one too many times.',
-    'Open it in your browser and paste the address where it ends up.',
+    pasteTheEnd,
+  ],
+  'The address redirects to one that is not public.': [
+    'This address sends the reader on to one that DataRelay does not open.',
+    pasteTheEnd,
+  ],
+  // What the page itself says when the DataRelay server is the one that fails.
+  'DataRelay took too long to answer.': [
+    'DataRelay took too long to answer.',
+    'Try again in a moment.',
+  ],
+  'Could not reach DataRelay.': [
+    'Could not reach DataRelay.',
+    'Check your connection and try again.',
+  ],
+  'DataRelay is not answering right now.': [
+    'DataRelay is not answering right now.',
+    'Try again in a moment.',
   ],
   'The page took too long.': [
     'The page took too long to load.',
@@ -109,6 +128,20 @@ export function explain(text: string): { what: string; next?: string } {
   const status = /^The (?:site refused the request|address answered) with status (\d+)\.$/.exec(
     text,
   )
+  // The limit depends on the memory of the server, so the server says it.
+  const heavy = /^The page is larger than (\d+) MB\.$/.exec(text)
+  if (heavy)
+    return {
+      what: t(
+        'This page is too heavy to read: it has more than {n} MB, without counting pictures.',
+        {
+          n: heavy[1],
+        },
+      ),
+      next: t(
+        'Try a page with less on it, such as the page of one product, or the address the site loads its data from.',
+      ),
+    }
   const advice = status
     ? adviceForStatus(Number(status[1]))
     : Object.hasOwn(adviceFor, text)

@@ -92,7 +92,18 @@ test('a failed reading says what happened and what to try next, in each language
     /did not give this page \(status 400\)/,
   )
   assert.equal(explain('The address answered with status 0.').what, 'The site did not answer.')
-  assert.match(label('The page is larger than 2 MB.'), /too heavy to read: it has more than 2 MB/)
+  // The server names its own limit, which depends on its memory.
+  assert.match(label('The page is larger than 3 MB.'), /too heavy to read: it has more than 3 MB/)
+  assert.match(
+    label('The site refused the request with status 451.'),
+    /for legal reasons \(status 451\)/,
+  )
+  assert.match(label('The address redirects to one that is not public.'), /DataRelay does not open/)
+  // What the page says when the DataRelay server fails, never the words of the browser.
+  assert.equal(
+    label('DataRelay took too long to answer.'),
+    'DataRelay took too long to answer. Try again in a moment.',
+  )
   // A message that nobody translated comes back as it is, with nothing to try.
   assert.deepEqual(explain('The provider said no.'), { what: 'The provider said no.' })
   try {

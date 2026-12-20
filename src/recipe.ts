@@ -112,6 +112,25 @@ export function publicUrl(input: string) {
     throw new Refusal('Use a public address without API keys or credentials.')
   return url.href
 }
+/**
+ * Where a site sends the reader on. The site chose that address and nobody keeps it, so
+ * its length and the names in its query are its own business. It must still be public.
+ */
+export function publicHop(input: string) {
+  const url = new URL(input)
+  const host = url.hostname.replace(/\.$/, '')
+  if (
+    url.protocol !== 'https:' ||
+    url.port ||
+    url.username ||
+    url.password ||
+    !host.includes('.') ||
+    host.includes(':') ||
+    privateName.test(host)
+  )
+    throw new Refusal('The address redirects to one that is not public.')
+  return url.href
+}
 
 /**
  * Divide exactly, in millionths. A result that needs more than six decimal places cannot

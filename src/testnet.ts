@@ -18,7 +18,15 @@ import {
   type Registry,
   type Signer,
 } from './chain'
-import { canPublish, formatUnits, onChain, tokenUnits, type ChainState, type Feed } from './engine'
+import {
+  callServer,
+  canPublish,
+  formatUnits,
+  onChain,
+  tokenUnits,
+  type ChainState,
+  type Feed,
+} from './engine'
 import { encodeSource } from './recipe'
 import { dayNumber, defaultChange, limitsFor, maxAgeSeconds, symbolOf } from './rule'
 import type { Reading } from './sources'
@@ -49,10 +57,7 @@ async function serviceAddress(): Promise<string | undefined> {
 }
 type ServicePublication = { reading: Reading; version: number; seq: string; tx: string }
 async function publishByService<T = ServicePublication>(target: string): Promise<T> {
-  const response = await fetch('/api/publish?' + target, {
-    method: 'POST',
-    signal: AbortSignal.timeout(60000),
-  })
+  const response = await callServer('publish?' + target, 60000, { method: 'POST' })
   const body = await response.json()
   if (!response.ok) throw Error(body.error ?? 'The publishing service is unavailable.')
   return body
@@ -167,10 +172,9 @@ export async function publishGroup(
  */
 export async function createPublic(members: Feed[]): Promise<Published[]> {
   if (!members.every(canPublish)) throw Error('Fetch a live reading before publishing.')
-  const response = await fetch('/api/create', {
+  const response = await callServer('create', 90000, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    signal: AbortSignal.timeout(90000),
     body: JSON.stringify(wantedOf(members)),
   })
   const body = await response.json()
