@@ -395,6 +395,8 @@ function unmarked(marked: string, names: string[]) {
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
+/** Beside a date a code of two capitals is a name too: "20 de diciembre UF $41.590,13". */
+const names = /\p{L}.*\p{L}.*\p{L}|\p{Lu}{2}/u
 type Found = Candidate & {
   /** Only a recipe written before can ask for it: part of a date, or named by one. */
   hidden?: true
@@ -443,7 +445,7 @@ function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
     const value = end
     for (; i >= 0 && !/\d/.test(text.slice(spans[i].end, end)); i--) {
       const rest = clean(text.slice(spans[i].end, end))
-      if (letters.test(rest)) return { words: rest, start: end }
+      if (names.test(rest)) return { words: rest, start: end }
       end = spans[i].start
     }
     if (end === value) return
@@ -495,8 +497,9 @@ function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
     }
     const words = wordsTo(match.index)
     const dateless = nameAfter(match.index, last)
-    const renamed = dateless && dateless.words !== words && letters.test(dateless.words)
-    if (letters.test(words)) {
+    const direct = letters.test(words)
+    const renamed = dateless && (dateless.words !== words || !direct) && names.test(dateless.words)
+    if (direct) {
       listed++
       add(words, match.index, dated || Boolean(renamed))
       nth(seen, locatorKey(found.at(-1)!.locator))

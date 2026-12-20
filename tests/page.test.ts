@@ -375,6 +375,19 @@ test('a value after a date keeps the name before it, and the date is not offered
   assert.deepEqual(only('<p>Курс доллара на 20 декабря 2026 г.</p><b>83,4458</b>', 'ru'), [83.4458])
   assert.deepEqual(only('<p>米ドル相場 2026年12月20日</p><b>161.22</b>', 'ja'), [161.22])
   assert.deepEqual(only('<p>Inflación 2026: 3,4%</p>', 'es'), [3.4])
+  // The page of the Central Bank of Chile writes the date first, and a short name after it.
+  const chile = findNumbers(
+    '<html lang="es"><body><p>Anterior Siguiente</p><p>20 de diciembre de 2026</p><p>UF</p><p>$41.590,13</p>' +
+      '<p>UTM (DIC)</p><p>$72.802,0</p></body></html>',
+    'text/html',
+  ).candidates
+  assert.deepEqual(
+    chile.map(({ value, label }) => [value, label.split(' …')[0]]),
+    [
+      [41590.13, 'UF'],
+      [72802, 'UTM (DIC)'],
+    ],
+  )
   // A count is not a date, and a page can declare a language that does not exist.
   assert.deepEqual(
     only('<p>Gold medals 12 of them</p><p>Silver medals 25</p>', 'not a tag'),
