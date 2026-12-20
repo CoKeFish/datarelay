@@ -3,6 +3,7 @@ import {
   canPublish,
   event,
   isPublished,
+  isManaged,
   meta,
   offline,
   read,
@@ -18,7 +19,7 @@ import {
   type Log,
 } from './engine'
 import { Refusal } from './recipe'
-import { hostname, valueText } from './sources'
+import { hostname, isFreight, valueText } from './sources'
 
 const logLimit = 150
 const trendLimit = 30
@@ -90,7 +91,14 @@ export function useWorkspace() {
         const readings = isNew ? withReading(reading, f.readings) : f.readings
         patch(f.id, { chain, chainError: undefined, readings })
         stage([f])
-        log(event(f, 'Published to Testnet', `Feed #${chain.id} · sequence ${chain.seq}`, 'ok'))
+        log(
+          event(
+            f,
+            chain.checkedAt ? 'Unchanged · no transaction' : 'Published to Testnet',
+            `Feed #${chain.id} · sequence ${chain.seq}`,
+            'ok',
+          ),
+        )
       } catch (e) {
         const chainError = messageOf(e, 'Publication failed.')
         patch(f.id, { chainError })
@@ -219,6 +227,10 @@ export function useWorkspace() {
             baseline: replace ? r.value : f.baseline,
             readings: withReading(r, replace ? [] : f.readings),
             points: [...(replace ? [] : f.points), r.value].slice(-trendLimit),
+          }
+          if (f.chain && isManaged(f) && isFreight(f.key)) {
+            const { confirmedChain } = await import('./testnet')
+            change.chain = await confirmedChain(f.chain).catch(() => f.chain)
           }
           patch(f.id, change)
           const shown = f.web ? String(r.value) : valueText(f.key, r.value)

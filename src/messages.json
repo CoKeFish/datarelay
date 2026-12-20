@@ -166,7 +166,6 @@
   "Weather": ["Clima", "Clima"],
   "Checks passed": ["Verificado", "Verificado"],
   "Oracle name": ["Nombre del oráculo", "Nome do oráculo"],
-  "Refresh every": ["Actualizar cada", "Atualizar a cada"],
   "Back": ["Volver", "Voltar"],
   "Sample": ["Ejemplo", "Exemplo"],
   "API response": ["Respuesta de la API", "Resposta da API"],
@@ -240,10 +239,6 @@
   "The DataRelay service keeps this oracle updated, even after you close this page.": [
     "DataRelay mantiene este oráculo actualizado incluso si cierras la página.",
     "O DataRelay mantém este oráculo atualizado mesmo quando você fecha a página."
-  ],
-  "Each accepted refresh is published while this page is open.": [
-    "Se publica cada actualización aceptada mientras esta página esté abierta.",
-    "Cada atualização aceita é publicada enquanto esta página estiver aberta."
   ],
   "Store the rule and this reading in the shared registry. A disposable test account kept in this browser owns it, with no wallet or real funds.": [
     "Guarda la regla y la lectura en el registro compartido. Una cuenta de prueba temporal de este navegador será la propietaria. No necesitas billetera ni fondos reales.",
@@ -919,10 +914,6 @@
     "Un ejemplo de contrato que usa un oráculo: paga un recargo de flete en XLM de prueba con una tarifa publicada.",
     "Um exemplo de contrato que usa um oráculo: paga um adicional de frete em XLM de teste com uma tarifa publicada."
   ],
-  "About {xlm} XLM a month in network fees at this interval. On Testnet, DataRelay pays them.": [
-    "Unos {xlm} XLM al mes en comisiones de la red con este intervalo. En Testnet las paga DataRelay.",
-    "Cerca de {xlm} XLM por mês em taxas da rede com este intervalo. Na Testnet, a DataRelay paga."
-  ],
   "Explore": ["Explorar", "Explorar"],
   "Public oracles": ["Oráculos públicos", "Oráculos públicos"],
   "Every oracle in the registry on Stellar Testnet. Any contract can read them, and nobody has to sign in.": [
@@ -1114,10 +1105,6 @@
     "O DataRelay não conseguiu ler esta URL."
   ],
   "Pay for its updates": ["Pagar sus actualizaciones", "Pagar as atualizações"],
-  "Every reading costs the service a network fee. A deposit covers those fees. It waits in an escrow of Trustless Work and is paid in parts, each one after its readings are published. You approve every part, and you can take back what is left at any time.": [
-    "Cada lectura le cuesta al servicio una comisión de la red. Un depósito cubre esas comisiones. Espera en una custodia de Trustless Work y se paga por partes, cada una después de que sus lecturas estén publicadas. Tú apruebas cada parte y puedes retirar lo que quede cuando quieras.",
-    "Cada leitura custa ao serviço uma taxa da rede. Um depósito cobre essas taxas. Ele fica em uma custódia da Trustless Work e é pago em partes, cada uma depois que suas leituras são publicadas. Você aprova cada parte e pode retirar o que sobrar quando quiser."
-  ],
   "1 day": ["1 día", "1 dia"],
   "7 days": ["7 días", "7 dias"],
   "30 days": ["30 días", "30 dias"],
@@ -1145,7 +1132,6 @@
     "A custódia existe, mas o dinheiro ainda não chegou."
   ],
   "Send the money": ["Enviar el dinero", "Enviar o dinheiro"],
-  "Time to cover": ["Tiempo a cubrir", "Tempo a cobrir"],
   "Deposit {total} test USDC": [
     "Depositar {total} USDC de prueba",
     "Depositar {total} USDC de teste"
@@ -1186,9 +1172,8 @@
     "Reflector no tiene precio de XLM ahora.",
     "A Reflector não tem preço do XLM agora."
   ],
-  "Readings covered": ["Lecturas cubiertas", "Leituras cobertas"],
   "Paid in parts": ["Se paga en partes", "Pago em partes"],
-  "Price of a reading": ["Precio de una lectura", "Preço de uma leitura"],
+  "Price per publication": ["Precio por publicación", "Preço por publicação"],
   "{fee} XLM, at {price} USD per XLM from Reflector": [
     "{fee} XLM, a {price} USD por XLM según Reflector",
     "{fee} XLM, a {price} USD por XLM segundo a Reflector"
@@ -1310,5 +1295,32 @@
   "This value can differ from the one on {host}.": [
     "Esta cifra puede diferir de la que muestra {host}.",
     "Este valor pode ser diferente do exibido em {host}."
+  ],
+  "Each publication costs a network fee. Your deposit covers these fees. It waits in an escrow of Trustless Work and is paid in parts, each one after its readings are published. You approve every part, and you can take back what is left at any time.": [
+    "Cada publicación tiene una comisión de red. El depósito queda en garantía en Trustless Work. Apruebas cada pago tras la publicación de las lecturas correspondientes y puedes recuperar el saldo disponible.",
+    "Cada publicação tem uma taxa de rede. O depósito fica em garantia na Trustless Work. Você aprova cada pagamento após a publicação das leituras correspondentes e pode recuperar o saldo disponível."
+  ],
+  "Check every": ["Consultar cada", "Consultar a cada"],
+  "Publish changes and confirm every {time} if unchanged. If every check publishes, DataRelay pays about {xlm} XLM per month on Testnet.": [
+    "Se publican los cambios. Si el dato sigue igual, se confirma cada {time}. Si cada consulta genera una publicación, DataRelay paga unos {xlm} XLM al mes en Testnet.",
+    "Publicamos as mudanças. Se o valor continuar igual, confirmamos a cada {time}. Se cada consulta gerar uma publicação, a DataRelay paga cerca de {xlm} XLM por mês na Testnet."
+  ],
+  "Number of publications": ["Número de publicaciones", "Número de publicações"],
+  "Only changes and periodic confirmations published on Stellar count toward this deposit.": [
+    "Solo se descuentan los cambios y las confirmaciones periódicas que se publican en Stellar.",
+    "Só as mudanças e as confirmações periódicas publicadas na Stellar são descontadas deste depósito."
+  ],
+  "Checks every {check} · Confirms every {time} if unchanged": [
+    "Consulta cada {check} · Confirma cada {time} si no cambia",
+    "Consulta a cada {check} · Confirma a cada {time} se não mudar"
+  ],
+  "While this page is open, it publishes changes and periodic confirmations.": [
+    "Mientras esta página esté abierta, publica los cambios y las confirmaciones periódicas.",
+    "Enquanto esta página estiver aberta, ela publica as mudanças e as confirmações periódicas."
+  ],
+  "Unchanged · no transaction": ["Sin cambios · sin transacción", "Sem alterações · sem transação"],
+  "The source has no newer observation.": [
+    "La fuente aún no tiene una lectura más reciente.",
+    "A fonte ainda não tem uma leitura mais recente."
   ]
 }

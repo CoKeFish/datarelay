@@ -13,7 +13,8 @@ function explain(feed: Feed) {
     )
   if (isManaged(feed))
     return t('The DataRelay service keeps this oracle updated, even after you close this page.')
-  if (feed.chain) return t('Each accepted refresh is published while this page is open.')
+  if (feed.chain)
+    return t('While this page is open, it publishes changes and periodic confirmations.')
   if (feed.group)
     return t('Publish all values in “{name}” under one Testnet ID.', { name: feed.group.name })
   return t(

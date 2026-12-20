@@ -3,9 +3,10 @@
 // Shared by the page and the service, so both name the same parts and the same amounts.
 import { refreshSeconds, updateFee } from './rule'
 
-/** How long a deposit can cover, in seconds. */
+/** Budget presets in seconds at full publication frequency. No time-based charges. */
 export const covers = { hour: 3600, day: 86400, week: 7 * 86400, month: 30 * 86400 }
 export type Cover = keyof typeof covers
+export const publicationBudget = (every: number, cover: Cover) => Math.floor(covers[cover] / every)
 export const isCover = (text: string): text is Cover => Object.hasOwn(covers, text)
 /** A deposit is paid in this many parts at most, so its payer approves a few times. */
 export const mostParts = 4
@@ -24,12 +25,12 @@ export type Plan = {
 
 const cents = (amount: number) => Math.max(1, Math.ceil(amount * 100 - 1e-9))
 /**
- * What a deposit pays: the readings due in the time covered, at the network fee of each,
+ * The next N publications cost the network fee of each,
  * split into equal parts. A part costs one cent at least, the smallest amount worth moving.
  * `seq` is how many readings the oracle has now: the deposit pays for the ones after it.
  */
 export function planDeposit(maxAge: number, seq: number, cover: Cover, usdPerXlm: number): Plan {
-  const readings = Math.floor(covers[cover] / refreshSeconds(maxAge))
+  const readings = publicationBudget(refreshSeconds(maxAge), cover)
   if (readings < 1) throw Error('This oracle is not updated that often. Cover a longer time.')
   if (!(usdPerXlm > 0)) throw Error('The price of XLM is unavailable.')
   const count = Math.min(mostParts, readings)

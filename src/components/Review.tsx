@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import { makeFeed, meta, offline, serviceInfo, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
-import { defaultChange, limitsFor, monthlyFees, webDecimals, type Origin } from '../rule'
+import {
+  defaultChange,
+  limitsFor,
+  monthlyFees,
+  heartbeatSeconds,
+  maxAgeSeconds,
+  webDecimals,
+  type Origin,
+} from '../rule'
 import { intervalName, periods, type Reading } from '../sources'
 import { referenceUrl, tolerance } from '../alternatives'
 import { Evidence, Help, Val } from './ui'
@@ -264,12 +272,12 @@ export function Review({
       ))}
       <details className="flow-more">
         <summary>
-          {t('Refresh every')} {intervalName(frequency)}
+          {t('Check every')} {intervalName(frequency)}
           {hasFree ? ' · ' + t('Change limit') + ' ' + label(changes[change][0]) : ''}
         </summary>
         <div className={hasFree ? 'two-field' : ''}>
           <label>
-            {t('Refresh every')}
+            {t('Check every')}
             <select value={frequency} onChange={(e) => setFrequency(Number(e.target.value))}>
               {Object.entries(periods).map(([value, name]) => (
                 <option key={value} value={value}>
@@ -302,9 +310,10 @@ export function Review({
         {!offline && (
           <p className="hint">
             {t(
-              'About {xlm} XLM a month in network fees at this interval. On Testnet, DataRelay pays them.',
+              'Publish changes and confirm every {time} if unchanged. If every check publishes, DataRelay pays about {xlm} XLM per month on Testnet.',
               {
-                xlm: numberText(Number(monthlyFees(frequency, drafts.length).toPrecision(2))),
+                time: intervalName(heartbeatSeconds(maxAgeSeconds(frequency)) / 60),
+                xlm: numberText(Number(monthlyFees(frequency, drafts.length).toFixed(2))),
               },
             )}
           </p>

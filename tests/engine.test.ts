@@ -72,8 +72,16 @@ test('online workspaces start empty and a registered oracle still needs its firs
   assert.equal(engine.isPublished(feed), true)
   feed.readings = [nextWeek]
   assert.equal(engine.isPublished(feed), false)
+  // A successful check may match an earlier publication without extending its lifetime.
+  feed.chain.checkedAt = nextWeek.time
+  assert.equal(engine.isPublished(feed), true)
+  assert.equal(engine.quote(feed, 'ltl', '2026-12-30', '1000', false, now).code, 109)
+  feed.chain.checkedAt = undefined
   feed.chain.publisher = 'service'
   assert.equal(engine.isPublished(feed), true)
+  assert.equal(engine.quote(feed, 'ltl', '2026-12-30', '1000', false, now).code, 109)
+  feed.chain.observedAt = now
+  assert.equal(engine.quote(feed, 'ltl', '2026-12-30', '1000', false, now).code, 0)
 })
 
 test('an upgrade preserves user drafts and live upgrades of starter oracles', () => {

@@ -6,6 +6,7 @@ import {
   dayNumber,
   definition,
   isDue,
+  heartbeatSeconds,
   limitsFor,
   maxAgeSeconds,
   monthlyFees,
@@ -78,10 +79,21 @@ test('the rule hash of a preset matches the one already on Testnet', async () =>
 test('two fields of one address commit to different rules', () => {
   assert.notEqual(rulePreimage(web(), ''), rulePreimage(web('EUR', ['rates', 'GBP']), ''))
 })
-test('a reading lasts three intervals and is checked once in each', () => {
-  for (const minutes of [5, 60, 1440]) {
-    assert.equal(maxAgeSeconds(minutes), minutes * 180)
+test('new rules distinguish check cadence, heartbeat and expiry while retaining old cadences', () => {
+  for (const [minutes, confirmation, expiry] of [
+    [5, 60, 70],
+    [15, 60, 90],
+    [60, 120, 180],
+    [360, 720, 1080],
+    [1440, 2880, 4320],
+  ]) {
+    assert.equal(maxAgeSeconds(minutes), expiry * 60)
     assert.equal(refreshSeconds(maxAgeSeconds(minutes)), minutes * 60)
+    assert.equal(heartbeatSeconds(maxAgeSeconds(minutes)), confirmation * 60)
+    const old = minutes * 180
+    assert.equal(refreshSeconds(old), minutes * 60)
+    assert.equal(heartbeatSeconds(old), minutes * 120)
+    assert.ok(heartbeatSeconds(old) < old)
   }
 })
 

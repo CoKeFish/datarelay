@@ -84,6 +84,10 @@ export type ChainState = {
   seq: string
   ruleHash: string
   observedAt: number
+  /** An equal reading was checked locally without moving the on-chain timestamp. */
+  checkedAt?: number
+  /** Older workspaces predate the longer validity of fast feeds. */
+  maxAge?: number
   tx: string
 }
 export type Log = {
@@ -197,6 +201,9 @@ export function withReading(r: Reading, readings: Reading[]) {
   })
 }
 
+export const feedMaxAge = (feed: Feed) =>
+  feed.chain ? (feed.chain.maxAge ?? feed.interval * 180) : maxAgeSeconds(feed.interval)
+
 const flag = { paid: 1, wrongCategory: 2, unavailable: 4 }
 export type Quote = { amount: bigint; code: 0 } | { amount: 0n; code: number }
 export function quote(
@@ -216,9 +223,9 @@ export function quote(
     dayNumber(date),
     dayNumber(r.start),
     dayNumber(r.end),
-    BigInt(Math.floor(latest.time / 1000)),
+    BigInt(Math.floor((feed.chain?.observedAt ?? latest.time) / 1000)),
     BigInt(Math.floor(now / 1000)),
-    BigInt(maxAgeSeconds(feed.interval)),
+    BigInt(feedMaxAge(feed)),
     (paid ? flag.paid : 0) |
       (feed.key !== shipment ? flag.wrongCategory : 0) |
       (feed.paused || feed.error ? flag.unavailable : 0),
@@ -235,9 +242,9 @@ export const isManaged = (feed: Feed) =>
 /** The service follows its own schedule. Any other feed depends on this page. */
 export const isPublished = (feed: Feed) =>
   onChain(feed) &&
-  // An oracle that already existed has no transaction of its own to show.
-  (Boolean(feed.chain?.tx) || Boolean(feed.chain?.public)) &&
-  (isManaged(feed) || feed.chain?.observedAt === feed.readings[0].time)
+  (isManaged(feed) ||
+    feed.chain?.checkedAt === feed.readings[0].time ||
+    (Boolean(feed.chain?.tx) && feed.chain?.observedAt === feed.readings[0].time))
 
 export function makeFeed(
   origin: Origin,

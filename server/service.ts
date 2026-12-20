@@ -20,7 +20,6 @@ import {
 import { decodeSource, Refusal } from '../src/recipe'
 import {
   definition,
-  isDue,
   limitsFor,
   maxAgeSeconds,
   minimumMaxAge,
@@ -34,6 +33,7 @@ import { createDeposits, type DepositStore } from './deposit'
 import { readEscrow, trustlessWork, type EscrowApi } from './escrow'
 import { xlmInDollars } from './reflector'
 import { failureOf, type Failure, type SourceReader } from './read'
+import { createSchedule } from './schedule'
 import { consentNeeded, deployWallet, sendSigned } from './wallet'
 
 const batchSize = 8
@@ -50,7 +50,15 @@ const pauseBetween = 60
 
 type Entry = { id: bigint; origin: Origin; feed: ChainFeed }
 type Prepared = { entry: Entry; reading: Reading; next: Observation }
-type Published = { reading: Reading; version: number; seq: string; tx: string }
+type Published = {
+  reading: Reading
+  version: number
+  seq: string
+  tx: string
+  unchanged?: boolean
+  observedAt?: number
+}
+type Check = { entry: Entry; previous: Observation | undefined }
 /** What the service created for a visitor: public oracles that it owns and keeps updated. */
 export type Created = {
   owner: string
@@ -147,14 +155,31 @@ export function createService(
     const expected = toHex(await digest(rulePreimage(origin, parserSha)))
     return expected === toHex(feed.rule.rule_hash) ? { id, origin, feed } : null
   }
-  async function secondsSinceCheck(id: bigint) {
-    const { result } = await (await registry()).get_latest({ id })
-    return result ? now() - Number(result.observed_at) : Infinity
+  const schedule = createSchedule()
+  async function lastReading(entry: Entry): Promise<Check> {
+    const { result } = await (await registry()).get_latest({ id: entry.id })
+    return { entry, previous: result }
   }
-  async function prepare(entry: Entry): Promise<Prepared> {
+  async function prepare(
+    { entry, previous }: Check,
+    scheduled: boolean,
+  ): Promise<Prepared | { skipped: Published }> {
     const { id, origin, feed } = entry
     const reading = await readOrigin(origin)
-    return { entry, reading, next: nextReading(id, feed, origin, reading) }
+    const next = nextReading(id, feed, origin, reading)
+    if (previous && !schedule.shouldSend(previous, next, Number(feed.rule.max_age), scheduled)) {
+      return {
+        skipped: {
+          reading,
+          version: previous.version,
+          seq: String(previous.seq),
+          tx: '',
+          unchanged: true,
+          observedAt: Number(previous.observed_at) * 1000,
+        },
+      }
+    }
+    return { entry, reading, next }
   }
   async function publish(items: Prepared[]): Promise<Published[]> {
     const readings = items.map((item) => item.next)
@@ -218,20 +243,23 @@ export function createService(
   async function dueFeeds(own: bigint[]) {
     await lookForNew()
     const ids = [...new Set([...own, ...followed.ids()])]
+    schedule.retain(ids)
     const check = async (id: bigint) => {
       // A rule that cannot be loaded must not stop the round.
       const entry = await load(id).catch(() => null)
-      // Each owner chose how often to check, through how long a reading stays valid.
-      const due = entry && isDue(await secondsSinceCheck(id), Number(entry.feed.rule.max_age))
-      return due ? entry : null
+      if (!entry) return null
+      const check = await lastReading(entry).catch(() => null)
+      return check && schedule.due(id, check.previous, Number(entry.feed.rule.max_age), now())
+        ? check
+        : null
     }
-    const found: (Entry | null)[] = []
+    const found: (Check | null)[] = []
     for (let i = 0; i < ids.length; i += atOnce)
       found.push(...(await Promise.all(ids.slice(i, i + atOnce).map(check))))
     return found.filter((entry) => entry !== null)
   }
 
-  /** All or nothing: a composite oracle shows its values as they were at one moment. */
+  /** Keep input order and publish all due members together in one transaction. */
   async function publishNow(ids: bigint[]) {
     // A round can publish a new feed while the request for it waits. That is its answer.
     const done = ids.map(justPublished).filter((published) => published !== undefined)
@@ -241,9 +269,16 @@ export function createService(
     const mine = entries.filter((entry) => entry !== null)
     if (mine.length < ids.length)
       throw Error('This oracle is not published by the DataRelay service.')
-    if ((await secondsSinceCheck(ids[0])) < pauseBetween)
+    const checks = await Promise.all(mine.map(lastReading))
+    if (
+      checks.some(({ previous }) => previous && now() - Number(previous.observed_at) < pauseBetween)
+    )
       throw Error('This oracle was updated less than a minute ago. Try again shortly.')
-    return publish(await Promise.all(mine.map(prepare)))
+    const prepared = await Promise.all(checks.map((check) => prepare(check, false)))
+    const ready = prepared.filter((item) => 'next' in item)
+    const sent = ready.length ? await publish(ready) : []
+    let index = 0
+    return prepared.map((item) => ('skipped' in item ? item.skipped : sent[index++]))
   }
   /** The same request always gets the same name, so a public oracle is created only once. */
   async function publicName(origin: Origin, maxAge: number, change: number | null) {
@@ -317,9 +352,11 @@ export function createService(
         if (isNew[i] && mine) return { ...base, ...mine }
         // An oracle that already existed keeps its own readings. Show the value read now.
         const { result: feed } = await client.get_feed({ id: ids[i] })
+        const { result: last } = await client.get_history({ id: ids[i], seq: feed.seq })
         return {
           ...base,
           reading: readings[i],
+          observedAt: last ? Number(last.observed_at) * 1000 : 0,
           version: feed.version,
           seq: String(feed.seq),
           tx: '',
@@ -401,7 +438,8 @@ export function createService(
     await fund(address)
     // Looking and reading take most of a round. Only what the key signs waits for its turn.
     const due = await dueFeeds(await inTurn(installOwnFeeds))
-    const results = await Promise.allSettled(due.map(prepare))
+    const results = await Promise.allSettled(due.map((check) => prepare(check, true)))
+    const unchanged: string[] = []
     const ready: Prepared[] = []
     const failed: Record<Failure, string[]> = {
       changed: [],
@@ -410,10 +448,12 @@ export function createService(
       disagreement: [],
     }
     results.forEach((result, i) => {
-      if (result.status === 'fulfilled') ready.push(result.value)
-      else failed[failureOf(result.reason)].push(String(due[i].id))
+      const id = String(due[i].entry.id)
+      if (result.status === 'rejected') failed[failureOf(result.reason)].push(id)
+      else if ('skipped' in result.value) unchanged.push(id)
+      else ready.push(result.value)
     })
-    const done = { ...(await inTurn(() => publishAll(ready))), ...failed }
+    const done = { ...(await inTurn(() => publishAll(ready))), unchanged, ...failed }
     // New readings can complete a part of a deposit. A failure there never hides the round.
     const paid = await deposits?.settle().catch(() => undefined)
     return paid ? { ...done, deposits: paid } : done

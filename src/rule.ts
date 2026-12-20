@@ -23,21 +23,42 @@ export function scaled(value: number, decimals: number) {
 export const dayNumber = (iso?: string) =>
   iso ? Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) : 0
 
-/** A reading stays valid for this many refresh intervals, so two missed checks are tolerated. */
-const tolerated = 3
-/** How long a reading stays valid when its owner asks for a check every so many minutes. */
-export const maxAgeSeconds = (minutes: number) => minutes * 60 * tolerated
-/** How often to check a feed, given how long its readings stay valid. */
-export const refreshSeconds = (maxAge: number) => Math.floor(maxAge / tolerated)
-/**
- * Whether a feed last checked this many seconds ago is due. The clock wakes the service at
- * the interval itself, and a round spends some seconds reading, so the last check always
- * looks slightly too recent. Without this margin a feed would wait for the round after.
- */
+// The registry stores only max_age. Keep the old interval encoding for existing rules.
+// Fast feeds now allow an hourly confirmation plus two checks to recover from a failure.
+const fast = [
+  { minutes: 5, maxAge: 70 * 60 },
+  { minutes: 15, maxAge: 90 * 60 },
+]
+export const maxAgeSeconds = (minutes: number) =>
+  fast.find((row) => row.minutes === minutes)?.maxAge ?? minutes * 180
+export const refreshSeconds = (maxAge: number) => {
+  const interval = fast.find((row) => row.maxAge === maxAge)
+  return interval ? interval.minutes * 60 : Math.max(1, Math.floor(maxAge / 3))
+}
+/** Older rules have room for a confirmation every two checks before expiry. */
+export const heartbeatSeconds = (maxAge: number) =>
+  fast.some((row) => row.maxAge === maxAge) ? 3600 : Math.min(maxAge, 2 * refreshSeconds(maxAge))
+
+// Leave a small margin for time spent fetching the page after the scheduler woke up.
 export function isDue(sinceCheck: number, maxAge: number) {
   const every = refreshSeconds(maxAge)
   return sinceCheck >= every - Math.min(60, every / 10)
 }
+
+type Snapshot = ReturnType<typeof toObservation> & { version: number }
+
+/** Compare contract units and effective dates, ignoring cosmetic changes to the evidence. */
+export function needsPublication(previous: Snapshot | undefined, next: Snapshot, maxAge: number) {
+  if (!previous || previous.version !== next.version) return true
+  if (next.observed_at <= previous.observed_at) throw Error('The source has no newer observation.')
+  return (
+    next.value !== previous.value ||
+    next.start_day !== previous.start_day ||
+    next.end_day !== previous.end_day ||
+    next.observed_at - previous.observed_at >= BigInt(heartbeatSeconds(maxAge))
+  )
+}
+
 /** The feeds of the service itself are checked every hour. */
 export const minimumMaxAge = 3 * 3600
 
@@ -45,7 +66,7 @@ export const minimumMaxAge = 3 * 3600
 export const defaultChange = 0.25
 /** What publishing one reading costs in network fees, in XLM. On Testnet it went from 0.092 to 0.100 on December 18, 2026. */
 export const updateFee = 0.1
-/** Network fees of a month of updates, in XLM, for `values` numbers checked every `minutes`. */
+/** Estimated fees in XLM if every scheduled check publishes for 30 days. */
 export const monthlyFees = (minutes: number, values = 1) =>
   ((30 * 24 * 60) / minutes) * updateFee * values
 /**

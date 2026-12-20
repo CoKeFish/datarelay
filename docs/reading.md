@@ -23,9 +23,27 @@ What DataRelay does with an address, from finding its numbers to keeping one upd
 
 **Keeping it updated**
 
-- **Refresh every** sets the interval from 5 minutes to 24 hours. The service checks which readings are due when it wakes. A reading stays valid for three intervals. See [scheduling](hosting.md#publish-the-site) for hosting limits.
+- **Check every** sets the interval between source checks, from 5 minutes to 24 hours. See [scheduling](hosting.md#publish-the-site) for hosting limits.
 - **Reject a change above** is 25% of the first value unless the owner chooses otherwise. A new reading that differs from the previous one by more than that is not published, which guards against a broken page. A price that goes on sale needs **No limit**.
 - A reading that fails says why: **Page changed**, **Site blocked**, **No answer** or **Sources disagree**. When the page changed, **Find the number again** starts a new recipe for the same address.
+
+## Publication schedule
+
+The first reading goes on Stellar at creation. Each valid check compares the exact integer stored by the contract, the rule version and the effective dates with the latest valid observation. Any change triggers publication, subject to the contract limits. A new service week therefore counts even when the price stays flat. A change in the surrounding web page alone does not count.
+
+For a stable value, the first successful check at or after the confirmation interval publishes a heartbeat. A change resets this timer. An unavailable or rejected reading cannot renew the timestamp. Once the last publication expires, consumers receive no current value until a fresh reading succeeds.
+
+| Check interval | Confirm if unchanged | Expire after last publication |
+|---|---|---|
+| 5 minutes | 1 hour | 70 minutes |
+| 15 minutes | 1 hour | 90 minutes |
+| 1 hour | 2 hours | 3 hours |
+| 6 hours | 12 hours | 18 hours |
+| 24 hours | 48 hours | 72 hours |
+
+Previously installed 5- and 15-minute rules retain their on-chain expiry of 15 and 45 minutes. Their confirmations are due after 10 and 30 minutes respectively. New fast rules use distinct expiry values and therefore get distinct registry IDs. The registry needs no migration.
+
+A deposit buys a number of future publications. Each accepted change or heartbeat advances the registry sequence by one. Skipped checks and failed reads leave the balance of publications intact. The payer still approves each completed part. For example, 12 credits cover 12 hours of hourly confirmations if the price stays flat, or one hour if the price changes at every five-minute check.
 
 ## Alternative sources
 

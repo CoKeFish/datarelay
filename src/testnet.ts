@@ -4,6 +4,7 @@ import bridge from '../contracts/deployments/bridge.json'
 import {
   buildRule,
   connect,
+  connectReader,
   digest,
   freightId,
   fromHex,
@@ -22,13 +23,21 @@ import {
   callServer,
   canPublish,
   formatUnits,
+  feedMaxAge,
   onChain,
   tokenUnits,
   type ChainState,
   type Feed,
 } from './engine'
 import { encodeSource } from './recipe'
-import { dayNumber, defaultChange, limitsFor, maxAgeSeconds, symbolOf } from './rule'
+import {
+  dayNumber,
+  defaultChange,
+  limitsFor,
+  maxAgeSeconds,
+  needsPublication,
+  symbolOf,
+} from './rule'
 import type { Reading } from './sources'
 declare const __PARSER_SHA__: string
 
@@ -61,7 +70,14 @@ async function serviceAddress(): Promise<string | undefined> {
   const body = response?.ok ? await response.json().catch(() => null) : null
   return body?.address ?? undefined
 }
-type ServicePublication = { reading: Reading; version: number; seq: string; tx: string }
+type ServicePublication = {
+  reading: Reading
+  version: number
+  seq: string
+  tx: string
+  observedAt?: number
+  unchanged?: boolean
+}
 async function publishByService<T = ServicePublication>(target: string): Promise<T> {
   const response = await callServer('publish?' + target, 60000, { method: 'POST' })
   const body = await response.json()
@@ -100,16 +116,51 @@ export async function publishFeed(
   const owner = signer.publicKey
   const known = feed.chain?.registry === registryId && feed.chain.owner === owner
   const { id, ruleHash, publisher } = known ? feed.chain! : await register(feed, registry, owner)
-  const base = { registry: registryId, owner, publisher, id, ruleHash }
+  const base = {
+    registry: registryId,
+    owner,
+    publisher,
+    id,
+    ruleHash,
+    maxAge: feedMaxAge(feed),
+    group: feed.chain?.group,
+  }
   if (!known) saved({ ...base, version: 1, seq: '0', observedAt: 0, tx: '' })
 
   if (publisher !== owner) {
-    const { reading, ...published } = await publishByService('id=' + id)
-    return { chain: { ...base, ...published, observedAt: reading.time }, reading }
+    const { reading, unchanged, ...published } = await publishByService('id=' + id)
+    return {
+      chain: {
+        ...base,
+        observedAt: reading.time,
+        ...published,
+        ...(unchanged
+          ? { checkedAt: reading.time, tx: feed.chain?.seq === published.seq ? feed.chain.tx : '' }
+          : {}),
+      },
+      reading,
+    }
   }
   const reading = feed.readings[0]
   const { result: current } = await registry.get_feed({ id: BigInt(id) })
   const next = nextReading(BigInt(id), current, feed, reading)
+  base.maxAge = Number(current.rule.max_age)
+  if (current.seq > 0n) {
+    const { result: previous } = await registry.get_latest({ id: BigInt(id) })
+    if (previous && !needsPublication(previous, next, base.maxAge)) {
+      return {
+        reading,
+        chain: {
+          ...base,
+          version: previous.version,
+          seq: String(previous.seq),
+          observedAt: Number(previous.observed_at) * 1000,
+          checkedAt: reading.time,
+          tx: feed.chain?.seq === String(previous.seq) ? feed.chain.tx : '',
+        },
+      }
+    }
+  }
   await ledgerReaches(Number(next.observed_at))
   const { hash: tx } = await send(registry.publish({ publisher: owner, reading: next }))
   const { version } = current
@@ -143,6 +194,7 @@ export async function publishGroup(
     owner,
     publisher,
     group: String(groupId),
+    maxAge: maxAgeSeconds(members[i].interval),
     id: String(group.feeds[i]),
     ruleHash: toHex(rules[i].rule_hash),
     version: 1,
@@ -155,8 +207,17 @@ export async function publishGroup(
   if (publisher !== owner) {
     const published = await publishByService<ServicePublication[]>('group=' + groupId)
     return members.map(({ id }, i) => {
-      const { reading, ...rest } = published[i]
-      return { id, reading, chain: { ...chains[i], ...rest, observedAt: reading.time } }
+      const { reading, unchanged, ...rest } = published[i]
+      return {
+        id,
+        reading,
+        chain: {
+          ...chains[i],
+          observedAt: reading.time,
+          ...rest,
+          ...(unchanged ? { checkedAt: reading.time } : {}),
+        },
+      }
     })
   }
   const fresh = { seq: 0n, version: 1 }
@@ -204,7 +265,7 @@ export type Creation = { owner: string; publisher: string; group?: string; feeds
 /** The state of each oracle after the service created it, whoever owns it. */
 export function madeBy(members: Feed[], made: Creation): Published[] {
   return members.map(({ id }, i) => {
-    const { reading, ruleHash, version, seq, tx, id: feedId } = made.feeds[i]
+    const { reading, ruleHash, version, seq, tx, observedAt, id: feedId } = made.feeds[i]
     const chain: ChainState = {
       registry: registryId,
       owner: made.owner,
@@ -215,11 +276,27 @@ export function madeBy(members: Feed[], made: Creation): Published[] {
       ruleHash,
       version,
       seq,
-      observedAt: reading.time,
+      observedAt: observedAt ?? reading.time,
+      maxAge: maxAgeSeconds(members[i].interval),
       tx,
     }
     return { id, reading, chain }
   })
+}
+
+/** A local scrape cannot renew a freight quote. Only the registry can confirm its age. */
+export async function confirmedChain(chain: ChainState): Promise<ChainState> {
+  if (chain.registry !== registryId) return chain
+  const client = await connectReader<Registry>(registryId)
+  const { result: last } = await client.get_latest({ id: BigInt(chain.id) })
+  if (!last || last.version !== chain.version) return { ...chain, observedAt: 0 }
+  const seq = String(last.seq)
+  return {
+    ...chain,
+    seq,
+    observedAt: Number(last.observed_at) * 1000,
+    tx: seq === chain.seq ? chain.tx : '',
+  }
 }
 
 /** The contract identifies orders by number. Derive a stable one from the visible text. */
@@ -256,7 +333,7 @@ export async function settleOrder(
         base,
         cap: base,
         expires_at: BigInt(Math.floor(Date.now() / 1000) + 900),
-        max_age: BigInt(maxAgeSeconds(feed.interval)),
+        max_age: BigInt(feedMaxAge(feed)),
       },
     }),
   )

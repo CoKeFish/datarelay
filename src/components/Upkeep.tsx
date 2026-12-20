@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { covers, mostParts, partStatus, type Cover, type DepositState, type Plan } from '../deposit'
+import {
+  publicationBudget,
+  covers,
+  mostParts,
+  partStatus,
+  type Cover,
+  type DepositState,
+  type Plan,
+} from '../deposit'
 import { contractUrl } from '../format'
 import { numberText, t, type Message } from '../i18n'
 import {
@@ -15,12 +23,6 @@ import {
 } from '../pay'
 import { Help, Problem } from './ui'
 
-const coverNames: Record<Cover, Message> = {
-  hour: '1 hour',
-  day: '1 day',
-  week: '7 days',
-  month: '30 days',
-}
 const statusNames: Record<ReturnType<typeof partStatus>, Message> = {
   paid: 'Paid to the service',
   returned: 'Returned',
@@ -31,7 +33,7 @@ const statusNames: Record<ReturnType<typeof partStatus>, Message> = {
 }
 const money = (amount: number) => numberText(amount, 2)
 const explained: Message =
-  'Every reading costs the service a network fee. A deposit covers those fees. It waits in an escrow of Trustless Work and is paid in parts, each one after its readings are published. You approve every part, and you can take back what is left at any time.'
+  'Each publication costs a network fee. Your deposit covers these fees. It waits in an escrow of Trustless Work and is paid in parts, each one after its readings are published. You approve every part, and you can take back what is left at any time.'
 
 /** The deposit that pays for the updates of one oracle: its parts, or the offer to open one. */
 export function Upkeep({ feed, every }: { feed: number; every: number }) {
@@ -171,26 +173,32 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
       {offering && (
         <>
           <label className="field">
-            {t('Time to cover')}
+            {t('Number of publications')}
             <select
               value={cover}
               disabled={Boolean(busy)}
-              onChange={(e) => setCover(e.target.value as Cover)}
+              onChange={(e) => {
+                setPlan(undefined)
+                setCover(e.target.value as Cover)
+              }}
             >
               {choices.map((name) => (
                 <option key={name} value={name}>
-                  {t(coverNames[name])}
+                  {numberText(publicationBudget(every, name))}
                 </option>
               ))}
             </select>
           </label>
+          <p className="hint">
+            {t(
+              'Only changes and periodic confirmations published on Stellar count toward this deposit.',
+            )}
+          </p>
           {plan && (
             <dl className="facts">
-              <dt>{t('Readings covered')}</dt>
-              <dd>{plan.readings}</dd>
               <dt>{t('Paid in parts')}</dt>
               <dd>{plan.parts.length}</dd>
-              <dt>{t('Price of a reading')}</dt>
+              <dt>{t('Price per publication')}</dt>
               <dd>
                 {t('{fee} XLM, at {price} USD per XLM from Reflector', {
                   fee: numberText(plan.feePerReading),

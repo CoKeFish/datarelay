@@ -13,6 +13,7 @@ import {
 import { fromServer, serviceInfo } from '../engine'
 import { contractUrl, relative, stamp } from '../format'
 import { label, numberText, t } from '../i18n'
+import { heartbeatSeconds } from '../rule'
 import { intervalName, type Key } from '../sources'
 import { Mark, ModalBox } from './ui'
 import { Upkeep } from './Upkeep'
@@ -29,7 +30,7 @@ const unitText = (unit: string) => written[unit] ?? unit
 const account = (address: string) =>
   contractUrl(address).replace('/contract/', address.startsWith('C') ? '/contract/' : '/account/')
 
-/** Seconds after which a list counts as old. A five-minute oracle has a newer reading by then. */
+/** Seconds after which a list counts as old. A changed value can already have been published. */
 const tooOld = 120
 /**
  * The server answers with the list it has and renews it behind the answer, so the first
@@ -136,8 +137,16 @@ function Detail({
         <dt>{t('Updated')}</dt>
         <dd>
           {item.at === undefined ? '—' : stamp(item.at * 1000)} ·{' '}
-          {t('{n} readings', { n: item.seq })} · {t('Every')}{' '}
-          {intervalName(checkedEvery(item) / 60)}
+          {t('{n} readings', { n: item.seq })}
+          {item.publisher === service && (
+            <small>
+              <br />
+              {t('Checks every {check} · Confirms every {time} if unchanged', {
+                check: intervalName(checkedEvery(item) / 60),
+                time: intervalName(heartbeatSeconds(item.maxAge) / 60),
+              })}
+            </small>
+          )}
         </dd>
         <dt>{t('Owner')}</dt>
         <dd>

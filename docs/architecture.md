@@ -17,6 +17,7 @@ The [README](../README.md#architecture) has the diagram. This table says which f
 | [server/browser.ts](../server/browser.ts) and [server/gate.ts](../server/gate.ts) | The browser for pages drawn by scripts, and the only way out it has: HTTPS to public addresses. |
 | [server/read.ts](../server/read.ts) and [server/render.ts](../server/render.ts) | Read an origin by download or by asking the browser, which runs apart from the site. |
 | [server/author.ts](../server/author.ts) | Optional agent that chooses a number from a description. |
+| [server/schedule.ts](../server/schedule.ts) and [src/rule.ts](../src/rule.ts) | Track skipped checks locally and decide when a change or periodic confirmation needs publication. |
 | [server/service.ts](../server/service.ts) and [server/handler.ts](../server/handler.ts) | The publishing service, its guard and its HTTP API. |
 | [src/deposit.ts](../src/deposit.ts), [server/deposit.ts](../server/deposit.ts) and [src/pay.ts](../src/pay.ts) | A deposit that pays for the updates of an oracle: what it costs and its parts, what the service does with it, and what the payer's browser signs. |
 | [server/escrow.ts](../server/escrow.ts) and [server/reflector.ts](../server/reflector.ts) | The Trustless Work escrow that holds a deposit, and the price of XLM from Reflector. |

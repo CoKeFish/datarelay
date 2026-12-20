@@ -11,7 +11,7 @@ export type Listed = {
   category: string
   source: string
   unit: string
-  /** Seconds a reading stays valid. A check is due three times in that span. */
+  /** Seconds a reading stays valid. */
   maxAge: number
   paused: boolean
   /** How many readings were published. */
