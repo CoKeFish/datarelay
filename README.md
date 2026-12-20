@@ -45,7 +45,7 @@ The [evidence tables](docs/walkthrough.md#proof-on-testnet) list the individual 
 2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication costs about 0.11 test XLM, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
 3. **Consume.** A contract calls `get_latest`, or `get_group_latest` for up to eight values. It gets nothing when the reading is too old.
 
-[Oracle Studio](docs/studio.md) is an optional layer for contracts that want two sources to agree, or several publishers to sign.
+[Oracle Studio](docs/studio.md) is an optional layer for contracts that want two sources to agree, or several publishers to sign. Copy the XLM/USD example to a draft to test a different tolerance without signing.
 
 ## Why Stellar
 

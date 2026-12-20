@@ -88,10 +88,14 @@ const bare = /^(amount|close|last|price|rate|value)$/i
 /** The market that an address names, such as "XLM-USD" or "xlmusd". */
 const market =
   /[/=]([a-z]{3,5})[-_]?(usd|usdc|usdt|eur|gbp|jpy|brl|clp|cop|mxn|ars|try)(?=[/&.]|$)/i
+export function priceMarket(field: string, url: string) {
+  const pair = bare.test(field) && market.exec(url)
+  if (pair) return { base: pair[1].toUpperCase(), quote: pair[2].toUpperCase() }
+}
 function named(title: string, url: string) {
-  const pair = bare.test(title) && market.exec(url)
+  const pair = priceMarket(title, url)
   if (!pair) return title
-  const name = `${pair[1]} / ${pair[2]}`.toUpperCase()
+  const name = `${pair.base} / ${pair.quote}`
   return figureKey.test(title) ? name : name + ' · ' + title
 }
 /** The name of a number: its own, with the market of its address when that says too little. */

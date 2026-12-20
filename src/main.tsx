@@ -122,9 +122,9 @@ function App() {
     if (!offline) void serviceInfo().then((info) => setCanSignIn(Boolean(info.wallets)))
   }, [])
   const { data, busy, temporary } = workspace
-  const now = useNow(10000)
   const [modal, show] = useState<Modal>(null)
   const [page, go, navigation] = usePage(() => show(null))
+  const now = useNow(page === 'Oracle Studio' ? 1000 : 10000)
   const [id, select] = useState('')
   const [url, setUrl] = useState('')
   const [created, setCreated] = useState<string[]>([])

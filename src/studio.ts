@@ -1,5 +1,6 @@
 import type { ChainFeed, Observation } from './chain'
-import type { Listed } from './directory'
+import { priceMarket, type Listed } from './directory'
+import { decodeSource } from './recipe'
 import { StrKey } from '@stellar/stellar-sdk'
 import proof from '../contracts/deployments/studio.json'
 
@@ -33,7 +34,7 @@ export type Entry = {
   votes: number
   threshold: number
 }
-export type Source = { id: string; feed: ChainFeed; reading?: Observation }
+export type Source = { id: string; feed: ChainFeed; reading?: Observation; lastObservedAt?: bigint }
 export type Snapshot = {
   sources: Source[]
   config?: Config
@@ -54,9 +55,11 @@ export type Draft = {
 }
 export const isAccount = (s: string) => StrKey.isValidEd25519PublicKey(s)
 export const validId = (s: string) => /^[1-9]\d{0,14}$/.test(s)
-export function formatFixed(n: bigint, places: number) {
+export function formatFixed(n: bigint, places: number, minPlaces = 0) {
   const digits = (n < 0n ? -n : n).toString().padStart(places + 1, '0')
-  const decimal = places ? digits.slice(-places).replace(/0+$/, '') : ''
+  const decimal = places
+    ? digits.slice(-places).replace(/0+$/, '').padEnd(Math.min(places, minPlaces), '0')
+    : ''
   return (
     (n < 0n ? '-' : '') +
     (places ? digits.slice(0, -places) : digits) +
@@ -102,6 +105,77 @@ export function draftOf(snapshot: Snapshot): Draft {
     threshold: p?.threshold ?? 0,
   }
 }
+// The largest absolute gap is the one that determines whether all references pass.
+export function largestGap(sources: Source[], field: 'value' | 'observed_at' = 'value') {
+  const primary = sources[0]?.reading
+  if (!primary || sources.length < 2) return
+  let largest = 0n
+  for (const ref of sources.slice(1)) {
+    if (!ref.reading || ref.feed.rule.decimals !== sources[0].feed.rule.decimals) return
+    const delta = ref.reading[field] - primary[field]
+    const distance = delta < 0n ? -delta : delta
+    if (distance > largest) largest = distance
+  }
+  return largest
+}
+
+// A common quote currency does not imply a common asset. Only compare explicit
+// market pairs and asset-qualified price fields. Unknown recipes need human review.
+export function priceAsset(source: Source | Listed) {
+  const rule = 'feed' in source ? source.feed.rule : source
+  if (rule.category !== 'web') return
+  const recipe = decodeSource(rule.source)
+  if (recipe?.locator.kind !== 'json') return
+  const path = recipe.locator.path
+  const field = path.at(-1) ?? ''
+  const pair = priceMarket(field, recipe.url)
+  if (pair) return pair.base
+  if (!/^(price|amount|last|close|rate|value)$/i.test(field)) return
+  return /^\?(?:code|symbol|asset)=([a-z0-9]{2,12})$/i.exec(path.at(-2) ?? '')?.[1].toUpperCase()
+}
+
+/** Use the same checks for directory suggestions and an ID read directly from Stellar. */
+export function referenceIssue(sources: Source[], candidate: Source | Listed) {
+  const first = sources[0]
+  const primary = first.feed.rule
+  const rule = 'feed' in candidate ? candidate.feed.rule : candidate
+  if (
+    sources.some((item) => item.feed.rule.source === rule.source) ||
+    primary.category !== rule.category ||
+    primary.unit !== rule.unit ||
+    ('decimals' in rule && primary.decimals !== rule.decimals)
+  )
+    return 'sources'
+  const asset = priceAsset(first)
+  const other = asset && priceAsset(candidate)
+  if (other && other !== asset) return 'asset'
+}
+
+export function studioSearchKey(text: string) {
+  return text.toLowerCase().replace(/[\s/_-]+/g, '')
+}
+
+export type NumericField = Exclude<keyof Draft, 'references' | 'publishers' | 'threshold'>
+export function invalidFields(d: Draft, decimals: number) {
+  const errors: Partial<Record<NumericField, 'precision' | 'order' | 'negative' | 'age' | 'skew'>> =
+    {}
+  const low = fixed(d.minimum, decimals),
+    high = fixed(d.maximum, decimals),
+    limit = fixed(d.tolerance, decimals)
+  if (low === undefined) errors.minimum = 'precision'
+  if (high === undefined) errors.maximum = 'precision'
+  if (low !== undefined && high !== undefined && low > high)
+    errors.minimum = errors.maximum = 'order'
+  if (limit === undefined) errors.tolerance = 'precision'
+  else if (limit < 0n) errors.tolerance = 'negative'
+  if (!/^[1-9]\d{0,9}$/.test(d.age)) errors.age = 'age'
+  if (
+    !/^[0-9]{1,10}$/.test(d.skew) ||
+    (d.references.length && !errors.age && BigInt(d.skew) > BigInt(d.age))
+  )
+    errors.skew = 'skew'
+  return errors
+}
 export function buildPolicy(
   d: Draft,
   sources: Source[],
@@ -121,23 +195,12 @@ export function buildPolicy(
     new Set(sources.map((s) => s.feed.rule.source)).size !== ids.length
   )
     return 'sources'
-  const minimum = fixed(d.minimum, first.decimals),
-    maximum = fixed(d.maximum, first.decimals),
-    tolerance = fixed(d.tolerance, first.decimals)
-  if (
-    minimum === undefined ||
-    maximum === undefined ||
-    minimum > maximum ||
-    tolerance === undefined ||
-    tolerance < 0n
-  )
-    return 'limits'
-  if (
-    !/^[1-9]\d{0,9}$/.test(d.age) ||
-    !/^[0-9]{1,10}$/.test(d.skew) ||
-    (ids.length > 1 && BigInt(d.skew) > BigInt(d.age))
-  )
-    return 'time'
+  const errors = invalidFields(d, first.decimals)
+  if (errors.minimum || errors.maximum || errors.tolerance) return 'limits'
+  if (errors.age || errors.skew) return 'time'
+  const minimum = fixed(d.minimum, first.decimals)!,
+    maximum = fixed(d.maximum, first.decimals)!,
+    tolerance = fixed(d.tolerance, first.decimals)!
   const { publishers, threshold } = d,
     n = publishers.length
   if (
@@ -162,24 +225,45 @@ export function buildPolicy(
     threshold,
   }
 }
+export type ReadingIssue =
+  | { id: string; kind: 'paused' | 'missing' | 'version' }
+  | { id: string; kind: 'expired'; age: bigint; limit: bigint; excess: bigint; registry: boolean }
+
+export function readingIssues(p: Policy, sources: Source[], now: number): ReadingIssue[] {
+  const issues: ReadingIssue[] = []
+  for (const { id, feed, reading, lastObservedAt } of sources) {
+    if (feed.paused) {
+      issues.push({ id, kind: 'paused' })
+      continue
+    }
+    if (reading && reading.version !== feed.version) {
+      issues.push({ id, kind: 'version' })
+      continue
+    }
+    const registry = feed.rule.max_age <= p.max_age
+    const limit = registry ? feed.rule.max_age : p.max_age
+    const at = reading?.observed_at ?? lastObservedAt
+    if (at !== undefined && BigInt(now) - at > limit) {
+      const age = BigInt(now) - at
+      issues.push({ id, kind: 'expired', age, limit, excess: age - limit, registry })
+    } else if (!reading) {
+      issues.push({ id, kind: 'missing' })
+    }
+  }
+  return issues
+}
+
 export function obstruction(p: Policy, sources: Source[], now: number) {
   const first = sources[0]?.reading
   if (sources.length !== p.feeds.length) return 'unavailable'
   if (sources.some((s, i) => s.feed.version !== p.versions[i] || s.id !== String(p.feeds[i])))
     return 'changed'
-  if (!first) return 'unavailable'
+  if (!first || readingIssues(p, sources, now).length) return 'unavailable'
   if (first.value < p.minimum || first.value > p.maximum) return 'range'
   const abs = (x: bigint) => (x < 0n ? -x : x)
-  for (const [i, s] of sources.entries()) {
+  for (const s of sources) {
     const r = s.reading
-    if (
-      !r ||
-      s.feed.paused ||
-      r.version !== p.versions[i] ||
-      BigInt(now) - r.observed_at > s.feed.rule.max_age ||
-      BigInt(now) - r.observed_at > p.max_age
-    )
-      return 'unavailable'
+    if (!r) return 'unavailable'
     if (r.start_day !== first.start_day || r.end_day !== first.end_day) return 'period'
     if (abs(r.observed_at - first.observed_at) > p.skew) return 'skew'
     if (abs(r.value - first.value) > p.tolerance) return 'tolerance'

@@ -7,6 +7,13 @@ import {
   example,
   fixed,
   formatFixed,
+  invalidFields,
+  largestGap,
+  priceAsset,
+  readingIssues,
+  referenceIssue,
+  studioSearchKey,
+  toListed,
   obstruction,
   studioHash,
   target,
@@ -54,6 +61,103 @@ const multi = { ...draft, references: ['210'], tolerance: '0.5', skew: '20' }
 const pair = [source('208'), source('210', 6280n)]
 const settings = buildPolicy(multi, pair)
 assert(typeof settings !== 'string')
+
+test('Studio compares the primary with every reference at registry precision', () => {
+  const first = source('227', 117375n)
+  const other = source('228', 117445n)
+  const extra = source('229', 117300n)
+  const rows = [first, other, extra]
+  rows.forEach((s) => (s.feed.rule.decimals = 6))
+  assert.equal(formatFixed(largestGap([first, other])!, 6, 6), '0.000070')
+  assert.equal(largestGap(rows), 75n)
+  extra.reading!.observed_at -= 19n
+  assert.equal(largestGap(rows, 'observed_at'), 19n)
+  assert.equal(largestGap([first]), undefined)
+  extra.reading = undefined
+  assert.equal(largestGap(rows), undefined)
+})
+
+test('An invalid field needs correction but a valid rule may reject the latest reading', () => {
+  const tight = { ...multi, tolerance: '0' }
+  assert.deepEqual(invalidFields(tight, 2), {})
+  const rule = buildPolicy(tight, pair)
+  assert(typeof rule !== 'string')
+  assert.equal(obstruction(rule, pair, 10000), 'tolerance')
+  assert.deepEqual(invalidFields({ ...tight, age: '0' }, 2), { age: 'age' })
+  assert.deepEqual(invalidFields({ ...tight, skew: '3601' }, 2), { skew: 'skew' })
+  assert.deepEqual(invalidFields({ ...tight, tolerance: '-0,01' }, 2), { tolerance: 'negative' })
+  assert.deepEqual(invalidFields({ ...tight, tolerance: '0,001' }, 2), { tolerance: 'precision' })
+  assert.deepEqual(invalidFields({ ...tight, minimum: '101' }, 2), {
+    minimum: 'order',
+    maximum: 'order',
+  })
+})
+
+test('Prices can name the base asset by market or JSON row even when all units are USD', () => {
+  const price = source('227')
+  const asset = (url: string) => {
+    Object.assign(price.feed.rule, {
+      category: 'web',
+      unit: 'USD',
+      source: url + '&decimal=.&divide=1',
+    })
+    return priceAsset(price)
+  }
+  assert.equal(
+    asset('https://api.coinbase.com/v2/prices/XLM-USD/spot#kind=json&path=data&path=amount'),
+    'XLM',
+  )
+  assert.equal(asset('https://www.bitstamp.net/api/v2/ticker/xlmusd/#kind=json&path=last'), 'XLM')
+  assert.equal(
+    asset(
+      'https://api.stellar.expert/explorer/public/asset/?limit=30&order=desc&sort=rating#kind=json&path=_embedded&path=records&path=%3Fcode%3DUSDC&path=price',
+    ),
+    'USDC',
+  )
+  assert.equal(asset('https://example.org/#kind=json&path=price'), undefined)
+})
+
+test('Studio rejects mismatched price references in suggestions and by ID', () => {
+  const market = (id: string, path: string) => {
+    const item = source(id)
+    Object.assign(item.feed.rule, {
+      category: 'web',
+      unit: 'USD',
+      source: path + '&decimal=.&divide=1',
+    })
+    return item
+  }
+  const primary = market(
+    '227',
+    'https://api.coinbase.com/v2/prices/XLM-USD/spot#kind=json&path=data&path=amount',
+  )
+  const byCode = (code: string) =>
+    market(
+      '32',
+      'https://api.stellar.expert/explorer/public/asset/#kind=json&path=records&path=%3Fcode%3D' +
+        code +
+        '&path=price',
+    )
+  for (const code of ['USDC', 'AQUA', 'XLM']) {
+    const candidate = byCode(code)
+    const expected = code === 'XLM' ? undefined : 'asset'
+    assert.equal(referenceIssue([primary], toListed(candidate)), expected)
+    assert.equal(referenceIssue([primary], candidate), expected)
+  }
+  assert.equal(referenceIssue([primary], toListed(primary)), 'sources')
+  const other = byCode('XLM')
+  other.feed.rule.decimals++
+  assert.equal(referenceIssue([primary], other), 'sources')
+  assert.equal(
+    referenceIssue([primary], market('33', 'https://example.org/#kind=json&path=price')),
+    undefined,
+  )
+})
+
+test('Studio market searches ignore case, spaces and common separators', () => {
+  for (const query of ['XLM/USD', 'xlm usd', 'XLM-USD', 'XLM / USD', 'xlm_usd'])
+    assert.equal(studioSearchKey(query), 'xlmusd')
+})
 
 test('Studio input preserves signed fixed precision and rejects rounding or overflow', () => {
   for (const value of [0n, 1n, -1n, 90n, 6220n, 2n ** 127n - 1n, -(2n ** 127n)]) {
@@ -121,6 +225,50 @@ test('Preview checks source freshness, range, periods and inclusive comparison b
   other.feed.paused = true
   assert.equal(obstruction(settings, [pair[0], other], 10000), 'unavailable')
 })
+test('Expiry names every late oracle and uses the tighter age limit, inclusive to the second', () => {
+  const primary = source('208')
+  const ref = source('210')
+  ref.feed.rule.max_age = 25n
+  const rule = { ...settings, max_age: 30n }
+  const sources = [primary, ref]
+  assert.deepEqual(readingIssues(rule, sources, 10025), [])
+  assert.equal(obstruction(rule, sources, 10025), undefined)
+  const late = { id: '210', kind: 'expired', age: 30n, limit: 25n, excess: 5n, registry: true }
+  assert.deepEqual(readingIssues(rule, sources, 10030), [late])
+  assert.equal(obstruction(rule, sources, 10030), 'unavailable')
+  assert.deepEqual(readingIssues(rule, sources, 10031), [
+    { id: '208', kind: 'expired', age: 31n, limit: 30n, excess: 1n, registry: false },
+    { ...late, age: 31n, excess: 6n },
+  ])
+})
+
+test('A historical timestamp can explain expiry without restoring a withheld reading', () => {
+  const old = source('208')
+  old.reading = undefined
+  old.lastObservedAt = 10000n
+  assert.deepEqual(readingIssues(settings, [old], 13601), [
+    { id: '208', kind: 'expired', age: 3601n, limit: 3600n, excess: 1n, registry: true },
+  ])
+  assert.deepEqual(readingIssues(settings, [old], 10001), [{ id: '208', kind: 'missing' }])
+  assert.equal(obstruction(settings, [old, pair[1]], 10001), 'unavailable')
+  assert.equal(largestGap([old, pair[1]]), undefined)
+  assert.equal(toListed(old).value, undefined)
+})
+
+test('Missing, paused and wrong-version readings are distinguished from expiry', () => {
+  const missing = source('208')
+  missing.reading = undefined
+  const paused = source('210')
+  paused.feed.paused = true
+  const changed = source('211')
+  changed.feed.version++
+  assert.deepEqual(readingIssues(settings, [missing, paused, changed], 14000), [
+    { id: '208', kind: 'missing' },
+    { id: '210', kind: 'paused' },
+    { id: '211', kind: 'version' },
+  ])
+})
+
 test('A new reference sequence or policy revision hides votes even when prices match', () => {
   const voters = policy.publishers.slice(0, 2)
   const s: Snapshot = {

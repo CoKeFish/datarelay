@@ -41,7 +41,19 @@ export async function loadSource(key: string): Promise<Source> {
   const r = await registry()
   const id = BigInt(key)
   const [feed, reading] = await Promise.all([r.get_feed({ id }), r.get_latest({ id })])
-  return { id: key, feed: feed.result, reading: reading.result }
+  const source: Source = { id: key, feed: feed.result, reading: reading.result }
+  // The registry withholds expired readings. History may explain why, but must
+  // never supply a value for a comparison, a vote or an accepted reading.
+  const { seq, version, paused } = source.feed
+  if (!source.reading && !paused && seq > 0n) {
+    const last = await r
+      .get_history({ id, seq })
+      .then((entry) => entry.result)
+      .catch(() => undefined)
+    if (last && last.feed_id === id && last.seq === seq && last.version === version)
+      source.lastObservedAt = last.observed_at
+  }
+  return source
 }
 export async function loadStudio(id: string, owner: string): Promise<Snapshot> {
   const args = { owner, id: BigInt(id) }
