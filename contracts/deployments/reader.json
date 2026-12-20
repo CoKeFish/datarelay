@@ -6,7 +6,8 @@
   "transactions": {
     "upload": "f5557d011cf03246377436011c090ab6bdea46196acd3c9e7a4817036b44a28c",
     "deploy": "f8490f1c9e24ff74336df48f9465511b40ed8d1639182532b000f98097880e82",
-    "value of oracle 72": "82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575"
+    "value of oracle 72": "82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575",
+    "refused another rule for oracle 72": "b0afd4c51d92083d5cec8ef9e1f2744f2d98f885982dd7347d74c5c7557d4607"
   },
   "reading": {
     "feed": 72,
@@ -15,5 +16,14 @@
     "at": "2026-12-20T06:14:26Z",
     "transaction": "82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575"
   },
-  "note": "An example with no administrator, deployed on December 20, 2026 by a disposable Testnet account funded by Friendbot; no key was kept. Its WASM is byte for byte the pinned Docker build recorded in ../build-hashes.json."
+  "note": "An example with no administrator, deployed on December 20, 2026 by a disposable Testnet account funded by Friendbot; no key was kept. Its WASM is byte for byte the pinned Docker build recorded in ../build-hashes.json.",
+  "refusal": {
+    "feed": 72,
+    "error": "OtherRule",
+    "code": 2,
+    "ledger": 6357076,
+    "at": "2026-12-20",
+    "transaction": "b0afd4c51d92083d5cec8ef9e1f2744f2d98f885982dd7347d74c5c7557d4607",
+    "note": "Sent on purpose with a rule hash that is not the one of oracle 72, so the refusal is on the ledger. It was simulated first, and nothing was read or paid."
+  }
 }
