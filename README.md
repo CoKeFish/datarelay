@@ -100,7 +100,7 @@ The last command compares the contracts on Testnet with this code, without a key
 
 ## Team and credits
 
-Built by **Equipo Dinamita**, a team of two, for [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon).
+Built by **Equipo Dinamita**, [@CoKeFish](https://github.com/CoKeFish) and [@delfinacorr](https://github.com/delfinacorr), for [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-your-bridge-hackathon).
 
 The registry, the example contracts, the reader and the app are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT), the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0), [Passkey Kit](https://github.com/kalepail/passkey-kit) (MIT) and [Playwright](https://github.com/microsoft/playwright) (Apache-2.0). Deposits call [Trustless Work](https://docs.trustlesswork.com) and read [Reflector](https://github.com/reflector-network/reflector-contract), with no code of either copied here. The globe draws [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land from [world-atlas](https://github.com/topojson/world-atlas).
 

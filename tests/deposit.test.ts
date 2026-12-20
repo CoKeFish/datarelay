@@ -14,7 +14,7 @@ import { createDeposits, type Deposit, type Tools } from '../server/deposit'
 import { callOf, consentsOnlyTo, escrowApi, milestoneOf, type Milestone } from '../server/escrow'
 import { priceOf } from '../server/reflector'
 import { networkPassphrase } from '../src/chain'
-import { partStatus, planDeposit } from '../src/deposit'
+import { leftOf, partStatus, planDeposit } from '../src/deposit'
 
 const account = () => Keypair.random().publicKey()
 const contractId = (byte: number) => StrKey.encodeContract(Buffer.alloc(32, byte))
@@ -151,6 +151,9 @@ function pretend(fee?: Tools['fee']) {
     seq: 164,
     balance: 0n,
     milestones: [] as Milestone[],
+    /** The parts of one escrow, when a test has more than one. */
+    partsOf: {} as Record<string, Milestone[]>,
+    looks: 0,
     asked: [] as { path: string; body: Record<string, unknown> }[],
     sent: [] as string[],
     saved: () => saved,
@@ -174,7 +177,7 @@ function pretend(fee?: Tools['fee']) {
       },
       async send(signed) {
         world.sent.push(signed)
-        return { contract: callOf(signed).contract === factory ? escrow : undefined }
+        return { contract: callOf(signed).contract === factory ? world.escrow : undefined }
       },
     },
     store: { read: async () => saved, write: async (all) => void (saved = all) },
@@ -183,7 +186,10 @@ function pretend(fee?: Tools['fee']) {
     feed: async () => ({ publisher: service, maxAge: 900, seq: world.seq }),
     price: async () => ({ usdPerXlm: 0.12 }),
     fee,
-    read: async () => ({ milestones: world.milestones, balance: world.balance }),
+    read: async (contract) => {
+      world.looks++
+      return { milestones: world.partsOf[contract] ?? world.milestones, balance: world.balance }
+    },
   }
   const blank: Milestone = {
     amount: 400000n,
@@ -247,7 +253,7 @@ test('opening a deposit creates its escrow and hands the payer the transfer to s
   assert.equal(deposit.funded, false)
   assert.equal(deposit.parts[0].from, 165)
   // One deposit at a time, until it ends or its money never arrives.
-  await assert.rejects(deposits.open(34, 'hour', payer, refunder), /already has a deposit/)
+  await assert.rejects(deposits.open(34, 'hour', payer, refunder), /already have a deposit/)
   world.age(1000)
   await deposits.open(34, 'day', payer, refunder)
   assert.deepEqual(
@@ -301,18 +307,88 @@ test('a part is claimed when its readings are published and paid once the payer 
   assert.equal(world.asked[0].body.releaseSigner, world.service)
 
   // The payer takes back the two parts not delivered: each call is theirs to sign.
-  const dispute = await deposits.prepare(34, 'dispute', 2)
+  const dispute = await deposits.prepare(world.escrow, 'dispute', 2)
   assert.equal(dispute.signer, payer)
-  const back = await deposits.prepare(34, 'return', 2)
+  const back = await deposits.prepare(world.escrow, 'return', 2)
   assert.equal(back.signer, refunder)
   assert.deepEqual(world.asked.at(-1)!.body.distributions, [{ address: payer, amount: 0.05 }])
-  await assert.rejects(deposits.prepare(34, 'approve', 9), /no such part/)
+  await assert.rejects(deposits.prepare(world.escrow, 'approve', 9), /no such part/)
 
   // Once every part is paid or returned the deposit is over and another can be opened.
   world.milestones[0].released = world.milestones[1].released = true
   world.milestones[2].resolved = world.milestones[3].resolved = true
   await deposits.settle()
   assert.equal((await deposits.state(34))!.over, true)
-  await assert.rejects(deposits.prepare(34, 'approve', 0), /no open deposit/)
+  await assert.rejects(deposits.prepare(world.escrow, 'approve', 0), /no open deposit/)
   await deposits.open(34, 'hour', payer, refunder)
+})
+
+test('a deposit that nobody finishes stops nobody, and a reading is paid for only once', async () => {
+  const { world, deposits, blank } = pretend()
+  const four = () => [blank, blank, blank, blank].map((m) => ({ ...m }))
+  const open = async (contract: string, payer: string) => {
+    world.escrow = contract
+    world.partsOf[contract] = four()
+    world.balance = 2_000_000n
+    return deposits.open(34, 'hour', payer, account())
+  }
+  const [left, other] = [account(), account()]
+  const [first, second] = [contractId(7), contractId(8)]
+  await open(first, left)
+  // The same payer finishes the one they have. Anyone else opens their own.
+  await assert.rejects(open(contractId(6), left), /You already have a deposit/)
+  await open(second, other)
+  assert.deepEqual(
+    world.saved().map((d) => [d.contract, Boolean(d.over)]),
+    [
+      [first, false],
+      [second, false],
+    ],
+  )
+  // Each payer sees their own, and a visitor without one sees the latest.
+  assert.equal((await deposits.state(34, left))!.contract, first)
+  assert.equal((await deposits.state(34, other))!.contract, second)
+  assert.equal((await deposits.state(34, account()))!.contract, second)
+  assert.equal((await deposits.state(34))!.contract, second)
+
+  // Both cover readings 165 to 176, and all of them are published.
+  world.seq = 176
+  assert.equal((await deposits.settle()).claimed.length, 8)
+  for (const parts of Object.values(world.partsOf)) for (const m of parts) m.status = 'delivered'
+  // Nothing is left to do for either until a payer signs, so the rounds stop asking.
+  world.looks = 0
+  assert.deepEqual(await deposits.settle(), { claimed: [], paid: [], failed: [] })
+  assert.equal(world.looks, 0)
+
+  // The second payer approves part 1. The service collects it at once.
+  const { xdr: approval } = await deposits.prepare(second, 'approve', 0)
+  world.partsOf[second][0].approved = true
+  world.asked.length = 0
+  await deposits.relay(approval)
+  const released = world.asked.filter((call) => call.path.endsWith('release-milestone-funds'))
+  assert.deepEqual(
+    released.map((call) => [call.body.contractId, call.body.milestoneIndex]),
+    [[second, '0']],
+  )
+  world.partsOf[second][0].released = true
+
+  // Those readings are paid: the first payer cannot pay for them again and can take it back.
+  await assert.rejects(deposits.prepare(first, 'approve', 0), /Another deposit already paid/)
+  const state = (await deposits.state(34, left))!
+  assert.deepEqual(
+    state.parts.map((part) => partStatus(part, state.seq)),
+    ['covered', 'delivered', 'delivered', 'delivered'],
+  )
+  assert.deepEqual(
+    leftOf(state).map(({ index }) => index),
+    [0],
+  )
+  assert.equal((await deposits.prepare(first, 'dispute', 0)).signer, left)
+  // Even an approval signed elsewhere is not collected.
+  world.partsOf[first][0].approved = true
+  world.asked.length = 0
+  await deposits.relay(callTo(left, first))
+  assert.deepEqual(world.asked, [])
+  // The other parts stay open to whoever approves first.
+  assert.equal((await deposits.prepare(first, 'approve', 1)).signer, left)
 })

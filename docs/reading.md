@@ -53,6 +53,8 @@ Review shows the estimated cost of 30 days if every check publishes. The server 
 
 An optional deposit in test USDC helps pay for publications. Reflector supplies the XLM price. Trustless Work holds the funds in escrow, split into up to four parts rounded up to whole cents. The payer approves each delivery and can reclaim undelivered parts. Existing deposits keep their agreed amounts.
 
+Several people can have a deposit on the same oracle, so one that nobody finishes stops nobody. Each deposit covers the next readings from the moment it is opened. When two cover the same reading, the first part approved pays for it. The service does not collect the other, which shows **Paid by another deposit** and can be taken back.
+
 ## Alternative sources
 
 The builder recognizes Weather.com and supported Flashscore domains before inspection. When another page fails, a request mentioning temperature or football can also trigger the corresponding suggestion. The choice uses a small catalog of providers. It does not infer that two sites report the same figure. The user chooses the place or match and reviews the replacement before creating a rule. The replacement URL goes into the recipe. The original address stays out of the rule.

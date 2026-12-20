@@ -69,6 +69,8 @@ export type PartState = Part & {
   /** The payer asked for it back, and then got it. */
   disputed: boolean
   returned: boolean
+  /** Another deposit paid for its readings first. The service leaves it to the payer. */
+  covered: boolean
 }
 export type DepositState = {
   feed: number
@@ -94,9 +96,20 @@ export function partStatus(part: PartState, seq: number) {
   if (part.paid) return 'paid'
   if (part.returned) return 'returned'
   if (part.disputed) return 'returning'
+  if (part.covered) return 'covered'
   if (part.approved) return 'approved'
   return part.claimed || seq >= part.to ? 'delivered' : 'waiting'
 }
 /** A deposit ends when every part was paid or returned. */
 export const isOver = (state: Pick<DepositState, 'parts'>) =>
   state.parts.every((part) => part.paid || part.returned)
+/** The parts a payer can still take back: not published yet, or paid by another deposit. */
+export const leftOf = (state: DepositState) =>
+  state.parts
+    .map((part, index) => ({ part, index }))
+    .filter(
+      ({ part }) =>
+        !part.paid &&
+        !part.returned &&
+        (part.covered || (!part.approved && !part.claimed && state.seq < part.to)),
+    )

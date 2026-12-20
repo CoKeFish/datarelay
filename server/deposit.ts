@@ -4,6 +4,9 @@
 //   - this service says when the readings of a part are published, and receives the part.
 // So nothing reaches the service without the payer's signature, and the payer can take
 // back whatever was not paid yet without asking the service.
+// Each payer has their own deposit on an oracle, so one that nobody finishes stops nobody.
+// Two of them can cover the same readings: the first approved part pays for those, and
+// the service never collects them again.
 import { StrKey } from '@stellar/stellar-sdk'
 import { registryId, testDollar } from '../src/chain'
 import {
@@ -28,6 +31,10 @@ export type Deposit = {
   opened: number
   /** Every part was paid or returned, or the money never arrived. */
   over?: boolean
+  /** The parts this service collected, by their place. */
+  collected?: number[]
+  /** Only the payer can move it now, so the rounds leave it alone until they do. */
+  rested?: boolean
 }
 export type DepositStore = {
   read: () => Promise<Deposit[]>
@@ -70,13 +77,40 @@ export function createDeposits(tools: Tools) {
     })
   /** The deposits change one at a time, so two requests never write over each other. */
   let writing: Promise<unknown> = Promise.resolve()
-  function change(update: (all: Deposit[]) => Deposit[]) {
-    const mine = writing.then(async () => store.write(update(await store.read())))
+  function change(edit: (all: Deposit[]) => Deposit[]) {
+    const mine = writing.then(async () => store.write(edit(await store.read())))
     writing = mine.catch(() => undefined)
     return mine
   }
-  const latestOf = async (feed: number) =>
-    (await store.read()).filter((d) => d.feed === feed).at(-1)
+  const latestOf = async (feed: number, payer?: string) =>
+    (await store.read()).filter((d) => d.feed === feed && (!payer || d.payer === payer)).at(-1)
+  const update = (contract: string, news: Partial<Deposit>) =>
+    change((all) => all.map((d) => (d.contract === contract ? { ...d, ...news } : d)))
+  /** Whether another deposit already paid for any reading of this part. */
+  const isCovered = (all: Deposit[], { feed, contract }: Deposit, part: Part) =>
+    all.some(
+      (other) =>
+        other.feed === feed &&
+        other.contract !== contract &&
+        other.collected?.some((i) => {
+          const paid = other.parts[i]
+          return paid.from <= part.to && part.from <= paid.to
+        }),
+    )
+  /** Note that a part is being collected, unless another deposit paid for its readings first. */
+  async function reserve(deposit: Deposit, index: number) {
+    let free = false
+    await change((all) => {
+      free = !isCovered(all, deposit, deposit.parts[index])
+      if (!free) return all
+      return all.map((d) =>
+        d.contract === deposit.contract
+          ? { ...d, collected: [...new Set([...(d.collected ?? []), index])] }
+          : d,
+      )
+    })
+    return free
+  }
 
   async function quote(feed: number, cover: Cover): Promise<Plan> {
     const found = await tools.feed(feed)
@@ -91,9 +125,10 @@ export function createDeposits(tools: Tools) {
 
   /** What the escrow and the registry say now about a deposit. */
   async function look(deposit: Deposit): Promise<DepositState> {
-    const [{ milestones, balance }, { seq }] = await Promise.all([
+    const [{ milestones, balance }, { seq }, all] = await Promise.all([
       tools.read(deposit.contract),
       tools.feed(deposit.feed),
+      store.read(),
     ])
     const parts = deposit.parts.map((part, i) => {
       const stored = milestones[i]
@@ -105,6 +140,7 @@ export function createDeposits(tools: Tools) {
         paid: Boolean(stored?.released),
         disputed: Boolean(stored?.disputed),
         returned: Boolean(stored?.resolved),
+        covered: isCovered(all, deposit, part),
       }
     })
     const funded = balance > 0n || parts.some((part) => part.paid || part.returned)
@@ -130,11 +166,12 @@ export function createDeposits(tools: Tools) {
       throw Error('A deposit needs two accounts of the payer.')
     if (payer === refunder || [payer, refunder].includes(address))
       throw Error('The two accounts of the payer must differ, and neither can be the service.')
-    const current = await latestOf(feed)
+    const current = await latestOf(feed, payer)
     if (current && !current.over) {
       const state = await look(current)
       const waiting = !state.funded && now() - current.opened < abandonedAfter
-      if (state.funded ? !state.over : waiting) throw Error('This oracle already has a deposit.')
+      if (state.funded ? !state.over : waiting)
+        throw Error('You already have a deposit on this oracle.')
     }
     const plan = await quote(feed, cover)
     if (expectedTotal !== undefined && expectedTotal !== plan.total)
@@ -169,7 +206,9 @@ export function createDeposits(tools: Tools) {
     const { usdPerXlm } = plan
     const deposit: Deposit = { feed, contract, payer, refunder, parts, usdPerXlm, opened }
     await change((all) => [
-      ...all.map((d) => (d.feed === feed && !d.over ? { ...d, over: true } : d)),
+      ...all.map((d) =>
+        d.feed === feed && d.payer === payer && !d.over ? { ...d, over: true } : d,
+      ),
       deposit,
     ])
     return { deposit: await look(deposit), sign: await callFor(deposit, 'fund', 0) }
@@ -202,9 +241,13 @@ export function createDeposits(tools: Tools) {
       throw Error('Trustless Work returned a call for another account or contract.')
     return { xdr: text, signer }
   }
-  async function prepare(feed: number, action: PayerAction, index: number) {
-    const deposit = await latestOf(feed)
-    if (!deposit || deposit.over) throw Error('This oracle has no open deposit.')
+  async function prepare(contract: unknown, action: PayerAction, index: number) {
+    const all = await store.read()
+    const deposit = all.find((d) => d.contract === contract && !d.over)
+    if (!deposit) throw Error('This oracle has no open deposit.')
+    const part = deposit.parts[index]
+    if (action === 'approve' && part && isCovered(all, deposit, part))
+      throw Error('Another deposit already paid for these readings. Take this part back.')
     return callFor(deposit, action, index)
   }
 
@@ -220,7 +263,8 @@ export function createDeposits(tools: Tools) {
     if (!deposit || ![deposit.payer, deposit.refunder].includes(call.source))
       throw Error('This transaction is not for an open deposit.')
     await escrows.send(signedXdr)
-    // An approval is paid at once, without waiting for the next round.
+    // An approval is paid at once. The next round looks again, in case that fails.
+    if (deposit.rested) await update(deposit.contract, { rested: false })
     await settleOne(deposit).catch(() => undefined)
     return look(deposit)
   }
@@ -228,15 +272,15 @@ export function createDeposits(tools: Tools) {
   /** Claim the parts whose readings are published and collect the parts already approved. */
   async function settleOne(deposit: Deposit) {
     const state = await look(deposit)
-    const done = { claimed: [] as string[], paid: [] as string[] }
+    const done = { claimed: [] as string[], paid: [] as string[], idle: false }
     const name = (i: number) => `${deposit.feed}:${i + 1}`
     if (!state.funded) {
-      if (now() - deposit.opened >= abandonedAfter) await close(deposit)
+      if (now() - deposit.opened >= abandonedAfter) await update(deposit.contract, { over: true })
       return done
     }
     const { contract: contractId, feed } = deposit
     for (const [i, part] of state.parts.entries()) {
-      if (part.paid || part.returned || part.disputed) continue
+      if (part.paid || part.returned || part.disputed || part.covered) continue
       const at = { contractId, milestoneIndex: milestoneIndex(i) }
       if (!part.claimed && state.seq >= part.to) {
         const newEvidence =
@@ -245,38 +289,44 @@ export function createDeposits(tools: Tools) {
         const claim = { ...at, newStatus: delivered, newEvidence, serviceProvider: address }
         await sendOwn('/escrow/multi-release/change-milestone-status', claim, contractId)
         done.claimed.push(name(i))
+        part.claimed = true
       }
-      if (part.approved) {
+      if (part.approved && (await reserve(deposit, i))) {
         const release = { ...at, releaseSigner: address }
         await sendOwn('/escrow/multi-release/release-milestone-funds', release, contractId)
         done.paid.push(name(i))
         part.paid = true
       }
     }
-    if (isOver(state)) await close(deposit)
+    if (isOver(state)) await update(deposit.contract, { over: true })
+    done.idle = state.parts.every(
+      (part) => part.claimed || part.paid || part.returned || part.disputed || part.covered,
+    )
     return done
   }
-  const close = ({ contract }: Deposit) =>
-    change((all) => all.map((d) => (d.contract === contract ? { ...d, over: true } : d)))
 
   return {
     quote,
     open,
     prepare,
     relay,
-    /** The last deposit of an oracle, open or finished, as its escrow shows it now. */
-    async state(feed: number) {
-      const deposit = await latestOf(feed)
+    /**
+     * The last deposit of this payer on an oracle, or the last of anyone when they have
+     * none. Open or finished, as its escrow shows it now.
+     */
+    async state(feed: number, payer?: string) {
+      const deposit = (payer && (await latestOf(feed, payer))) || (await latestOf(feed))
       return deposit ? look(deposit) : null
     },
     /** One pass over the open deposits. A deposit that fails never stops the others. */
     async settle() {
       const done = { claimed: [] as string[], paid: [] as string[], failed: [] as string[] }
-      for (const deposit of (await store.read()).filter((d) => !d.over)) {
+      for (const deposit of (await store.read()).filter((d) => !d.over && !d.rested)) {
         try {
-          const { claimed, paid } = await settleOne(deposit)
+          const { claimed, paid, idle } = await settleOne(deposit)
           done.claimed.push(...claimed)
           done.paid.push(...paid)
+          if (idle) await update(deposit.contract, { rested: true })
         } catch {
           done.failed.push(String(deposit.feed))
         }

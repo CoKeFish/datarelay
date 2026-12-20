@@ -1393,9 +1393,14 @@
   ],
   "Escrow": ["Custodia", "Custódia"],
   "Take back what is left": ["Retirar lo que queda", "Retirar o que sobra"],
-  "Another account pays this deposit.": [
-    "Este depósito lo paga otra cuenta.",
-    "Outra conta paga este depósito."
+  "Another account pays this deposit. You can open your own: a reading is paid for only once.": [
+    "Este depósito lo paga otra cuenta. Puedes abrir el tuyo: una lectura se paga una sola vez.",
+    "Outra conta paga este depósito. Você pode abrir o seu: uma leitura é paga uma única vez."
+  ],
+  "Paid by another deposit": ["Pagada por otro depósito", "Paga por outro depósito"],
+  "Another deposit already paid for these readings. Take this part back.": [
+    "Otro depósito ya pagó estas lecturas. Retira esta parte.",
+    "Outro depósito já pagou estas leituras. Retire esta parte."
   ],
   "The escrow exists, but its money has not arrived yet.": [
     "La custodia existe, pero su dinero aún no llega.",
@@ -1418,9 +1423,9 @@
   "Creating the escrow…": ["Creando la custodia…", "Criando a custódia…"],
   "Sending the deposit…": ["Enviando el depósito…", "Enviando o depósito…"],
   "Returning part {n}…": ["Devolviendo la parte {n}…", "Devolvendo a parte {n}…"],
-  "This oracle already has a deposit.": [
-    "Este oráculo ya tiene un depósito.",
-    "Este oráculo já tem um depósito."
+  "You already have a deposit on this oracle.": [
+    "Ya tienes un depósito en este oráculo.",
+    "Você já tem um depósito neste oráculo."
   ],
   "This oracle is not kept updated by this service.": [
     "Este servicio no mantiene al día este oráculo.",

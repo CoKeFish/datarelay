@@ -3,7 +3,7 @@
 // returns. The server builds each call through Trustless Work; the accounts here sign.
 import { Keypair } from '@stellar/stellar-sdk'
 import { fund, holdDollars, signerFor, type Signer } from './chain'
-import type { Cover, DepositState, Plan } from './deposit'
+import { leftOf, type Cover, type DepositState, type Plan } from './deposit'
 import { fromServer } from './engine'
 import type { Message } from './i18n'
 import { savedTestAddress, testAccount } from './testnet'
@@ -36,8 +36,12 @@ async function signAndSend(signer: Signer, { xdr }: ToSign) {
   return post<DepositState>('deposit/send', { xdr: signedTxXdr })
 }
 
-export const depositOf = async (feed: number) =>
-  (await fromServer<{ deposit: DepositState | null }>('deposit?feed=' + feed, 30000)).deposit
+/** The deposit of this browser on an oracle, or someone else's when it has none. */
+export async function depositOf(feed: number) {
+  const payer = savedTestAddress()
+  const path = `deposit?feed=${feed}${payer ? '&payer=' + payer : ''}`
+  return (await fromServer<{ deposit: DepositState | null }>(path, 30000)).deposit
+}
 export const quoteFor = (feed: number, cover: Cover) =>
   fromServer<Plan>(`deposit/quote?feed=${feed}&cover=${cover}`, 30000)
 /** Whether the account kept in this browser is the payer of a deposit. */
@@ -60,28 +64,20 @@ export async function openDeposit(feed: number, cover: Cover, plan: Plan, step: 
   step('Sending the deposit…')
   return signAndSend(payer, sign)
 }
-const prepare = (feed: number, action: string, index: number) =>
-  post<ToSign>('deposit/call', { feed, action, index })
+const prepare = ({ feed, contract }: DepositState, action: string, index: number) =>
+  post<ToSign>('deposit/call', { feed, contract, action, index })
 
 /** Send the money of a deposit whose escrow exists but was never paid into. */
 export async function sendMoney(state: DepositState) {
   const payer = await testAccount()
   const total = state.parts.reduce((sum, part) => sum + Math.round(part.amount * 100), 0)
   await holdDollars(payer, BigInt(total) * 100_000n)
-  return signAndSend(payer, await prepare(state.feed, 'fund', 0))
+  return signAndSend(payer, await prepare(state, 'fund', 0))
 }
 /** Agree that a part was delivered. The service is paid right after. */
-export async function approvePart(feed: number, index: number) {
-  return signAndSend(await testAccount(), await prepare(feed, 'approve', index))
+export async function approvePart(state: DepositState, index: number) {
+  return signAndSend(await testAccount(), await prepare(state, 'approve', index))
 }
-/** The parts a payer can still take back: the ones whose readings are not published yet. */
-export const leftOf = (state: DepositState) =>
-  state.parts
-    .map((part, index) => ({ part, index }))
-    .filter(
-      ({ part }) =>
-        !part.paid && !part.returned && !part.approved && !part.claimed && state.seq < part.to,
-    )
 /**
  * Take back what is left. Each part takes two signatures: the payer asks for it, and the
  * payer's second account signs the return. The service signs nothing.
@@ -91,8 +87,8 @@ export async function takeBack(state: DepositState, step: Step) {
   let latest = state
   for (const { part, index } of leftOf(state)) {
     step('Returning part {n}…', { n: index + 1 })
-    if (!part.disputed) await signAndSend(payer, await prepare(state.feed, 'dispute', index))
-    latest = await signAndSend(refunder, await prepare(state.feed, 'return', index))
+    if (!part.disputed) await signAndSend(payer, await prepare(state, 'dispute', index))
+    latest = await signAndSend(refunder, await prepare(state, 'return', index))
   }
   return latest
 }

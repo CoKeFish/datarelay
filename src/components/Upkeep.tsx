@@ -3,6 +3,7 @@ import { ArrowUpRight } from 'lucide-react'
 import {
   publicationBudget,
   covers,
+  leftOf,
   mostParts,
   partStatus,
   type Cover,
@@ -11,22 +12,14 @@ import {
 } from '../deposit'
 import { contractUrl, stamp } from '../format'
 import { numberText, t, type Message } from '../i18n'
-import {
-  approvePart,
-  depositOf,
-  leftOf,
-  openDeposit,
-  paysIt,
-  quoteFor,
-  sendMoney,
-  takeBack,
-} from '../pay'
+import { approvePart, depositOf, openDeposit, paysIt, quoteFor, sendMoney, takeBack } from '../pay'
 import { Help, Problem } from './ui'
 
 const statusNames: Record<ReturnType<typeof partStatus>, Message> = {
   paid: 'Paid to the service',
   returned: 'Returned',
   returning: 'Being returned',
+  covered: 'Paid by another deposit',
   approved: 'Approved',
   delivered: 'Delivered',
   waiting: 'Waiting',
@@ -46,7 +39,9 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
   const [plan, setPlan] = useState<Plan>()
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
-  const offering = state === null || Boolean(state?.over)
+  const mine = state ? paysIt(state) : false
+  // A deposit of someone else is shown, and never stops this browser from opening its own.
+  const offering = state !== undefined && (!state || state.over || !mine)
 
   useEffect(() => {
     let stopped = false
@@ -91,7 +86,6 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
     }
   }
   const step = (name: Message, params?: Record<string, number>) => setBusy(t(name, params))
-  const mine = state ? paysIt(state) : false
   const left = state && !state.over ? leftOf(state) : []
 
   return (
@@ -119,7 +113,7 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
                         disabled={Boolean(busy)}
                         onClick={() => {
                           setBusy(t('Approving…'))
-                          void run(() => approvePart(feed, index))
+                          void run(() => approvePart(state, index))
                         }}
                       >
                         {t('Approve')}
@@ -153,26 +147,28 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
             </button>
           )}
           {!mine && !state.over && (
-            <p className="hint">{t('Another account pays this deposit.')}</p>
+            <p className="hint">
+              {t(
+                'Another account pays this deposit. You can open your own: a reading is paid for only once.',
+              )}
+            </p>
           )}
         </>
       )}
-      {state && !state.funded && !state.over && (
+      {state && mine && !state.funded && !state.over && (
         <>
           <p className="hint">{t('The escrow exists, but its money has not arrived yet.')}</p>
-          {mine && (
-            <button
-              type="button"
-              className="primary wide"
-              disabled={Boolean(busy)}
-              onClick={() => {
-                setBusy(t('Sending the deposit…'))
-                void run(() => sendMoney(state))
-              }}
-            >
-              {t('Send the money')}
-            </button>
-          )}
+          <button
+            type="button"
+            className="primary wide"
+            disabled={Boolean(busy)}
+            onClick={() => {
+              setBusy(t('Sending the deposit…'))
+              void run(() => sendMoney(state))
+            }}
+          >
+            {t('Send the money')}
+          </button>
         </>
       )}
       {offering && (

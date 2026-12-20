@@ -202,7 +202,7 @@ export function createHandler(
         if (!Number.isSafeInteger(feed) || feed < 1)
           throw new HttpError(400, 'Invalid oracle number.')
         if (method === 'GET' && path === 'deposit')
-          return { body: { deposit: await deposits.state(feed) } }
+          return { body: { deposit: await deposits.state(feed, param('payer')) } }
         if (method === 'GET' && path === 'deposit/quote' && isCover(cover))
           return { body: await deposits.quote(feed, cover) }
         if (method === 'POST' && path === 'deposit/open' && isCover(cover)) {
@@ -214,7 +214,7 @@ export function createHandler(
         }
         const action = sent.action as PayerAction
         if (method === 'POST' && path === 'deposit/call' && payerActions.includes(action))
-          return { body: await deposits.prepare(feed, action, Number(sent.index)) }
+          return { body: await deposits.prepare(sent.contract, action, Number(sent.index)) }
       } catch (error) {
         if (error instanceof HttpError) throw error
         throw new HttpError(400, messageOf(error, 'Request refused.'), undefined, error)

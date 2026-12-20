@@ -47,6 +47,7 @@ test('a day of stable checks sends 24 confirmations after registration and uses 
     approved: false,
     returned: false,
     disputed: false,
+    covered: false,
     evidence: '',
   }
   assert.equal(partStatus(part, Number(last.seq)), 'waiting')
