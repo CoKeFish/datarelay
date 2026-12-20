@@ -1,6 +1,6 @@
 // Entry point of the hosted function. scripts/vercel.mjs bundles it.
 import { get, put } from '@vercel/blob'
-import { configuredAuthor } from './author'
+import { configuredAuthor } from './models'
 import { createHandler } from './handler'
 import { parseKeys } from './keys'
 import { serviceKey, type KeyStore } from './key'

@@ -9,10 +9,9 @@
 #
 # The site answers on http://127.0.0.1:8080. Put your own HTTPS proxy in front of it.
 #
-# For the agent, sign in once with your own ChatGPT account, and then add
-# COMPOSE_PROFILES=agent, DATARELAY_AI_URL=http://agent:8091 and DATARELAY_AI_MODEL=codex to
-# deploy/.env. With a faster model in those settings, put the agent in DATARELAY_AI_BACKUP
-# instead, to answer when that model does not.
+# For the agent, sign in once with your own ChatGPT account, and then set
+# COMPOSE_PROFILES=agent and DATARELAY_AGENT=http://agent:8091. docs/hosting.md has the
+# models that can answer before it or after it.
 #
 #   docker compose -f deploy/compose.yml --profile agent up -d --build agent
 #   docker compose -f deploy/compose.yml --profile agent exec agent codex login --device-auth
@@ -39,7 +38,11 @@ services:
       DATARELAY_AI_URL: ${DATARELAY_AI_URL:-}
       DATARELAY_AI_KEY: ${DATARELAY_AI_KEY:-}
       DATARELAY_AI_MODEL: ${DATARELAY_AI_MODEL:-}
-      DATARELAY_AI_BACKUP: ${DATARELAY_AI_BACKUP:-}
+      DATARELAY_AGENT: ${DATARELAY_AGENT:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DATARELAY_KEYS: ${DATARELAY_KEYS:-}
       TRUSTLESS_WORK_KEY: ${TRUSTLESS_WORK_KEY:-}
       TRUSTLESS_WORK_API: ${TRUSTLESS_WORK_API:-}

@@ -1,15 +1,21 @@
-// The agent that writes the recipes: which number a person means, and what each chosen
-// number is called, what it is measured in and whether it must be divided.
-import { spawn } from 'node:child_process'
-import { tmpdir } from 'node:os'
-import { scales, type Candidate, type Suggestion } from '../src/recipe'
-import { note } from './log'
+// What the agent is asked, and what is kept of its answers: which numbers of a page matter,
+// which one a person means, and what each chosen number is called, what it is measured in
+// and whether it must be divided. server/models.ts has who answers.
+import { scales, type Candidate, type DataList, type Suggestion } from '../src/recipe'
 
 /** What the agent says of a number that was already chosen. */
 export type Description = Omit<Suggestion, 'index'>
 /** Where the numbers were read, for the agent to understand them. */
 export type About = { site: string; context: string }
+/** What matters on a page: numbers with their recipe, and lists by their place, best first. */
+export type Relevant = { numbers: Suggestion[]; lists: number[] }
 export type Author = {
+  relevant: (
+    candidates: Candidate[],
+    lists: DataList[],
+    about: About,
+    language: string,
+  ) => Promise<Relevant>
   /** The recipe for the number a person describes, or nothing when no line matches. */
   pick: (
     request: string,
@@ -27,9 +33,6 @@ export type Author = {
 /** Send a prompt and get the text of the answer. */
 type Ask = (prompt: string) => Promise<string>
 
-const timeout = 90_000
-/** Lines shown to the agent. More would mostly add noise and cost. */
-const offered = 200
 const maxRequest = 300
 
 const linesOf = (candidates: Candidate[]) =>
@@ -70,7 +73,8 @@ const pageOf = ({ site, context }: About) => [
 ]
 /** What both questions say about units and scale. */
 const rules = [
-  '"unit" is the currency code or the short unit alone, such as TRY, % or kg, and never two of them. Work it out from the page and its site: a national bank quotes other currencies in its own. Correct a unit given with a line only when the page shows that it is wrong. Use "" for a count, a rank, a score or an identifier, and when the page does not let you know.',
+  '"unit" is the currency code or the short unit alone, such as TRY, % or kg, never two of them and at most 10 characters. Work it out from the page and its site: a national bank quotes other currencies in its own. Correct a unit given with a line only when the page shows that it is wrong. Use "" for a count, a rank, a score or an identifier, and when the page does not let you know.',
+  'The value is published exactly as the line has it. When the page shortens it, as in "4.31 B USD" or "1.2 million", the unit carries it in a short form: "T USD", "B USD", "M USD", "million". The word usually comes first in the label of the next line.',
   '"divide" is 1, 10, 100, 1000 or 1000000. Use it only when the page writes the number in a smaller unit than people expect, such as cents. A price already in currency units needs 1.',
 ]
 const pickPrompt = (request: string, candidates: Candidate[], about: About, language: string) =>
@@ -82,6 +86,36 @@ const pickPrompt = (request: string, candidates: Candidate[], about: About, lang
     ...rules,
     'Request: ' + request,
     ...pageOf(about),
+    linesOf(candidates),
+  ].join('\n\n')
+const mostRelevant = 8
+const relevantPrompt = (
+  candidates: Candidate[],
+  lists: DataList[],
+  about: About,
+  language: string,
+) =>
+  [
+    'You help a person publish numbers of a web page as oracles that smart contracts read.',
+    'Say what matters on this page. Answer with one JSON object and nothing else:',
+    '{"numbers": [{"line": <number of the line>, "divide": <scale>, "unit": "<unit>", "name": "<name>"}], "lists": [<number of a list>]}',
+    `"numbers" are the figures that the page is about and that change over time, such as a price, a rate, a level or a count that people follow. Put the most important first and give only those that deserve it, from none to ${mostRelevant}. Leave out dates, years, identifiers, positions in a ranking, figures of menus, advertisements or related articles, and the parts of a figure already given.`,
+    '"lists" are the tables and lists whose rows someone would publish together, the most important first. When the page is mainly a table, give the table, and in "numbers" only the rows that most people look for, if any.',
+    `"name" has at most 40 characters, in the language "${language}", even when the page uses another. It says what is measured and of what, as a person would.`,
+    ...rules,
+    ...pageOf(about),
+    'Tables and lists (number, name, column, rows, first rows):\n' +
+      lists
+        .map(({ name, column, rows, labels }, i) =>
+          [
+            i,
+            name.slice(0, 80),
+            column.slice(0, 60),
+            rows.length,
+            labels.slice(0, 4).join(', '),
+          ].join('\t'),
+        )
+        .join('\n'),
     linesOf(candidates),
   ].join('\n\n')
 const describePrompt = (candidates: Candidate[], about: About, language: string) =>
@@ -104,7 +138,7 @@ function recipeOf(reply: Record<string, unknown>, count: number): Suggestion | u
   const index = reply.line
   if (typeof index !== 'number' || !Number.isInteger(index) || index < 0 || index >= count) return
   const divide = scales.includes(reply.divide as number) ? (reply.divide as number) : 1
-  return { index, divide, unit: short(reply.unit, 10), name: short(reply.name, 50) }
+  return { index, divide, unit: short(reply.unit, 10).trim(), name: short(reply.name, 50) }
 }
 const isObject = (x: unknown): x is Record<string, unknown> => Boolean(x) && typeof x === 'object'
 export function parseSuggestion(answer: string, count: number): Suggestion | undefined {
@@ -127,105 +161,44 @@ export function parseDescriptions(answer: string, count: number) {
   }
   return all
 }
-const authorWith = (ask: Ask): Author => ({
-  async pick(request, candidates, about, language) {
-    const shown = candidates.slice(0, offered)
-    return parseSuggestion(
-      await ask(pickPrompt(request.slice(0, maxRequest), shown, about, language)),
-      shown.length,
-    )
-  },
-  describe: async (candidates, about, language) =>
-    parseDescriptions(await ask(describePrompt(candidates, about, language)), candidates.length),
-})
-
-/**
- * An agent started with a command, such as a Claude or Codex CLI in the same container.
- * It reads the prompt on standard input. Run it without tools and without access to the
- * service key.
- */
-export function commandAuthor(program: string, args: string[] = []): Author {
-  return authorWith(
-    (prompt) =>
-      new Promise((resolve, reject) => {
-        const child = spawn(program, args, {
-          // An empty folder: the agent has nothing of ours to read.
-          cwd: tmpdir(),
-          stdio: ['pipe', 'pipe', 'ignore'],
-          timeout,
-          windowsHide: true,
-        })
-        let answer = ''
-        child.stdout.on('data', (chunk) => (answer += chunk))
-        child.on('error', reject)
-        child.on('close', () => resolve(answer))
-        child.stdin.on('error', reject)
-        child.stdin.end(prompt)
-      }),
-  )
-}
-/** Read the agent command from the operator's configuration. Callers never choose it. */
-export function authorFrom(command = '') {
-  const [program, ...args] = command.trim().split(/\s+/)
-  return program ? commandAuthor(program, args) : undefined
-}
-
-/** Optional server-only chat completions endpoint. The public request cannot choose
- * the model, destination, authentication or prompt template. */
-export function httpAuthor(endpoint: string, model: string, key?: string, wait = 35_000): Author {
-  const url = new URL(endpoint)
-  if (
-    url.protocol !== 'https:' &&
-    // A name without a dot is another container of the same private network.
-    !(url.protocol === 'http:' && (url.hostname === '127.0.0.1' || !/[.:]/.test(url.hostname)))
-  )
-    throw Error('Use HTTPS for the model endpoint.')
-  return authorWith(async (prompt) => {
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(wait),
-      headers: {
-        'content-type': 'application/json',
-        ...(key ? { Authorization: 'Bearer ' + key } : {}),
-      },
-      body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }] }),
-    })
-    if (!response.ok) throw Error(`The model answered ${response.status}.`)
-    const result = await response.json()
-    const text = result?.choices?.[0]?.message?.content
-    return typeof text === 'string' ? text : ''
-  })
-}
-
-/** A visitor is waiting. A fast model that takes longer than this is not going to answer. */
-const fastWait = 8_000
-/** Ask a fast agent, and a slower one when the first cannot answer. */
-export function withBackup(fast: Author, slow: Author): Author {
-  const missed = (error: unknown) => note('agent, asked its backup', error)
+export function parseRelevant(answer: string, lines: number, lists: number): Relevant | undefined {
+  let reply: unknown
+  try {
+    reply = JSON.parse(/\{[\s\S]*\}/.exec(answer)?.[0] ?? '')
+  } catch {
+    return
+  }
+  if (!isObject(reply) || !Array.isArray(reply.numbers)) return
+  const numbers = reply.numbers.filter(isObject).flatMap((one) => recipeOf(one, lines) ?? [])
+  const isList = (n: unknown): n is number =>
+    Number.isInteger(n) && Number(n) >= 0 && Number(n) < lists
   return {
-    pick: (...question) =>
-      fast.pick(...question).catch((error) => {
-        missed(error)
-        return slow.pick(...question)
-      }),
-    describe: (...question) =>
-      fast.describe(...question).catch((error) => {
-        missed(error)
-        return slow.describe(...question)
-      }),
+    numbers: numbers
+      .filter((one, i) => numbers.findIndex(({ index }) => index === one.index) === i)
+      .slice(0, mostRelevant),
+    lists: [...new Set((Array.isArray(reply.lists) ? reply.lists : []).filter(isList))],
   }
 }
-
-export function configuredAuthor() {
-  const {
-    DATARELAY_AI_URL: url,
-    DATARELAY_AI_MODEL: model,
-    DATARELAY_AI_KEY: key,
-    DATARELAY_AI_BACKUP: backup,
-    DATARELAY_AUTHOR: command,
-  } = process.env
-  if (!url || !model) return authorFrom(command)
-  if (!backup) return httpAuthor(url, model, key)
-  return withBackup(httpAuthor(url, model, key, fastWait), httpAuthor(backup, 'codex'))
-}
+/** An answer that cannot be read is a failure, so another agent can be asked. */
+const unreadable = () => Error('The answer of the agent could not be read.')
+/** Every question, for whatever turns a prompt into an answer. */
+export const authorWith = (ask: Ask): Author => ({
+  async relevant(candidates, lists, about, language) {
+    const answer = await ask(relevantPrompt(candidates, lists, about, language))
+    const relevant = parseRelevant(answer, candidates.length, lists.length)
+    if (!relevant) throw unreadable()
+    return relevant
+  },
+  async pick(request, candidates, about, language) {
+    const question = pickPrompt(request.slice(0, maxRequest), candidates, about, language)
+    const answer = await ask(question)
+    if (!answer.includes('"line"')) throw unreadable()
+    return parseSuggestion(answer, candidates.length)
+  },
+  async describe(candidates, about, language) {
+    const answer = await ask(describePrompt(candidates, about, language))
+    const descriptions = parseDescriptions(answer, candidates.length)
+    if (!descriptions.some(Boolean)) throw unreadable()
+    return descriptions
+  },
+})

@@ -5,15 +5,8 @@ import { join } from 'node:path'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import {
-  authorFrom,
-  commandAuthor,
-  httpAuthor,
-  parseDescriptions,
-  parseSuggestion,
-  withBackup,
-  withRecord,
-} from '../server/author'
+import { parseDescriptions, parseRelevant, parseSuggestion, withRecord } from '../server/author'
+import { agentsIn, authorFrom, commandAuthor, httpAuthor, inOrder } from '../server/models'
 import type { Candidate } from '../src/recipe'
 
 const candidates = ['USD', 'EUR', 'GBP'].map((code): Candidate => ({
@@ -101,25 +94,67 @@ test('HTTP author sends a bounded request and accepts only a real candidate', as
   }
 })
 
-test('a slower agent answers when the fast one cannot', async () => {
-  const said = (name: string) => ({
-    pick: async () => ({ index: 0, divide: 1, unit: '', name }),
-    describe: async () => [{ divide: 1, unit: '', name }],
-  })
-  const down = {
-    pick: async () => Promise.reject(Error('The model answered 429.')),
-    describe: async () => Promise.reject(Error('The model answered 429.')),
+test('the next agent answers while the first one fails, and nobody waits for it again', async () => {
+  let asked: string[] = []
+  const agent = (name: string, fails = false) => {
+    const said = async () => {
+      asked.push(name)
+      if (fails) throw Error('The model answered 429.')
+      return { index: 0, divide: 1, unit: '', name }
+    }
+    return {
+      name,
+      author: {
+        pick: said,
+        describe: async () => [await said()],
+        relevant: async () => ({ numbers: [await said()], lists: [] }),
+      },
+    }
   }
+  let now = 0
   const page = about('rates')
-  const asked = async (author: ReturnType<typeof withBackup>) => [
-    (await author.pick('euro', candidates, page, 'en'))?.name,
-    (await author.describe(candidates, page, 'en'))[0]?.name,
-  ]
-  assert.deepEqual(await asked(withBackup(said('fast'), said('slow'))), ['fast', 'fast'])
-  assert.deepEqual(await asked(withBackup(down, said('slow'))), ['slow', 'slow'])
-  await assert.rejects(withBackup(down, down).pick('euro', candidates, page, 'en'), /429/)
+  const chain = inOrder([agent('first', true), agent('second'), agent('third')], () => now)
+  assert.equal((await chain.pick('euro', candidates, page, 'en'))?.name, 'second')
+  assert.equal((await chain.describe(candidates, page, 'en'))[0]?.name, 'second')
+  assert.equal((await chain.relevant(candidates, [], page, 'en')).numbers[0].name, 'second')
+  assert.deepEqual(asked, ['first', 'second', 'second', 'second'])
+  // Minutes later the first one gets another chance.
+  now = 3 * 60_000
+  asked = []
+  await chain.pick('euro', candidates, page, 'en')
+  assert.deepEqual(asked, ['first', 'second'])
+  // With all of them failing, they are still asked, and the failure is the answer.
+  const down = inOrder([agent('a', true), agent('b', true)], () => now)
+  await assert.rejects(down.pick('euro', candidates, page, 'en'), /429/)
+  await assert.rejects(down.pick('euro', candidates, page, 'en'), /429/)
+  assert.deepEqual(asked.slice(2), ['a', 'b', 'a', 'b'])
 })
-
+test('ChatGPT is asked first, and only agents with a key or an address take part', () => {
+  const names = (env: Record<string, string>) => agentsIn(env).map(({ name }) => name)
+  assert.deepEqual(names({}), [])
+  assert.deepEqual(names({ OPENAI_API_KEY: '', GEMINI_API_KEY: 'k' }), ['gemini'])
+  assert.deepEqual(
+    names({
+      DEEPSEEK_API_KEY: 'k',
+      ANTHROPIC_API_KEY: 'k',
+      GEMINI_API_KEY: 'k',
+      DATARELAY_AGENT: 'http://agent:8091',
+      OPENAI_API_KEY: 'k',
+    }),
+    ['openai', 'codex', 'gemini', 'anthropic', 'deepseek'],
+  )
+})
+test('only numbers and lists of the page are kept as relevant, each one once', () => {
+  const said =
+    'Sure: {"numbers": [{"line": 2, "divide": 1, "unit": "GBP", "name": "Pound"}, {"line": 2}, {"line": 7}, null], "lists": [1, 0, 1, 9, "0"]}'
+  assert.deepEqual(parseRelevant(said, 3, 2), {
+    numbers: [{ index: 2, divide: 1, unit: 'GBP', name: 'Pound' }],
+    lists: [1, 0],
+  })
+  assert.deepEqual(parseRelevant('{"numbers": []}', 3, 2), { numbers: [], lists: [] })
+  for (const answer of ['', 'nothing here', '[]', '{"lists": [0]}'])
+    assert.equal(parseRelevant(answer, 3, 2), undefined, answer)
+})
 test('the agent sees the fields beside a number, which can say how many it is the price of', () => {
   const field = (row: string, name: string, value: number): Candidate => ({
     locator: { kind: 'json', path: [row, name] },

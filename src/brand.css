@@ -1435,6 +1435,14 @@ a:focus-visible {
   font-size: 12px;
   color: var(--dim);
 }
+.by-agent-title strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.by-agent-title svg {
+  color: var(--accent);
+}
 .by-agent {
   display: flex;
   align-items: center;

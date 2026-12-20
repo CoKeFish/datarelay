@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { test } from 'node:test'
-import { httpAuthor } from '../server/author'
+import { httpAuthor } from '../server/models'
 
 async function freePort() {
   const probe = createServer().listen(0, '127.0.0.1')

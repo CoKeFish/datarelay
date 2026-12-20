@@ -1,7 +1,7 @@
 import { t, label as translate, numberText } from '../i18n'
 import { useMemo, useRef, useState } from 'react'
 import { AppWindow, ArrowRight, RefreshCw, Sparkles, Table2 } from 'lucide-react'
-import type { DataList, Inspection, Suggestion } from '../recipe'
+import { divided, type DataList, type Inspection, type Suggestion } from '../recipe'
 import { most, rankFields, suggest } from '../suggestions'
 import { keys, sources, type Key } from '../sources'
 import { Mark } from './ui'
@@ -17,11 +17,14 @@ const presetNames: Partial<Record<Key, string>> = {
 const toggle = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((v) => v !== item)
 
+/** What the agent finds relevant: numbers with their recipe, and lists by their place. */
+export type Relevance = { numbers: Suggestion[]; lists: number[] }
 type Ask = (request: string) => Promise<Suggestion | null>
 /** A long table shows this many rows until it is opened. */
 const preview = 3
 export function FoundNumbers({
   found,
+  relevance,
   selected,
   kept,
   change,
@@ -30,6 +33,8 @@ export function FoundNumbers({
   setQuery,
 }: {
   found: Inspection
+  /** Without it, the rules choose what to show. */
+  relevance?: Relevance
   selected: number[]
   kept: number
   change: (selected: number[], hint?: Suggestion) => void
@@ -50,7 +55,11 @@ export function FoundNumbers({
     () => guidance?.fields ?? candidates.map((c) => ({ name: c.label, detail: '' })),
     [guidance, candidates],
   )
-  const lists = useMemo(() => guidance?.lists ?? [], [guidance])
+  const lists = useMemo(() => {
+    const all = guidance?.lists ?? []
+    const first = relevance?.lists ?? []
+    return [...first.map((i) => all[i]), ...all.filter((_, i) => !first.includes(i))]
+  }, [guidance, relevance])
   const searching = Boolean(query.trim())
   const { title } = found
   const results = useMemo(
@@ -62,19 +71,26 @@ export function FoundNumbers({
     [candidates, fields, lists, query, title],
   )
   const inLists = useMemo(() => new Set(lists.flatMap((group) => group.rows)), [lists])
-  const others = suggestions.filter((i) => !inLists.has(i))
   const plain = !searching && !advanced && !match
+  const chosen = plain ? (relevance?.numbers ?? []) : []
+  const others = relevance ? [] : suggestions.filter((i) => !inLists.has(i))
   // Nothing stands out: show every number instead of guessing.
-  const nothing = plain && !lists.length && !others.length
+  const nothing = plain && !lists.length && !others.length && !chosen.length
   const everything = advanced || nothing
-  const shownLists = plain && !nothing ? (allLists ? lists : lists.slice(0, preview)) : []
+  const firstLists = relevance ? Math.min(relevance.lists.length, preview) : preview
+  const shownLists = plain && !nothing ? (allLists ? lists : lists.slice(0, firstLists)) : []
   // Without a search the full list follows the page, so a number is where the eye expects it.
   const all = searching ? results : candidates.map((_, i) => i)
   const ranked = everything ? all : searching ? suggestions : others
   const indices = match ? [match.index, ...ranked.filter((i) => i !== match.index)] : ranked
   const rowsOf = (group: DataList, k: number) =>
     open.includes(k) || group.rows.length <= preview + 1 ? group.rows : group.rows.slice(0, preview)
-  const visible = new Set([...indices, ...shownLists.flatMap(rowsOf)])
+  const visible = new Set([
+    ...indices,
+    ...chosen.map(({ index }) => index),
+    ...shownLists.flatMap(rowsOf),
+  ])
+  const showRest = indices.length > 0 || (!shownLists.length && !chosen.length)
   const hidden = selected.filter((i) => !visible.has(i))
   const free = maxFields - kept - selected.length
   function update(text: string) {
@@ -101,8 +117,10 @@ export function FoundNumbers({
   const count = (
     <small>{t('{n} selected · max {max}', { n: kept + selected.length, max: maxFields })}</small>
   )
-  function row(i: number, name: string, detail: string, where: boolean) {
-    const { unit, value, label } = candidates[i]
+  function row(i: number, name: string, detail: string, where: boolean, recipe?: Suggestion) {
+    const { label } = candidates[i]
+    const unit = recipe?.unit || candidates[i].unit
+    const value = (recipe && divided(candidates[i].value, recipe.divide)) ?? candidates[i].value
     const picked = selected.includes(i)
     return (
       <label key={i} className="check-label" title={label}>
@@ -172,12 +190,35 @@ export function FoundNumbers({
           {t('No number stands out on this page. Pick from the full list.')}
         </p>
       )}
-      {shownLists.length > 0 && (
+      {chosen.length > 0 && (
         <>
-          <div className="between picker-title" aria-live="polite">
-            <strong>{t('Tables and lists')}</strong>
+          <div className="between picker-title by-agent-title" aria-live="polite">
+            <strong>
+              <Sparkles size={16} /> {t('Chosen by AI')}
+            </strong>
             {count}
           </div>
+          <div className="field-pick suggested-fields">
+            {chosen.map((one) =>
+              row(
+                one.index,
+                one.name || fields[one.index].name,
+                fields[one.index].name,
+                false,
+                one,
+              ),
+            )}
+          </div>
+        </>
+      )}
+      {plain && !nothing && lists.length > 0 && (
+        <>
+          {shownLists.length > 0 && (
+            <div className="between picker-title" aria-live="polite">
+              <strong>{t('Tables and lists')}</strong>
+              {!chosen.length && count}
+            </div>
+          )}
           {shownLists.map((group, k) => {
             const rows = rowsOf(group, k)
             const missing = group.rows.filter((i) => !selected.includes(i))
@@ -232,7 +273,7 @@ export function FoundNumbers({
               </div>
             )
           })}
-          {lists.length > preview && (
+          {lists.length > firstLists && (
             <button
               type="button"
               className="flat"
@@ -244,10 +285,10 @@ export function FoundNumbers({
           )}
         </>
       )}
-      {(indices.length > 0 || !shownLists.length) && (
+      {showRest && (
         <div className="between picker-title" aria-live="polite">
           <strong>{heading}</strong>
-          {!shownLists.length && count}
+          {!shownLists.length && !chosen.length && count}
         </div>
       )}
       {hidden.length > 0 && (
@@ -266,7 +307,7 @@ export function FoundNumbers({
           ))}
         </div>
       )}
-      {(indices.length > 0 || !shownLists.length) && (
+      {showRest && (
         <div
           className={'field-pick suggested-fields' + (everything ? ' expanded every' : '')}
           ref={list}

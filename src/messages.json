@@ -1087,6 +1087,11 @@
     "Nombre, unidad y escala escritos por IA. Revísalos antes de publicar.",
     "Nome, unidade e escala escritos por IA. Confira antes de publicar."
   ],
+  "The AI is choosing what matters…": [
+    "La IA está eligiendo lo relevante…",
+    "A IA está escolhendo o relevante…"
+  ],
+  "Chosen by AI": ["Elegido por IA", "Escolhido por IA"],
   "The AI is writing the recipe…": [
     "La IA está escribiendo la receta…",
     "A IA está escrevendo a receita…"

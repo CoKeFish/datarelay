@@ -166,8 +166,14 @@ test('the agent writes the recipe of every chosen number, once, and never withou
   }
   const asked: { lines: string[]; site: string; language: string }[] = []
   let broken = false
+  let pages = 0
   const author: Author = {
     pick: async () => undefined,
+    async relevant(candidates, lists, { site }) {
+      pages++
+      assert.deepEqual([candidates.length, lists[0].rows.length, site], [2, 2, 'example.org'])
+      return { numbers: [{ index: 1, divide: 1, unit: 'TRY', name: 'Euro' }], lists: [0] }
+    },
     async describe(candidates, { site }, language) {
       if (broken) throw Error('no quota')
       asked.push({ lines: candidates.map(({ label }) => label), site, language })
@@ -194,6 +200,23 @@ test('the agent writes the recipe of every chosen number, once, and never withou
   const said = async (...sources: string[]) => (await (await describe(sources)).json()).descriptions
   try {
     await fetch(api + 'inspect?browser=1&url=' + encodeURIComponent('https://example.org/'))
+    // What matters on the page is asked once for everyone who opens it.
+    const relevant = async () =>
+      (
+        await fetch(api + 'relevant?browser=1&url=' + encodeURIComponent('https://example.org/'))
+      ).json()
+    const { numbers, lists } = await relevant()
+    assert.deepEqual(numbers, [
+      {
+        divide: 1,
+        unit: 'TRY',
+        name: 'Euro',
+        locator: { kind: 'table', table: '', tableNth: 0, row: 'Euro', rowNth: 0, column: 1 },
+      },
+    ])
+    assert.equal(lists.length, 1)
+    await relevant()
+    assert.equal(pages, 1)
     const both = [sourceOf('Dollar'), sourceOf('Euro')]
     const answers = await said(...both)
     assert.deepEqual(
@@ -224,4 +247,5 @@ test('the agent writes the recipe of every chosen number, once, and never withou
     smart.close()
   }
   assert.equal(await status('describe', 'POST'), 503)
+  assert.equal(await status('relevant?url=https%3A%2F%2Fexample.org%2F'), 503)
 })

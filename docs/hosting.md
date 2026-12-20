@@ -18,14 +18,23 @@ For regional rendering tests, the [experimental browser lab](browser-lab.md) rot
 
 ### The agent
 
-The agent writes the name, the unit and the scale of each chosen number, and picks a number from a description. There are four ways to run it:
+The agent chooses what matters on a page, writes the name, the unit and the scale of each number, and picks a number from a description. Set up one or several. They are asked in this order, and each one only when those before it fail:
 
-- **In its own container.** [deploy/compose.yml](../deploy/compose.yml) has an optional `agent` service: the Codex CLI behind [a small HTTP service](../server/agent.ts). Its header has the two commands, one of which signs in with your own ChatGPT account. The session stays in a volume of that container.
-- **A chat completions endpoint.** Set `DATARELAY_AI_URL` and `DATARELAY_AI_MODEL`, plus `DATARELAY_AI_KEY` if it asks for a token. It must use HTTPS, except on the same computer or in another container of the same network.
-- **Both.** Put the fast endpoint in `DATARELAY_AI_URL` and the container in `DATARELAY_AI_BACKUP`. The container answers when the endpoint fails or takes more than 8 seconds. The hosted demo runs this way.
-- **A command** that reads a prompt on standard input, such as `codex exec --skip-git-repo-check --ephemeral -s read-only`, in `DATARELAY_AUTHOR`.
+| Agent | Setting |
+|---|---|
+| A chat completions endpoint of your own, over HTTPS | `DATARELAY_AI_URL`, `DATARELAY_AI_MODEL` and, when needed, `DATARELAY_AI_KEY` |
+| OpenAI, GPT-6 Sol | `OPENAI_API_KEY` |
+| The Codex CLI with your own ChatGPT account, in [its own container](../server/agent.ts) | `COMPOSE_PROFILES=agent` and `DATARELAY_AGENT=http://agent:8091`. The header of [deploy/compose.yml](../deploy/compose.yml) has the command that signs in |
+| Google, Gemini 3.5 Flash-Lite | `GEMINI_API_KEY` |
+| Anthropic, Claude Haiku 5.5 | `ANTHROPIC_API_KEY` |
+| DeepSeek, DeepSeek Flash | `DEEPSEEK_API_KEY` |
+| A command that reads a prompt on standard input | `DATARELAY_AUTHOR` |
 
-The prompt holds text of pages that nobody reviewed. Run the agent without tools and away from the service key, as the container does: it has no shell, no web search, no key of the service and no way to the browser. Whatever it answers, only a line number, a scale from a fixed list, 10 characters of unit and 50 of name are kept. Each connection gets 60 questions an hour, and the server answers 600 a day. A number already described is not asked again until the server restarts.
+An agent that fails is left alone for two minutes. The hosted demo uses OpenAI first, with the next four behind it. Its keys live in a secret manager, Doppler, and only the server has them.
+
+On December 20, 2026 we measured 40 saved pages with GPT-5.6 Sol and 14 of them again with GPT-6 Sol, which costs less and answered in 1.2 to 3.0 seconds. Finding what matters on a page takes about 2,200 tokens of text and 90 of answer: about 0.5 US cents at [the price of that day](https://developers.openai.com/api/docs/pricing). Describing a chosen number takes about 0.4 cents. Later readings cost nothing, because they do not use the agent.
+
+The prompt holds text of pages that nobody reviewed. Run the agent without tools and away from the service key, as the container does: it has no shell, no web search, no key of the service and no way to the browser. Whatever it answers, only a line number, a scale from a fixed list, 10 characters of unit and 50 of name are kept. Each connection gets 60 questions an hour, and the server answers 600 a day. What was already answered is not asked again: for six hours about a page, and until the server restarts about a number.
 
 ### Directory labels
 

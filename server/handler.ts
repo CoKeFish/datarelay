@@ -1,12 +1,14 @@
 import { matches, places } from './alternatives'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { decodeSource, locatorKey, Refusal } from '../src/recipe'
+import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
-import { withRecord, type Author, type Description } from './author'
-import { limiter, mostItems, parseWanted } from './create'
+import { createAdvice } from './advice'
+import type { Author } from './author'
+import { limiter, parseWanted } from './create'
 import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
 import { fallbackFee } from './fees'
+import { HttpError } from './http-error'
 import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
 import { note, siteOf } from './log'
@@ -16,16 +18,6 @@ import { isCover } from '../src/deposit'
 import { createService, type DepositSetup, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
-class HttpError extends Error {
-  status: number
-  reason?: string
-  /** `cause` is for the log of the server. The visitor gets only the message. */
-  constructor(status: number, message: string, reason?: string, cause?: unknown) {
-    super(message, { cause })
-    this.status = status
-    this.reason = reason
-  }
-}
 
 /** What a request asks for. The hosted function gets it as a parameter. */
 const stepOf = (url: URL) => url.searchParams.get('path') ?? url.pathname.replace(/^\/api\//, '')
@@ -46,15 +38,9 @@ function sitesOf({ searchParams }: URL, body: unknown) {
 // The edge answers repeated requests, so visitors cannot overload a publisher.
 const brief = 'public, max-age=0, s-maxage=30'
 
-/** The language of the visitor, for the names that the agent writes. */
-const spokenOf = (language: unknown) =>
-  ['en', 'es', 'pt'].find((known) => known === language) ?? 'en'
 /** How long a listed page serves the agent, in milliseconds, and how many are kept. */
 const rememberPage = 3 * 60_000
 const mostPages = 10
-/** Questions to the agent at the same time, and answers remembered. */
-const mostAsking = 4
-const mostDescribed = 1000
 
 /** Explain a failure only when the reason is ours. Network errors can name private hosts. */
 async function reading(work: () => Promise<unknown>, cache = brief): Promise<Answer> {
@@ -126,84 +112,7 @@ export function createHandler(
     entry.page.catch(() => listed.get(key) === entry && listed.delete(key))
     return entry.page
   }
-  /** Every answer of the agent costs its operator, so they are counted. */
-  const questions = limiter(60, 600)
-  let asking = 0
-  async function askAgent<T>(caller: string, question: (agent: Author) => Promise<T>) {
-    if (!author) throw new HttpError(503, 'This server has no agent.')
-    if (asking >= mostAsking) throw new HttpError(429, 'The agent is busy. Try again shortly.')
-    if (!questions.allow(caller)) throw new HttpError(429, 'Too many requests. Try later.')
-    asking++
-    try {
-      return await question(author).catch((error) => {
-        throw new HttpError(502, 'The agent did not answer.', undefined, error)
-      })
-    } finally {
-      asking--
-    }
-  }
-  async function suggest(
-    url: string,
-    request: string,
-    language: string,
-    deep: boolean,
-    caller: string,
-  ) {
-    if (!author) throw new HttpError(503, 'This server has no agent.')
-    if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
-    const { shown, context } = await examine(url, deep)
-    const about = { site: new URL(url).hostname, context }
-    const suggestion = await askAgent(caller, (agent) =>
-      agent.pick(request, shown.candidates, about, spokenOf(language)),
-    )
-    return {
-      suggestion: suggestion ?? null,
-      locator: suggestion ? shown.candidates[suggestion.index]?.locator : undefined,
-    }
-  }
-  /** What the agent said of each number, so the same one is not paid for twice. */
-  const described = new Map<string, Description>()
-  /** The name, unit and scale of the numbers a visitor chose. They come as recipes. */
-  async function describe(body: unknown, caller: string) {
-    if (!author) throw new HttpError(503, 'This server has no agent.')
-    const { sources, language } = (body ?? {}) as Record<string, unknown>
-    if (!Array.isArray(sources) || !sources.length || sources.length > mostItems)
-      throw new HttpError(400, 'Send the numbers to describe.')
-    const spoken = spokenOf(language)
-    const recipes = sources.map((source) =>
-      typeof source === 'string' ? decodeSource(source) : null,
-    )
-    const keyOf = (i: number) => spoken + ' ' + sources[i]
-    const pages = new Map<string, number[]>()
-    recipes.forEach((recipe, i) => {
-      if (!recipe) throw new HttpError(400, 'Invalid source.')
-      if (described.has(keyOf(i))) return
-      const page = (recipe.via ?? '') + ' ' + recipe.url
-      pages.set(page, [...(pages.get(page) ?? []), i])
-    })
-    await Promise.all(
-      [...pages.values()]
-        .map(async (items) => {
-          const { url, via } = recipes[items[0]]!
-          const { shown, context } = await examine(url, via === 'browser')
-          const at = new Map(shown.candidates.map((c) => [locatorKey(c.locator), c]))
-          const known = items.filter((i) => at.has(locatorKey(recipes[i]!.locator)))
-          if (!known.length) return
-          const chosen = known.map((i) => at.get(locatorKey(recipes[i]!.locator))!)
-          const lines = withRecord(chosen, shown.candidates)
-          const about = { site: new URL(url).hostname, context }
-          const answers = await askAgent(caller, (agent) => agent.describe(lines, about, spoken))
-          answers.forEach((answer, n) => answer && described.set(keyOf(known[n]), answer))
-        })
-        .map((work) =>
-          // Without the agent the visitor still gets the names and units that the rules found.
-          work.catch((error) => note('describe', error)),
-        ),
-    )
-    const answers = sources.map((_, i) => described.get(keyOf(i)) ?? null)
-    while (described.size > mostDescribed) described.delete(described.keys().next().value!)
-    return { descriptions: answers }
-  }
+  const advice = createAdvice(author, examine)
   let started: Promise<Service> | undefined
   let round: ReturnType<Service['tick']> | undefined
   async function start(load: () => Promise<string>) {
@@ -247,15 +156,18 @@ export function createHandler(
         param('request') ? 'no-store' : brief,
       )
     }
-    if (method === 'GET' && path === 'suggest') {
-      const deep = inBrowser(param('browser'))
+    if (method === 'GET' && (path === 'suggest' || path === 'relevant')) {
+      const page = { url: param('url'), deep: inBrowser(param('browser')), language: param('lang') }
       return reading(
-        () => suggest(param('url'), param('request'), param('lang'), deep, caller),
+        () =>
+          path === 'suggest'
+            ? advice.suggest(page, param('request'), caller)
+            : advice.relevant(page, caller),
         'no-store',
       )
     }
     if (method === 'POST' && path === 'describe')
-      return reading(() => describe(body, caller), 'no-store')
+      return reading(() => advice.describe(body, caller), 'no-store')
     if (method === 'GET' && path === 'picture') {
       inBrowser('1')
       if (!param('text')) throw new HttpError(400, 'Name the number to frame.')

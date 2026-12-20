@@ -27,7 +27,13 @@ import { guidanceFor, most } from '../suggestions'
 import { titleOf } from '../directory'
 import type { Origin } from '../rule'
 import { choices, sources, type Key } from '../sources'
-import { FoundNumbers, PageSources, PresetFields, PresetChoices } from './FieldPickers'
+import {
+  FoundNumbers,
+  PageSources,
+  PresetFields,
+  PresetChoices,
+  type Relevance,
+} from './FieldPickers'
 import { Review, type Draft, type ReviewOptions } from './Review'
 import { alternativeFor, locationHint, providerAddress } from '../alternatives'
 import { popularFor } from '../popular'
@@ -110,27 +116,51 @@ async function inspect(
   // A server of an earlier version sends no lists. The page then works them out itself.
   return { ...found, url, guidance: described(found) }
 }
-async function askAgent(found: Found, request: string) {
-  const { url, via } = found
-  const query = new URLSearchParams({ url, request, lang: getLanguage() })
-  if (via) query.set('browser', '1')
-  const answer = await fromServer<{ suggestion: Suggestion | null; locator?: Locator }>(
-    'suggest?' + query,
-    agentWait,
-  )
-  if (!answer.suggestion || !answer.locator) return null
-  const key = locatorKey(answer.locator)
+const agentQuery = ({ url, via }: Found, more: Record<string, string> = {}) =>
+  new URLSearchParams({ url, lang: getLanguage(), ...(via ? { browser: '1' } : {}), ...more })
+/** Place what the agent said on the number it spoke of, if the page still has it there. */
+function hintAt(found: Found, locator: Locator, said: Omit<Suggestion, 'index'>) {
+  const key = locatorKey(locator)
   const index = found.candidates.findIndex((c) => locatorKey(c.locator) === key)
   if (index < 0) return null
+  const { divide, unit, name } = said
   const candidate = found.candidates[index]
-  if (candidate.locator.kind === 'offer')
-    return {
-      index,
-      divide: 1,
-      unit: candidate.unit,
-      name: displayFieldName(found, index) ?? candidate.label,
-    }
-  return { ...answer.suggestion, index }
+  if (candidate.locator.kind !== 'offer') return { index, divide, unit, name }
+  // A store page already says what each offer is.
+  return {
+    index,
+    divide: 1,
+    unit: candidate.unit,
+    name: displayFieldName(found, index) ?? candidate.label,
+  }
+}
+/** The rules choose what to show when the agent takes longer than this. */
+const relevanceWait = 8_000
+/** What the agent finds relevant on a page. The rules choose when it does not answer. */
+async function askRelevance(found: Found): Promise<Relevance | undefined> {
+  type Said = {
+    numbers: (Omit<Suggestion, 'index'> & { locator: Locator })[]
+    lists: { name: string; column: string }[]
+  }
+  const said = await fromServer<Said>('relevant?' + agentQuery(found), relevanceWait).catch(
+    () => undefined,
+  )
+  if (!said) return
+  const known = found.guidance?.lists ?? []
+  const numbers = said.numbers.flatMap(({ locator, ...one }) => hintAt(found, locator, one) ?? [])
+  const lists = said.lists
+    .map(({ name, column }) => known.findIndex((l) => l.name === name && l.column === column))
+    .filter((i, n, all) => i >= 0 && all.indexOf(i) === n)
+  return numbers.length || lists.length ? { numbers, lists } : undefined
+}
+async function askAgent(found: Found, request: string) {
+  const answer = await fromServer<{ suggestion: Suggestion | null; locator?: Locator }>(
+    'suggest?' + agentQuery(found, { request }),
+    agentWait,
+  )
+  return answer.suggestion && answer.locator
+    ? hintAt(found, answer.locator, answer.suggestion)
+    : null
 }
 /** A name, a unit and a scale cost the agent a few seconds. After this, the rules' own serve. */
 const describeWait = 45_000
@@ -241,6 +271,8 @@ export function Builder({ initial, add, wallet }: Props) {
   const [found, setFound] = useState<Found>()
   const [selected, setSelected] = useState<number[]>([])
   const [hints, setHints] = useState<Record<number, Suggestion>>({})
+  const [relevance, setRelevance] = useState<Relevance>()
+  const [choosing, setChoosing] = useState(false)
   const [basket, setBasket] = useState<Kept[]>([])
   const custom = forceWeb || basket.length > 0 || !matched.length
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -272,7 +304,7 @@ export function Builder({ initial, add, wallet }: Props) {
           via: found.via,
           candidate: found.candidates[i],
           name: displayFieldName(found, i),
-          hint: hints[i],
+          hint: hints[i] ?? relevance?.numbers.find(({ index }) => index === i),
         }))
       : []
   /** Ready to preview the numbers kept from other addresses, with nothing new to read. */
@@ -351,11 +383,18 @@ export function Builder({ initial, add, wallet }: Props) {
       throw error
     }
     setRecovery(undefined)
+    const agent = Boolean((await serviceInfo()).agent)
+    // It comes before the list is shown, so nothing moves under the finger of the visitor.
+    setChoosing(agent && !request.trim())
+    const relevant =
+      agent && !request.trim() && result.candidates.length ? await askRelevance(result) : undefined
+    setChoosing(false)
+    setRelevance(relevant)
     setFound(result)
     setSelected(request.trim() ? [] : suggested(result).slice(0, maxFields - basket.length))
     setHints({})
     // Whoever says what they want gets it chosen. If the agent finds nothing, the matches stay.
-    if (!request.trim() || !(await serviceInfo()).agent) return
+    if (!request.trim() || !agent) return
     const hint = await askAgent(result, request).catch(() => null)
     if (!hint) return
     setSelected([hint.index])
@@ -530,6 +569,7 @@ export function Builder({ initial, add, wallet }: Props) {
                 query={request}
                 setQuery={setRequest}
                 found={found}
+                relevance={relevance}
                 kept={basket.length}
                 selected={selected}
                 change={(next, hint) => {
@@ -570,7 +610,13 @@ export function Builder({ initial, add, wallet }: Props) {
             >
               {busy && <RefreshCw className="spin" />}
               {busy
-                ? t(server.agent && found ? 'The AI is writing the recipe…' : 'Reading source…')
+                ? t(
+                    choosing
+                      ? 'The AI is choosing what matters…'
+                      : server.agent && found
+                        ? 'The AI is writing the recipe…'
+                        : 'Reading source…',
+                  )
                 : custom && !found && !onlyBasket
                   ? t('Suggest data')
                   : t('Review data')}
