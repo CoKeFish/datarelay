@@ -56,12 +56,16 @@ test('a deposit pays for the readings due in the time covered, in equal parts', 
       [174, 176],
     ],
   )
-  // Three readings at 0.1 XLM and 0.12 USD are 0.036 USD: four cents, rounded up.
+  // Three readings at 0.112 XLM and 0.12 USD are 0.04032 USD: five cents, rounded up.
   assert.deepEqual(
     plan.parts.map((part) => part.amount),
-    [0.04, 0.04, 0.04, 0.04],
+    [0.05, 0.05, 0.05, 0.05],
   )
-  assert.equal(plan.total, 0.16)
+  assert.equal(plan.total, 0.2)
+  // With the fee the service was last charged, the same readings cost what they cost now.
+  const measured = planDeposit(900, 164, 'hour', 0.12, 0.2)
+  assert.equal(measured.feePerReading, 0.2)
+  assert.equal(measured.parts[0].amount, 0.08)
   // Seven readings do not split evenly: the first parts take what is left over.
   const week = planDeposit(3 * 86400, 0, 'week', 0.12)
   assert.deepEqual(
@@ -218,7 +222,7 @@ test('opening a deposit creates its escrow and hands the payer the transfer to s
   })
   assert.equal((created.body.milestones as unknown[]).length, 4)
   assert.equal(transfer.path, '/escrow/multi-release/fund-escrow')
-  assert.deepEqual(transfer.body, { contractId: world.escrow, signer: payer, amount: 0.16 })
+  assert.deepEqual(transfer.body, { contractId: world.escrow, signer: payer, amount: 0.2 })
   assert.equal(sign.signer, payer)
   assert.equal(callOf(sign.xdr).contract, world.escrow)
   assert.equal(deposit.funded, false)
@@ -282,7 +286,7 @@ test('a part is claimed when its readings are published and paid once the payer 
   assert.equal(dispute.signer, payer)
   const back = await deposits.prepare(34, 'return', 2)
   assert.equal(back.signer, refunder)
-  assert.deepEqual(world.asked.at(-1)!.body.distributions, [{ address: payer, amount: 0.04 }])
+  assert.deepEqual(world.asked.at(-1)!.body.distributions, [{ address: payer, amount: 0.05 }])
   await assert.rejects(deposits.prepare(34, 'approve', 9), /no such part/)
 
   // Once every part is paid or returned the deposit is over and another can be opened.

@@ -43,6 +43,8 @@ export type Tools = {
   /** What the registry says of an oracle. */
   feed: (id: number) => Promise<{ publisher: string; maxAge: number; seq: number }>
   price: () => Promise<{ usdPerXlm: number }>
+  /** XLM that the service was charged for its last publication of one reading, once it has one. */
+  fee?: () => number | undefined
   read: (contract: string) => Promise<{ milestones: Milestone[]; balance: bigint }>
 }
 
@@ -81,7 +83,7 @@ export function createDeposits(tools: Tools) {
     const found = await tools.feed(feed)
     if (found.publisher !== address) throw Error('This oracle is not kept updated by this service.')
     const { usdPerXlm } = await tools.price()
-    return planDeposit(found.maxAge, found.seq, cover, usdPerXlm)
+    return planDeposit(found.maxAge, found.seq, cover, usdPerXlm, tools.fee?.())
   }
 
   /** What the escrow and the registry say now about a deposit. */

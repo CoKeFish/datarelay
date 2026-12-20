@@ -1,6 +1,28 @@
 # Where things are
 
-The [README](../README.md#architecture) has the diagram. This table says which folder does what.
+The diagram shows how the parts talk to each other. The table says which folder does what.
+
+```mermaid
+flowchart LR
+    P[Any public page or JSON] --> RD["Guarded reader<br>numbers by position"]
+    P -->|Drawn by scripts| BR["Headless Chromium<br>own container, behind a gate"]
+    BR --> RD
+    RD --> W["Workspace in the browser<br>React and Rust rules in WebAssembly"]
+    AG[Optional agent] -.->|Writes the recipe| W
+    W -->|Asks for an oracle| S["Publishing service<br>own key, wakes every 5 minutes"]
+    PK[Passkey wallet] -.->|Signs as owner| S
+    RD --> S
+    S -->|Registers and publishes| R[Oracle Registry]
+    R -->|Versioned reading| H["Freight Consumer<br>an example"]
+    W -->|Test account pays the example order| H
+    H -->|Authorized surcharge| T[Stellar Asset Contract]
+    PY[Payer] -->|Deposits test USDC and approves each part| E["Trustless Work escrow<br>paid in parts"]
+    S -->|Says when a part is delivered| E
+    E -->|Pays the approved part| S
+    RF[Reflector] -.->|Price of XLM| S
+```
+
+Not drawn: the presets with [reviewed parsers](../server/extract.ts) and the [backup schedule](../.github/workflows/update-oracles.yml) that wakes the service.
 
 | Folder | Responsibility |
 |---|---|
@@ -8,6 +30,7 @@ The [README](../README.md#architecture) has the diagram. This table says which f
 | [contracts](../contracts/) | Storage, signatures, time and token transfers around that rule. |
 | [crates/browser](../crates/browser/src/lib.rs) | WebAssembly exports of the same rule, for the estimate on the Payments page and the offline simulator. |
 | [src/rule.ts](../src/rule.ts) | Turns a reading and its source into the integers, limits and hash stored on-chain. The browser and the scripts share it. |
+| [src/same-program.ts](../src/same-program.ts) | Tells whether two builds of a contract are the same program, for the verification of a build made in another folder. |
 | [src/testnet.ts](../src/testnet.ts) | Everything the browser sends to Stellar. |
 | [src/useWorkspace.ts](../src/useWorkspace.ts) and [src/components](../src/components/) | State and screens. |
 | [src/i18n.ts](../src/i18n.ts), [messages](../src/messages.json) and [formatters](../src/format.ts) | Language selection, translations, dates, amounts and activity labels. |

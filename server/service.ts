@@ -181,12 +181,16 @@ export function createService(
     }
     return { entry, reading, next }
   }
+  /** What the network charged for one reading the last time this service published. */
+  let chargedPerReading: number | undefined
   async function publish(items: Prepared[]): Promise<Published[]> {
     const readings = items.map((item) => item.next)
     await ledgerReaches(Math.max(...readings.map((r) => Number(r.observed_at))))
-    const { hash: tx } = await send(
+    const { hash: tx, fee } = await send(
       (await registry()).publish_batch({ publisher: address, readings }),
     )
+    // A batch costs about the same for each of its readings. Rounded up to 0.0001 XLM.
+    if (fee) chargedPerReading = Math.ceil((fee / readings.length) * 10_000) / 10_000
     const at = now()
     for (const [id, entry] of latest) if (at - entry.at >= pauseBetween) latest.delete(id)
     return items.map(({ entry, reading, next }) => {
@@ -506,6 +510,7 @@ export function createService(
         return { publisher, maxAge: Number(max_age), seq: Number(feed.seq) }
       },
       price: xlmInDollars,
+      fee: () => chargedPerReading,
       read: readEscrow,
     })
 

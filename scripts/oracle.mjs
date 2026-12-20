@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { sameProgram } from '../src/same-program.ts'
 import { keys } from '../src/sources.ts'
 import { makeTemplate, parseTemplate, precision, units } from '../src/template.ts'
 import {
@@ -11,7 +12,7 @@ import {
   matchManifest,
   publishReadings,
 } from './project.mjs'
-import { assertTestnet, identity, save, stringify } from './stellar.mjs'
+import { assertTestnet, identity, save, server, stringify } from './stellar.mjs'
 
 const [mode, arg, ...rest] = process.argv.slice(2)
 const load = (path) => JSON.parse(readFileSync(path, 'utf8'))
@@ -75,15 +76,25 @@ async function run() {
   const owner = verify ? { address: prior.owner } : await identity('owner')
   const publisher = verify ? { address: prior.publisher } : await identity('publisher')
   const project = describe(template, owner.address, publisher.address)
-  // The same source compiles to other bytes in another folder. Verifying therefore
-  // holds the network to the published record, and only reports how this build compares.
+  // The same source compiles to other bytes in another folder: the functions come in
+  // another order. So a build with another hash is compared with the published contract
+  // itself, downloaded from the network, and must be the same program.
   if (verify)
     for (const part of [project.registry, project.consumer].filter(Boolean)) {
       const published = prior.contracts?.[part.name]?.wasm
       if (!published || published === part.hash) continue
+      const built = readFileSync(
+        `contracts/target/wasm32v1-none/release/datarelay_${part.name}.wasm`,
+      )
+      const onNetwork = await server.getContractWasmByHash(Buffer.from(published, 'hex'))
+      const compared = sameProgram(built, onNetwork)
+      assert(
+        compared.same,
+        `${part.name}: this build is not the program that was published. ${compared.why ?? ''}`,
+      )
       console.log(
         `${part.name}: this build is ${part.hash.slice(0, 12)} and the published one is ${published.slice(0, 12)}.`,
-        'A build depends on its folder. Checking the network against the published one.',
+        `They are the same program: ${compared.moved} of its ${compared.functions} functions sit at another place in the file, as a build in another folder does.`,
       )
       part.hash = published
       project.contracts[part.name].wasm = published

@@ -64,8 +64,12 @@ export const minimumMaxAge = 3 * 3600
 
 /** How far a field may move between readings, as a share of its first value. */
 export const defaultChange = 0.25
-/** What publishing one reading costs in network fees, in XLM. On Testnet it went from 0.092 to 0.100 on December 18, 2026. */
-export const updateFee = 0.1
+/**
+ * What publishing one reading costs in network fees, in XLM. It follows the rate of
+ * Testnet: 0.092 on December 17, 2026, 0.100 on the 18th and 0.112 on the 20th, for the
+ * same transaction. The service prices a deposit with what it was last charged instead.
+ */
+export const updateFee = 0.112
 /** Estimated fees in XLM if every scheduled check publishes for 30 days. */
 export const monthlyFees = (minutes: number, values = 1) =>
   ((30 * 24 * 60) / minutes) * updateFee * values

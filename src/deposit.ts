@@ -29,7 +29,14 @@ const cents = (amount: number) => Math.max(1, Math.ceil(amount * 100 - 1e-9))
  * split into equal parts. A part costs one cent at least, the smallest amount worth moving.
  * `seq` is how many readings the oracle has now: the deposit pays for the ones after it.
  */
-export function planDeposit(maxAge: number, seq: number, cover: Cover, usdPerXlm: number): Plan {
+export function planDeposit(
+  maxAge: number,
+  seq: number,
+  cover: Cover,
+  usdPerXlm: number,
+  /** XLM for one publication: what the service was last charged, or the usual fee. */
+  fee = updateFee,
+): Plan {
   const readings = publicationBudget(refreshSeconds(maxAge), cover)
   if (readings < 1) throw Error('This oracle is not updated that often. Cover a longer time.')
   if (!(usdPerXlm > 0)) throw Error('The price of XLM is unavailable.')
@@ -39,12 +46,12 @@ export function planDeposit(maxAge: number, seq: number, cover: Cover, usdPerXlm
   for (let i = 0; i < count; i++) {
     // The first parts take the readings that an even split leaves over.
     const size = Math.floor(readings / count) + (i < readings % count ? 1 : 0)
-    const amount = cents(size * updateFee * usdPerXlm) / 100
+    const amount = cents(size * fee * usdPerXlm) / 100
     parts.push({ from: last + 1, to: last + size, amount })
     last += size
   }
   const total = parts.reduce((sum, part) => sum + cents(part.amount), 0) / 100
-  return { readings, parts, total, feePerReading: updateFee, usdPerXlm }
+  return { readings, parts, total, feePerReading: fee, usdPerXlm }
 }
 
 /** What the escrow says about one part. */

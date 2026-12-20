@@ -201,7 +201,7 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
               <dt>{t('Price per publication')}</dt>
               <dd>
                 {t('{fee} XLM, at {price} USD per XLM from Reflector', {
-                  fee: numberText(plan.feePerReading),
+                  fee: numberText(plan.feePerReading, 4),
                   price: numberText(plan.usdPerXlm, 4),
                 })}
               </dd>

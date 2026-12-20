@@ -8,7 +8,7 @@ import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
 import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
-import { createReader, failureOf } from './read'
+import { createReader, failureOf, type NameStore } from './read'
 import type { Browse } from './render'
 import { isCover } from '../src/deposit'
 import { createService, type DepositSetup, type Service } from './service'
@@ -69,8 +69,9 @@ export function createHandler(
   browse?: Browse,
   apiKeys: ApiKey[] = [],
   depositSetup?: DepositSetup,
+  names?: NameStore,
 ) {
-  const reader = createReader(browse, apiKeys)
+  const reader = createReader(browse, apiKeys, names)
   const directory = createDirectory(undefined, reader.nameOf)
   const creations = limiter()
   /** Every step of a deposit asks Trustless Work with this server's key, so steps are counted too. */

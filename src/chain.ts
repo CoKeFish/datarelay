@@ -112,7 +112,11 @@ export async function holdDollars(signer: Signer, need = 0n) {
   })
 }
 
-type Sent<T> = { result: T; sendTransactionResponse?: { hash: string } }
+type Sent<T> = {
+  result: T
+  sendTransactionResponse?: { hash: string }
+  getTransactionResponse?: { resultXdr?: { feeCharged?: bigint } | string }
+}
 type Prepared<T> = { result: T; signAndSend: () => Promise<Sent<T>> }
 type Call<T> = (args?: Record<string, unknown>) => Promise<Prepared<T>>
 export type ChainFeed = {
@@ -176,7 +180,11 @@ export async function send<T>(prepare: Promise<Prepared<T>>) {
     const sent = await (await prepare).signAndSend()
     const hash = sent.sendTransactionResponse?.hash
     if (!hash) throw Error('No transaction hash was returned.')
-    return { result: sent.result, hash }
+    // What the network charged, in XLM, when the node already says so.
+    const outcome = sent.getTransactionResponse?.resultXdr
+    const charged = typeof outcome === 'object' ? outcome?.feeCharged : undefined
+    const fee = charged === undefined ? undefined : Number(charged) / 10_000_000
+    return { result: sent.result, hash, fee }
   } catch (error) {
     throw explain(error)
   }

@@ -49,6 +49,19 @@ const depositStore = {
     ),
   write: (all: Deposit[]) => writeFile(depositFile, JSON.stringify(all, null, 1), { mode: 0o600 }),
 }
+// What each page calls the table cells that were read, so a restart keeps their names.
+const nameFile = join(dataDir, 'names.json')
+const nameStore = {
+  load() {
+    try {
+      return JSON.parse(readFileSync(nameFile, 'utf8')) as Record<string, string>
+    } catch {
+      return {}
+    }
+  },
+  save: (all: Record<string, string>) =>
+    writeFile(nameFile, JSON.stringify(all), { mode: 0o600 }).catch(() => undefined),
+}
 const api = createHandler(
   __PARSER_SHA__,
   () => serviceKey(fileStore),
@@ -56,6 +69,7 @@ const api = createHandler(
   browse,
   apiKeys,
   escrows && { api: escrows, store: depositStore },
+  nameStore,
 )
 
 const server = createServer((req, res) => {

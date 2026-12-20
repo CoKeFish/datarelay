@@ -11,6 +11,7 @@ import {
   nameOf,
   type Listed,
 } from '../src/directory'
+import { createReader } from '../server/read'
 import { encodeSource, locatorText, type Locator } from '../src/recipe'
 
 const source = encodeSource({
@@ -145,6 +146,13 @@ test('a table cell takes the heading of its column once a reader of the server k
   const [first] = (await named.list()).feeds
   assert.equal(first.label, 'JPY · Spot')
   assert.equal(describeListed(first).title, 'JPY · Spot')
+  // A server that keeps the names on disk has them again right after a restart.
+  const reader = createReader(undefined, [], {
+    load: () => ({ [source]: 'JPY · Spot' }),
+    save() {},
+  })
+  assert.equal(reader.nameOf(source), 'JPY · Spot')
+  assert.equal(createReader().nameOf(source), undefined)
   const plain = createDirectory(async () => registry as never)
   assert.equal((await plain.list()).feeds[0].label, undefined)
 })

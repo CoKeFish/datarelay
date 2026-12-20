@@ -44,6 +44,8 @@ The row matters. On December 17, 2026 one carrier listed 62.30% for containers a
 5. **A contract reads it.** `get_latest` returns one reading and `get_group_latest` every reading of a composite. The service publishes a change when it sees one and [confirms an unchanged value](docs/reading.md#publication-schedule) before the last reading expires. If the page changes, blocks the reader, stops answering or disagrees with a second source it is compared with, nothing is published and the dashboard says which happened.
 6. **Anyone can pay for its updates.** A deposit in test USDC covers the network fees of the next publications, priced with [Reflector](https://reflector.network). It waits in a [Trustless Work](https://www.trustlesswork.com) escrow and is paid in parts: the service says when the readings of a part are on the registry, and the payer approves. The payer can take back what is left at any time, without the service.
 
+The reader finds a number by where it is, never by its value, names itself to every site and publishes nothing when a reading fails. [How a page is read](docs/reading.md) has the details, and [the architecture](docs/architecture.md) a diagram.
+
 The [freight consumer](contracts/freight/src/lib.rs) is one example of such a contract. It looks up the rate of the service day, checks the shipment category and the age of the reading, transfers the surcharge and stores a receipt. It rejects a category mismatch, a date outside the rate period, an old or future reading, an invalid amount and an order that was already paid.
 
 ## Try it in 2 minutes
@@ -73,12 +75,10 @@ Paying needs a key, so the page keeps a test account in the local storage of thi
 - **An oracle of your own.** **Sign in → Create a passkey** creates a wallet on Testnet. With **Make it mine** ticked, the oracles you create belong to it.
 - **Pay for an oracle's updates.** In **Explore**, select an oracle that DataRelay keeps updated and, under **Pay for its updates**, select **Deposit**. The Testnet account of your browser gets its test USDC by itself. For a deposit of 12 publications, the first part shows **Delivered** after three new ones: **Approve** pays it, and **Take back what is left** returns the rest.
 - **Every oracle, without creating one.** **Explore** lists the registry: each piece of data once, with its value, owner and the line a contract uses to read it.
-- **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server and lists the data addresses behind it.
-- **A store price.** Paste `https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co` for the current price in Colombian pesos.
-- **A whole list in one oracle.** Paste `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY` and choose **Select all**: one transaction registers the three rates under the name of the list.
-- **A page that cannot be read.** Paste `weather.com` and choose a city: DataRelay offers the temperature from [Open-Meteo](https://open-meteo.com/) instead, and can compare it with [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) on every read, withholding a value it cannot confirm within 3 °C. `flashscore.com` gets final scores from [OpenLigaDB](https://www.openligadb.de/). The source of an existing oracle never changes. [Source selection and checks](docs/reading.md#alternative-sources).
-- **A popular page.** Paste `google.com/finance/quote/USD-COP` for the latest published Colombian TRM or the daily Frankfurter rate, `coingecko.com/en/coins/stellar` for a spot price, or `github.com/stellar/stellar-core` for repository activity. The page names the provider of each number. [Supported pages](docs/reading.md#popular-pages).
-- **A number that was not suggested.** **Not here? See all numbers** lists every number found, in the order of the page.
+- **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server.
+- **A whole list in one oracle.** Paste `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY` and choose **Select all**: one transaction registers the three rates.
+- **A page that cannot be read.** Paste `weather.com` and choose a city: DataRelay offers the temperature from [Open-Meteo](https://open-meteo.com/) instead and can check it against a second source on every read. [Source selection and checks](docs/reading.md#alternative-sources).
+- **A popular page.** Paste `google.com/finance/quote/USD-COP`, `coingecko.com/en/coins/stellar` or `github.com/stellar/stellar-core`: the page offers numbers from public APIs and names the provider of each. [Supported pages](docs/reading.md#popular-pages).
 
 ## Proof on testnet
 
@@ -152,39 +152,6 @@ Soroban lets multiple consumers read one versioned observation and enforce their
 | [Reflector](https://github.com/reflector-network/reflector-contract) | Asset price oracles | The number in this case is a rate on the page of a carrier, not the price of an asset. The freight case also binds a web extraction rule, shipment type, service period and excerpt hash to an order. For the one asset price DataRelay needs, XLM in dollars, it reads Reflector. |
 | A scraper and a publishing script of your own | Any number, for one team | Code to write, host and keep alive for each number, and a consumer cannot see what was read or from where. |
 
-## How a page is read
-
-- **By position, never by value.** A table cell by its row and column, a number in text by the words around it, a JSON field by its path. The recipe is public in the rule, so anyone can repeat the reading.
-- **Pages drawn by scripts.** A browser on the server opens them, without passing as a person.
-- **The reader names itself.** Every request says `DataRelay`, its version and where to learn about it. A site that refuses it stays unread.
-- **Failures are named.** A reading that fails says whether the page changed, blocked the reader, did not answer or disagreed with a comparison source, and nothing is published in its place.
-
-[How a page is read](docs/reading.md) has the details: tables and lists, decimal marks and scale, store prices, the optional agent, refresh intervals and change limits.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    P[Any public page or JSON] --> RD["Guarded reader<br>numbers by position"]
-    P -->|Drawn by scripts| BR["Headless Chromium<br>own container, behind a gate"]
-    BR --> RD
-    RD --> W["Workspace in the browser<br>React and Rust rules in WebAssembly"]
-    AG[Optional agent] -.->|Writes the recipe| W
-    W -->|Asks for an oracle| S["Publishing service<br>own key, wakes every 5 minutes"]
-    PK[Passkey wallet] -.->|Signs as owner| S
-    RD --> S
-    S -->|Registers and publishes| R[Oracle Registry]
-    R -->|Versioned reading| H["Freight Consumer<br>an example"]
-    W -->|Test account pays the example order| H
-    H -->|Authorized surcharge| T[Stellar Asset Contract]
-    PY[Payer] -->|Deposits test USDC and approves each part| E["Trustless Work escrow<br>paid in parts"]
-    S -->|Says when a part is delivered| E
-    E -->|Pays the approved part| S
-    RF[Reflector] -.->|Price of XLM| S
-```
-
-Not drawn: the presets with [reviewed parsers](server/extract.ts) and the [backup schedule](.github/workflows/update-oracles.yml) that wakes the service. [Where things are](docs/architecture.md) says which folder does what.
-
 ## Run it locally
 
 Tested with Node.js 22.22.0, npm 10.9.4, Rust 1.95.0 and rustup. Run these commands from the project root.
@@ -222,44 +189,37 @@ BROWSER_CHANNEL=chrome node build/browser.cjs
 DATARELAY_BROWSER=http://127.0.0.1:8090 node build/server.cjs
 ```
 
-- `BROWSER_CHANNEL=chrome` uses the Google Chrome of the machine. Without Chrome, run `npx playwright-core install chromium` once and leave the variable out.
-- In PowerShell, set a variable on its own line first: `$env:BROWSER_CHANNEL = 'chrome'`. If a port is taken, set `PORT` for that command.
-- On its first start the server creates a Testnet account, funded by Friendbot, keeps its key in `data/` and registers the seven preset oracles on the shared registry. Keep `data/` to start again with the same account.
-- With the service running, **Create and publish** needs no key in the browser and **Sign in** appears.
-- **Pay for its updates** appears when the server has a [key at Trustless Work](docs/hosting.md#deposits-that-pay-for-updates) in `TRUSTLESS_WORK_KEY`.
+- `BROWSER_CHANNEL=chrome` uses the Google Chrome of the machine. Without Chrome, run `npx playwright-core install chromium` once and leave the variable out. In PowerShell, set a variable on its own line first: `$env:BROWSER_CHANNEL = 'chrome'`.
+- On its first start the server creates a Testnet account, funded by Friendbot, keeps its key in `data/` and registers the seven preset oracles on the shared registry.
+- With the service running, **Create and publish** needs no key in the browser and **Sign in** appears. **Pay for its updates** appears when the server has a [key at Trustless Work](docs/hosting.md#deposits-that-pay-for-updates).
 
 ### Build and verify the contracts
 
-Use Stellar CLI 28.0.0 for the WASM build. The browser module and the Soroban contracts use separate targets.
+Use Stellar CLI 28.0.0 for the WASM build.
 
 ```bash
 rustup target add wasm32v1-none
 npm run contracts:test
 npm run contracts:build
 npm run testnet:verify
+npm run oracle:verify
 ```
 
-### Put it online
-
-`npm run server:build` writes a standalone server for any machine with Node 22.19 or newer, and [deploy/compose.yml](deploy/compose.yml) adds the browser in a second container. The live demo is a static page that forwards its API to such a server. [Hosting DataRelay](docs/hosting.md) has the steps and the variables.
+`npm run oracle:verify` needs no key. It checks the contracts and rules on Testnet against the [published record](contracts/deployments/bridge.json). A build depends on its folder: the functions come in another order in the file, so its hash differs. The command then downloads the published contract and checks that your build is [the same program](src/same-program.ts): the same functions calling the same functions, with everything else equal byte for byte.
 
 ### Deploy your own contracts
 
-`npm run oracle:plan`, `oracle:setup`, `oracle:deploy` and `oracle:publish` install the freight project, or one of your own, from a [template](contracts/templates/bridge.json). The [deployment guide](contracts/DEPLOY.md) explains each step.
-
-`npm run oracle:verify` needs no key. It checks the contracts and rules on Testnet against the [published record](contracts/deployments/bridge.json). A build depends on its folder, so on another machine it reports that its build differs and verifies the published one.
+`npm run oracle:plan`, `oracle:setup`, `oracle:deploy` and `oracle:publish` install the freight project, or one of your own, from a [template](contracts/templates/bridge.json): the [deployment guide](contracts/DEPLOY.md) explains each step. To put the site online, [Hosting DataRelay](docs/hosting.md) has the steps and the variables.
 
 ## Measured results
 
 | What | Result | How it was measured |
 |---|---|---|
 | Creating and publishing one oracle from the browser | 11 s for a freight rate and 19 s for a web page, from the click to **Published on Stellar Testnet** | Two runs on the hosted demo on December 18, 2026 |
-| Fee to publish | 0.092 to 0.100 test XLM for one reading and 0.275 to 0.300 for a composite of three. It follows the rate of the network: the same update went from 0.094 to 0.100 in a day | `fee_charged` of the publications of the service, from Horizon on December 18, 2026 |
+| Fee to publish one reading | 0.112 test XLM on December 20, 2026, up from 0.093 two days earlier for the same transaction: it follows the rate of the network. A deposit is priced with what the service was last charged | `fee_charged` and the resources of two publications of the service, from Horizon |
 | An unchanged value checked every 5 minutes for a day | 288 checks and 24 publications: one confirmation an hour | [Scheduler test with a simulated clock](tests/schedule.test.ts) |
-| A 5-minute oracle left alone, when every check was still published | On December 18, 2026 it paused for six hours: the guard reported the page as changed in 69 of 132 rounds | The log of the service, from 04:00 to 15:00 UTC |
-| Opening a deposit | 20 s from its first transaction to the money in the escrow. Creating the escrow cost the service 0.174 test XLM | Ledger times and `fee_charged` of [the deposit above](#a-deposit-pays-for-updates), from Horizon on December 20, 2026 |
-| Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 141 passed, from locale handling and suggestions to alternative sources, passkey wallets, deposits and repeat payments | `npm test` on December 20, 2026 |
+| Opening a deposit | 20 s from its first transaction to the money in the escrow | Ledger times of [the deposit above](#a-deposit-pays-for-updates) |
+| Tests | 144 in TypeScript, 17 of the contracts and 3 of the rules passed | `npm test` on December 20, 2026 and `npm run contracts:test` on December 17 |
 
 [Measured results](docs/measurements.md) has the rest.
 
@@ -283,18 +243,14 @@ npm run testnet:verify
 ## Design decisions
 
 - **The recipe is the rule.** A rule holds the address and where the number is, never the value, so anyone can repeat a reading.
-- **A failed reading publishes nothing.** The guard says whether a page changed, blocked access, failed to answer or disagreed with a comparison source, and the last reading expires on its own.
-- **One oracle per number, grouped when they belong together.** Each keeps its own limits and history, and a silent member leaves a gap instead of a stale value.
-- **The reader never disguises itself.** A site that refuses automated readers stays unread.
-- **Updates are paid per reading published, from an escrow the payer controls.** The service is paid only for what the registry shows, and it never holds money that is not yet its own.
+- **A failed reading publishes nothing.** The guard says why it failed, and the last reading expires on its own.
+- **Updates are paid per reading published, from an escrow the payer controls.** The service never holds money that is not yet its own.
 
-[Design decisions](docs/decisions.md) has all of them, newest first, each with its reason and what we discarded.
+[Design decisions](docs/decisions.md) has all of them, each with its reason and what we discarded.
 
 ## Prior work and credits
 
-The [product brief](PRODUCT.md) explains the demo and its limits. The [design system](DESIGN.md) covers the [brand assets](BRAND.md), type, interactions and responsive layout. The globe renders [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land geometry bundled with [world-atlas](https://github.com/topojson/world-atlas) and decoded with [topojson-client](https://github.com/topojson/topojson-client).
-
-[Passkey Kit](https://github.com/kalepail/passkey-kit) (MIT) creates the passkey wallets and signs with them in the browser. [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) drives headless Chromium, from its published container image and with its seccomp profile. The registry and freight logic are original to DataRelay. They use [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). Deposits call the API and the deployed escrows of [Trustless Work](https://docs.trustlesswork.com) and read the deployed oracle of [Reflector](https://github.com/reflector-network/reflector-contract) (MIT), with no code of either copied here. Reflector and [Stellar examples](https://github.com/stellar/soroban-examples) also informed the design. The registry exposes a custom data interface. A SEP-40 adapter is a possible future addition.
+[Passkey Kit](https://github.com/kalepail/passkey-kit) (MIT) creates the passkey wallets and signs with them in the browser. [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) drives headless Chromium. The registry and freight logic are original to DataRelay, on [OpenZeppelin Stellar Contracts](https://github.com/OpenZeppelin/stellar-contracts) (MIT) and the [Soroban SDK](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0). Deposits call the API and the deployed escrows of [Trustless Work](https://docs.trustlesswork.com) and read the deployed oracle of [Reflector](https://github.com/reflector-network/reflector-contract) (MIT), with no code of either copied here. The globe draws [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) land from [world-atlas](https://github.com/topojson/world-atlas). The [product brief](PRODUCT.md), the [design system](DESIGN.md) and the [brand assets](BRAND.md) cover the rest.
 
 ## License
 
