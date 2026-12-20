@@ -1,11 +1,11 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { label, t } from '../i18n'
-import { displayName } from '../format'
+import { displayName, stamp } from '../format'
 import type { Feed } from '../engine'
 import { registryId } from '../chain'
 import { describeListed, type Listed } from '../directory'
-import { example, validId } from '../studio'
+import { example, validId, studioSearchKey } from '../studio'
 
 export function exchange(host: string) {
   if (host === 'api.coinbase.com') return 'Coinbase'
@@ -20,12 +20,21 @@ export function describeSource(row: Listed) {
   return info
 }
 
+type Choice = { title: string; host: string; details?: string; owner?: string }
 function choices(feeds: Feed[], directory: Listed[]) {
-  const all = new Map<string, { title: string; host: string }>()
+  const all = new Map<string, Choice>()
   all.set(example.id, { title: 'XLM / USD', host: 'api.coinbase.com' })
   for (const row of directory) {
     const info = describeSource(row)
-    all.set(String(row.id), { title: label(info.title), host: info.host })
+    all.set(String(row.id), {
+      title: label(info.title),
+      host: info.host,
+      details: [
+        row.at ? stamp(row.at * 1000) : t('No current reading on Testnet'),
+        t('Sequence') + ' ' + row.seq,
+      ].join(' · '),
+      owner: row.owner.slice(0, 5) + '…' + row.owner.slice(-4),
+    })
   }
   for (const f of feeds)
     if (f.chain?.registry === registryId && !all.has(f.chain.id))
@@ -51,10 +60,11 @@ export function StudioPicker({ feeds, directory, id, pending, open }: Props) {
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useId()
   const all = useMemo(() => choices(feeds, directory), [feeds, directory])
-  const term = query.trim().replace(/^#/, '').toLowerCase()
+  const term = query.trim().replace(/^#/, '')
+  const search = studioSearchKey(term)
   const found = show
     ? [...all].filter(([key, name]) =>
-        [key, name.title, name.host].join(' ').toLowerCase().includes(term),
+        [key, name.title, name.host].some((part) => studioSearchKey(part).includes(search)),
       )
     : []
   if (validId(term)) {
@@ -135,7 +145,14 @@ export function StudioPicker({ feeds, directory, id, pending, open }: Props) {
                 onClick={() => choose(key)}
               >
                 <b>#{key}</b>
-                <span>{summary(title)}</span>
+                <span>
+                  {summary(title)}
+                  {title.details && (
+                    <small>
+                      {title.details} · <bdi>{title.owner}</bdi>
+                    </small>
+                  )}
+                </span>
                 {key === id && <Check />}
               </button>
             ))}

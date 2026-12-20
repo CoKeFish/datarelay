@@ -1,4 +1,25 @@
 {
+  "Oracle #{id} tracks {other}. Choose a source for {asset}.": [
+    "El oráculo #{id} mide {other}. Elige una fuente de {asset}.",
+    "O oráculo #{id} mede {other}. Escolha uma fonte de {asset}."
+  ],
+  "Review {field} in {tab}": ["Revisar {field} en {tab}", "Revisar {field} em {tab}"],
+  "Reading accepted": ["Lectura aceptada", "Leitura aceita"],
+  "Finish adding publishers": ["Completa los publicadores", "Complete os publicadores"],
+  "Enter a different public Stellar address starting with G for each publisher.": [
+    "Introduce una dirección pública de Stellar distinta para cada publicador. Debe empezar por G.",
+    "Insira um endereço público Stellar diferente para cada publicador. Ele deve começar com G."
+  ],
+  "Save or discard the draft to create another oracle.": [
+    "Guarda o descarta el borrador para crear otro oráculo.",
+    "Salve ou descarte o rascunho para criar outro oráculo."
+  ],
+  "Observed time gap": ["Desfase observado", "Defasagem observada"],
+  "Allowed time gap": ["Desfase permitido", "Defasagem permitida"],
+  "Refresh readings and keep this draft": [
+    "Actualizar lecturas y conservar el borrador",
+    "Atualizar leituras e manter o rascunho"
+  ],
   "Coinbase and Bitstamp are within the allowed difference.": [
     "La diferencia entre Coinbase y Bitstamp está dentro del límite.",
     "A diferença entre Coinbase e Bitstamp está dentro do limite."

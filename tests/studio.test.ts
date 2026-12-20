@@ -10,6 +10,9 @@ import {
   invalidFields,
   largestGap,
   priceAsset,
+  referenceIssue,
+  studioSearchKey,
+  toListed,
   obstruction,
   studioHash,
   target,
@@ -66,6 +69,8 @@ test('Studio compares the primary with every reference at registry precision', (
   rows.forEach((s) => (s.feed.rule.decimals = 6))
   assert.equal(formatFixed(largestGap([first, other])!, 6, 6), '0.000070')
   assert.equal(largestGap(rows), 75n)
+  extra.reading!.observed_at -= 19n
+  assert.equal(largestGap(rows, 'observed_at'), 19n)
   assert.equal(largestGap([first]), undefined)
   extra.reading = undefined
   assert.equal(largestGap(rows), undefined)
@@ -109,6 +114,48 @@ test('Prices can name the base asset by market or JSON row even when all units a
     'USDC',
   )
   assert.equal(asset('https://example.org/#kind=json&path=price'), undefined)
+})
+
+test('Studio rejects mismatched price references in suggestions and by ID', () => {
+  const market = (id: string, path: string) => {
+    const item = source(id)
+    Object.assign(item.feed.rule, {
+      category: 'web',
+      unit: 'USD',
+      source: path + '&decimal=.&divide=1',
+    })
+    return item
+  }
+  const primary = market(
+    '227',
+    'https://api.coinbase.com/v2/prices/XLM-USD/spot#kind=json&path=data&path=amount',
+  )
+  const byCode = (code: string) =>
+    market(
+      '32',
+      'https://api.stellar.expert/explorer/public/asset/#kind=json&path=records&path=%3Fcode%3D' +
+        code +
+        '&path=price',
+    )
+  for (const code of ['USDC', 'AQUA', 'XLM']) {
+    const candidate = byCode(code)
+    const expected = code === 'XLM' ? undefined : 'asset'
+    assert.equal(referenceIssue([primary], toListed(candidate)), expected)
+    assert.equal(referenceIssue([primary], candidate), expected)
+  }
+  assert.equal(referenceIssue([primary], toListed(primary)), 'sources')
+  const other = byCode('XLM')
+  other.feed.rule.decimals++
+  assert.equal(referenceIssue([primary], other), 'sources')
+  assert.equal(
+    referenceIssue([primary], market('33', 'https://example.org/#kind=json&path=price')),
+    undefined,
+  )
+})
+
+test('Studio market searches ignore case, spaces and common separators', () => {
+  for (const query of ['XLM/USD', 'xlm usd', 'XLM-USD', 'XLM / USD', 'xlm_usd'])
+    assert.equal(studioSearchKey(query), 'xlmusd')
 })
 
 test('Studio input preserves signed fixed precision and rejects rounding or overflow', () => {

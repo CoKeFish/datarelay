@@ -106,13 +106,13 @@ export function draftOf(snapshot: Snapshot): Draft {
   }
 }
 // The largest absolute gap is the one that determines whether all references pass.
-export function largestGap(sources: Source[]) {
+export function largestGap(sources: Source[], field: 'value' | 'observed_at' = 'value') {
   const primary = sources[0]?.reading
   if (!primary || sources.length < 2) return
   let largest = 0n
   for (const ref of sources.slice(1)) {
     if (!ref.reading || ref.feed.rule.decimals !== sources[0].feed.rule.decimals) return
-    const delta = ref.reading.value - primary.value
+    const delta = ref.reading[field] - primary[field]
     const distance = delta < 0n ? -delta : delta
     if (distance > largest) largest = distance
   }
@@ -132,6 +132,27 @@ export function priceAsset(source: Source | Listed) {
   if (pair) return pair.base
   if (!/^(price|amount|last|close|rate|value)$/i.test(field)) return
   return /^\?(?:code|symbol|asset)=([a-z0-9]{2,12})$/i.exec(path.at(-2) ?? '')?.[1].toUpperCase()
+}
+
+/** Use the same checks for directory suggestions and an ID read directly from Stellar. */
+export function referenceIssue(sources: Source[], candidate: Source | Listed) {
+  const first = sources[0]
+  const primary = first.feed.rule
+  const rule = 'feed' in candidate ? candidate.feed.rule : candidate
+  if (
+    sources.some((item) => item.feed.rule.source === rule.source) ||
+    primary.category !== rule.category ||
+    primary.unit !== rule.unit ||
+    ('decimals' in rule && primary.decimals !== rule.decimals)
+  )
+    return 'sources'
+  const asset = priceAsset(first)
+  const other = asset && priceAsset(candidate)
+  if (other && other !== asset) return 'asset'
+}
+
+export function studioSearchKey(text: string) {
+  return text.toLowerCase().replace(/[\s/_-]+/g, '')
 }
 
 export type NumericField = Exclude<keyof Draft, 'references' | 'publishers' | 'threshold'>
