@@ -25,6 +25,43 @@ test('without a key the server says so and publishes nothing', async () => {
   assert.equal(await status('publish?id=1', 'POST'), 503)
   assert.equal(await status('tick', 'POST'), 503)
 })
+test('the API checks the JSON byte limit before starting the service', async () => {
+  const post = (body: string) =>
+    fetch(base + 'create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    })
+  // At the limit, the request reaches the service check on this keyless server.
+  const fits = JSON.stringify('é'.repeat(14_999))
+  assert.equal(Buffer.byteLength(fits), 30_000)
+  assert.equal((await post(fits)).status, 503)
+  const over = await post(fits + ' ')
+  assert.equal(over.status, 413)
+  assert.equal(over.headers.get('cache-control'), 'no-store')
+  const malformed = await post('{"private":"sample"')
+  assert.equal(malformed.status, 400)
+  assert.deepEqual(await malformed.json(), { error: 'The request is not valid JSON.' })
+})
+test('a browser connection error stays private and cannot be cached', async () => {
+  const browse: Browse = async () => {
+    throw Error('Could not connect to worker.internal')
+  }
+  const failed = createServer(createHandler('parser', undefined, undefined, browse))
+  await new Promise<void>((ready) => failed.listen(0, '127.0.0.1', ready))
+  try {
+    const api = `http://127.0.0.1:${(failed.address() as AddressInfo).port}/api/`
+    const response = await fetch(api + 'inspect?browser=1&url=https%3A%2F%2Fexample.org')
+    assert.equal(response.status, 502)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await response.json(), {
+      error: 'Could not read the source.',
+      reason: 'unreachable',
+    })
+  } finally {
+    failed.close()
+  }
+})
 test('without a key at Trustless Work the server takes no deposits', async () => {
   assert.equal((await (await fetch(base + 'service')).json()).deposits, false)
   assert.equal(await status('deposit?feed=1'), 503)

@@ -32,6 +32,7 @@ import type { Wanted } from './create'
 import { createDeposits, type DepositStore } from './deposit'
 import { readEscrow, trustlessWork, type EscrowApi } from './escrow'
 import { xlmInDollars } from './reflector'
+import { publicationFees } from './fees'
 import { failureOf, type Failure, type SourceReader } from './read'
 import { createSchedule } from './schedule'
 import { consentNeeded, deployWallet, sendSigned } from './wallet'
@@ -181,16 +182,14 @@ export function createService(
     }
     return { entry, reading, next }
   }
-  /** What the network charged for one reading the last time this service published. */
-  let chargedPerReading: number | undefined
+  const fees = publicationFees()
   async function publish(items: Prepared[]): Promise<Published[]> {
     const readings = items.map((item) => item.next)
     await ledgerReaches(Math.max(...readings.map((r) => Number(r.observed_at))))
     const { hash: tx, fee } = await send(
       (await registry()).publish_batch({ publisher: address, readings }),
     )
-    // A batch costs about the same for each of its readings. Rounded up to 0.0001 XLM.
-    if (fee) chargedPerReading = Math.ceil((fee / readings.length) * 10_000) / 10_000
+    fees.record(fee, readings.length)
     const at = now()
     for (const [id, entry] of latest) if (at - entry.at >= pauseBetween) latest.delete(id)
     return items.map(({ entry, reading, next }) => {
@@ -510,12 +509,13 @@ export function createService(
         return { publisher, maxAge: Number(max_age), seq: Number(feed.seq) }
       },
       price: xlmInDollars,
-      fee: () => chargedPerReading,
+      fee: fees.estimate,
       read: readEscrow,
     })
 
   return {
     address,
+    fee: fees.estimate,
     /** Deposits that pay for updates, when this server has a key at Trustless Work. */
     deposits,
     /** Read the source of one feed now. Callers choose the feed, never the value. */

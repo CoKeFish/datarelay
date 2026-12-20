@@ -1,0 +1,7 @@
+**
+!crates/core/Cargo.toml
+!crates/core/src/**/*.rs
+!contracts/Cargo.toml
+!contracts/Cargo.lock
+!contracts/*/Cargo.toml
+!contracts/*/src/**/*.rs

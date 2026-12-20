@@ -117,6 +117,8 @@ export function validate(origin: Origin, value: number, check: Check = {}) {
 }
 /** Ask the DataRelay server. Its refusals are written for people. */
 export type ServiceInfo = {
+  feePerReading?: number
+  feeUpdatedAt?: number
   address?: string | null
   agent?: boolean
   browser?: boolean
@@ -128,8 +130,9 @@ export type ServiceInfo = {
   deposits?: boolean
 }
 let info: Promise<ServiceInfo> | undefined
-/** What this server offers besides reading: a publisher, an agent and a browser. Asked once. */
-export function serviceInfo() {
+/** Refresh when opening the fee estimate. Other views can reuse the capabilities. */
+export function serviceInfo(refresh = false) {
+  if (refresh) info = undefined
   info ??= fromServer<ServiceInfo>('service').catch(() => {
     info = undefined
     return {}

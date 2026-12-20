@@ -44,15 +44,19 @@ export const quoteFor = (feed: number, cover: Cover) =>
 export const paysIt = (state: DepositState) => savedTestAddress() === state.payer
 
 /** Open a deposit and send its money. `step` names what is happening, for the page. */
-export async function openDeposit(feed: number, cover: Cover, step: Step) {
+export async function openDeposit(feed: number, cover: Cover, plan: Plan, step: Step) {
   step('Preparing the test account…')
   const [payer, refunder] = await Promise.all([testAccount(), refundAccount()])
-  const plan = await quoteFor(feed, cover)
   step('Getting test USDC…')
   await holdDollars(payer, BigInt(Math.round(plan.total * 1e7)))
   step('Creating the escrow…')
   const accounts = { payer: payer.publicKey, refunder: refunder.publicKey }
-  const { sign } = await post<{ sign: ToSign }>('deposit/open', { feed, cover, ...accounts })
+  const { sign } = await post<{ sign: ToSign }>('deposit/open', {
+    feed,
+    cover,
+    total: plan.total,
+    ...accounts,
+  })
   step('Sending the deposit…')
   return signAndSend(payer, sign)
 }

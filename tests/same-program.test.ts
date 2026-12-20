@@ -17,7 +17,7 @@ const call = (target: number) => [0x10, ...number(target)]
 const constant = (value: number) => [0x41, value]
 const add = 0x6a
 /** A small module: functions that return a number, and one of them offered as "run". */
-function build(functions: number[][], run = 0) {
+function build(functions: number[][], run = 0, table = false) {
   const bodies = functions.map((code) => {
     const body = [0x00, ...code, 0x0b]
     return [...number(body.length), ...body]
@@ -26,6 +26,7 @@ function build(functions: number[][], run = 0) {
     ...[0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00],
     ...section(1, list([[0x60, 0x00, 0x01, 0x7f]])),
     ...section(3, list(functions.map(() => [0]))),
+    ...(table ? section(4, [1, 0x70, 0x00, 0x00]) : []),
     ...section(7, list([[3, 0x72, 0x75, 0x6e, 0x00, ...number(run)]])),
     ...section(10, list(bodies)),
   ])
@@ -69,6 +70,7 @@ test('what cannot be compared is refused, never passed', () => {
   // An instruction from a later version of the language.
   assert.throws(() => sameProgram(original, build([[0xfd, 0x00], constant(7), constant(9)])))
   // A table lets a program call a function by a number kept as data.
-  const withTable = Uint8Array.from([...original, ...section(4, [1, 0x70, 0x00, 0x00])])
+  const withTable = build([sum, constant(7), constant(9)], 0, true)
   assert.throws(() => sameProgram(original, withTable), /tables/)
+  assert.throws(() => sameProgram(original, original.subarray(0, -1)), /WebAssembly/)
 })

@@ -8,6 +8,7 @@ import type { Deposit } from './deposit'
 import { escrowApi } from './escrow'
 import { createHandler } from './handler'
 import { parseKeys } from './keys'
+import { fileNames } from './names'
 import { securityHeaders } from './headers'
 import { serviceKey, type KeyStore } from './key'
 import { browseWith } from './render'
@@ -50,18 +51,7 @@ const depositStore = {
   write: (all: Deposit[]) => writeFile(depositFile, JSON.stringify(all, null, 1), { mode: 0o600 }),
 }
 // What each page calls the table cells that were read, so a restart keeps their names.
-const nameFile = join(dataDir, 'names.json')
-const nameStore = {
-  load() {
-    try {
-      return JSON.parse(readFileSync(nameFile, 'utf8')) as Record<string, string>
-    } catch {
-      return {}
-    }
-  },
-  save: (all: Record<string, string>) =>
-    writeFile(nameFile, JSON.stringify(all), { mode: 0o600 }).catch(() => undefined),
-}
+const nameStore = fileNames(join(dataDir, 'names.json'))
 const api = createHandler(
   __PARSER_SHA__,
   () => serviceKey(fileStore),

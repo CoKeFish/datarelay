@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Check, ShieldCheck } from 'lucide-react'
 import { makeFeed, meta, offline, serviceInfo, type Feed } from '../engine'
 import { divided, scales } from '../recipe'
+import { stamp } from '../format'
 import {
   defaultChange,
   limitsFor,
   monthlyFees,
+  updateFee,
   heartbeatSeconds,
   maxAgeSeconds,
   webDecimals,
@@ -199,8 +201,15 @@ export function Review({
   const [mine, setMine] = useState(Boolean(wallet))
   // Whether the server creates the oracle for the visitor, and then owns it.
   const [byService, setByService] = useState(false)
+  const [fee, setFee] = useState(updateFee)
+  const [updated, setUpdated] = useState<number>()
   useEffect(() => {
-    void serviceInfo().then((info) => setByService(Boolean(info.creates)))
+    if (offline) return
+    void serviceInfo(true).then((info) => {
+      setByService(Boolean(info.creates))
+      setFee(info.feePerReading ?? updateFee)
+      setUpdated(info.feeUpdatedAt)
+    })
   }, [])
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
@@ -313,9 +322,15 @@ export function Review({
               'Publish changes and confirm every {time} if unchanged. If every check publishes, DataRelay pays about {xlm} XLM per month on Testnet.',
               {
                 time: intervalName(heartbeatSeconds(maxAgeSeconds(frequency)) / 60),
-                xlm: numberText(Number(monthlyFees(frequency, drafts.length).toFixed(2))),
+                xlm: numberText(Number(monthlyFees(frequency, drafts.length, fee).toFixed(2))),
               },
-            )}
+            )}{' '}
+            {updated
+              ? t('Recent average: {fee} XLM per reading as of {time}.', {
+                  fee: numberText(fee, 4),
+                  time: stamp(updated),
+                })
+              : t('Fallback estimate: {fee} XLM per reading.', { fee: numberText(fee, 4) })}
           </p>
         )}
         {hasFree && share !== null && (

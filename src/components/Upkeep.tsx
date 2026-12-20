@@ -9,7 +9,7 @@ import {
   type DepositState,
   type Plan,
 } from '../deposit'
-import { contractUrl } from '../format'
+import { contractUrl, stamp } from '../format'
 import { numberText, t, type Message } from '../i18n'
 import {
   approvePart,
@@ -80,7 +80,12 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
     try {
       setState(await work())
     } catch (failed) {
-      setError(failed instanceof Error ? failed.message : '')
+      const message = failed instanceof Error ? failed.message : ''
+      if (message === 'The deposit amount changed. Review the new quote.') {
+        setPlan(undefined)
+        setPlan(await quoteFor(feed, cover).catch(() => undefined))
+        setError(t(message))
+      } else setError(message)
     } finally {
       setBusy('')
     }
@@ -195,23 +200,31 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
             )}
           </p>
           {plan && (
-            <dl className="facts">
-              <dt>{t('Paid in parts')}</dt>
-              <dd>{plan.parts.length}</dd>
-              <dt>{t('Price per publication')}</dt>
-              <dd>
-                {t('{fee} XLM, at {price} USD per XLM from Reflector', {
-                  fee: numberText(plan.feePerReading, 4),
-                  price: numberText(plan.usdPerXlm, 4),
-                })}
-              </dd>
-            </dl>
+            <>
+              <dl className="facts">
+                <dt>{t('Paid in parts')}</dt>
+                <dd>{plan.parts.length}</dd>
+                <dt>{t('Price per publication')}</dt>
+                <dd>
+                  {t('{fee} XLM, at {price} USD per XLM from Reflector', {
+                    fee: numberText(plan.feePerReading, 4),
+                    price: numberText(plan.usdPerXlm, 4),
+                  })}
+                </dd>
+              </dl>
+              <p className="hint">
+                {plan.feeUpdatedAt
+                  ? t('Average updated {time}.', { time: stamp(plan.feeUpdatedAt) })
+                  : t('Using the fallback estimate.')}{' '}
+                {t('Each part rounds up to the next cent.')}
+              </p>
+            </>
           )}
           <button
             type="button"
             className="primary wide"
             disabled={!plan || Boolean(busy)}
-            onClick={() => void run(() => openDeposit(feed, cover, step))}
+            onClick={() => plan && void run(() => openDeposit(feed, cover, plan, step))}
           >
             {plan
               ? t('Deposit {total} test USDC', { total: money(plan.total) })

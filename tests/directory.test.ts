@@ -1,4 +1,8 @@
 import { strict as assert } from 'node:assert'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileNames } from '../server/names'
 import { test } from 'node:test'
 import { createDirectory } from '../server/directory'
 import type { Registry } from '../src/chain'
@@ -92,7 +96,7 @@ test('a listed oracle says what it reads and whether its reading can still be us
     at: 1000,
   }
   assert.deepEqual(describeListed(item), {
-    title: 'JPY · column 3',
+    title: 'JPY',
     host: 'www.example.org',
     url: 'https://www.example.org/rates',
     browser: false,
@@ -132,7 +136,7 @@ test('a table cell takes the heading of its column once a reader of the server k
     column: 4,
   }
   // The rule only has the number of the column, and the page joins a code with its site.
-  assert.equal(nameOf(cell), 'XLM stellar.org · column 5')
+  assert.equal(nameOf(cell), 'XLM stellar.org')
   assert.equal(nameOf(cell, 'XLMstellar.org · Payments'), 'XLM stellar.org · Payments')
   // A plural keeps its letter, and an ordinary row is left as it is.
   assert.equal(nameOf({ ...cell, row: 'ETFs' }, 'ETFs · Assets'), 'ETFs · Assets')
@@ -155,6 +159,40 @@ test('a table cell takes the heading of its column once a reader of the server k
   assert.equal(createReader().nameOf(source), undefined)
   const plain = createDirectory(async () => registry as never)
   assert.equal((await plain.list()).feeds[0].label, undefined)
+})
+
+test('concurrent table readings survive a restart and a changed heading replaces the old one', async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'datarelay-names-'))
+  t.after(() => rm(folder, { recursive: true, force: true }))
+  const file = join(folder, 'names.json')
+  await writeFile(file, '{')
+  const reader = (heading: string) =>
+    createReader(
+      async () => ({
+        html: `<table><thead><tr><th>Code</th><th>${heading}</th></tr></thead>
+      <tbody><tr><td>JPY</td><td>150</td></tr><tr><td>USD</td><td>1</td></tr></tbody></table>`,
+        data: [],
+        marked: false,
+      }),
+      [],
+      fileNames(file),
+    )
+  const cell = (row: string) =>
+    ({
+      url: 'https://example.org/rates',
+      decimal: '.',
+      divide: 1,
+      via: 'browser',
+      unit: '',
+      locator: { kind: 'table', table: '', tableNth: 0, row, rowNth: 0, column: 1 },
+    }) as const
+  const first = reader('Spot')
+  await Promise.all(['JPY', 'USD'].map((row) => first.readOrigin({ key: 'web', web: cell(row) })))
+  const restarted = reader('Sell')
+  assert.equal(restarted.nameOf(encodeSource(cell('JPY'))), 'JPY · Spot')
+  assert.equal(restarted.nameOf(encodeSource(cell('USD'))), 'USD · Spot')
+  await restarted.readOrigin({ key: 'web', web: cell('JPY') })
+  assert.equal(reader('Sell').nameOf(encodeSource(cell('JPY'))), 'JPY · Sell')
 })
 
 test('a list nobody asked for in a while is renewed before it is given', async (t) => {

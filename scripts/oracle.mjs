@@ -12,9 +12,11 @@ import {
   matchManifest,
   publishReadings,
 } from './project.mjs'
-import { assertTestnet, identity, save, server, stringify } from './stellar.mjs'
+import { assertTestnet, identity, save, server, sha, stringify } from './stellar.mjs'
 
-const [mode, arg, ...rest] = process.argv.slice(2)
+const [mode, ...args] = process.argv.slice(2)
+const publishedOnly = mode === 'verify' && args[0] === '--published'
+const [arg, ...rest] = publishedOnly ? args.slice(1) : args
 const load = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const readTemplate = () => parseTemplate(load(arg ?? 'contracts/templates/bridge.json'))
 
@@ -41,10 +43,10 @@ async function setup() {
 /** The local manifest wins. A clean machine verifies the public snapshot instead. */
 function openManifest(project, verify) {
   const local = '.stellar/deployments/' + project + '.json'
-  const isSnapshot = verify && !existsSync(local)
+  const isSnapshot = verify && (publishedOnly || !existsSync(local))
   const path = isSnapshot ? 'contracts/deployments/' + project + '.json' : local
   const prior = existsSync(path) ? load(path) : undefined
-  assert(prior || !verify, 'Missing deployment manifest. Run oracle:deploy first.')
+  assert(prior || !verify, 'Missing deployment manifest at ' + path)
   return { path, prior, isSnapshot }
 }
 function nextState(prior, identityFields, feeds) {
@@ -76,27 +78,35 @@ async function run() {
   const owner = verify ? { address: prior.owner } : await identity('owner')
   const publisher = verify ? { address: prior.publisher } : await identity('publisher')
   const project = describe(template, owner.address, publisher.address)
-  // The same source compiles to other bytes in another folder: the functions come in
-  // another order. So a build with another hash is compared with the published contract
-  // itself, downloaded from the network, and must be the same program.
+  // Check the installed bytes against the manifest before comparing the local artifact.
   if (verify)
     for (const part of [project.registry, project.consumer].filter(Boolean)) {
-      const published = prior.contracts?.[part.name]?.wasm
-      if (!published || published === part.hash) continue
-      const built = readFileSync(
-        `contracts/target/wasm32v1-none/release/datarelay_${part.name}.wasm`,
+      assert.equal(
+        prior.contracts?.[part.name]?.id,
+        part.id,
+        `Different ${part.name} address in ${path}. ` +
+          (isSnapshot
+            ? 'Check the project and owner.'
+            : 'Use --published to check the public deployment.'),
       )
-      const onNetwork = await server.getContractWasmByHash(Buffer.from(published, 'hex'))
-      const compared = sameProgram(built, onNetwork)
+      const published = prior.contracts?.[part.name]?.wasm
+      assert(published, `Missing ${part.name} WASM hash in the deployment manifest.`)
+      if (published === part.hash) {
+        console.log(part.name, 'local build matches manifest byte for byte.', published)
+        continue
+      }
+      const onNetwork = await server.getContractWasmByContractId(part.id)
+      assert.equal(sha(onNetwork), published, `Unexpected deployed WASM at ${part.id}`)
+      const compared = sameProgram(part.wasm, onNetwork)
       assert(
         compared.same,
-        `${part.name}: this build is not the program that was published. ${compared.why ?? ''}`,
+        `${part.name}: could not confirm equivalence with the published program. ${compared.why ?? ''}`,
       )
       console.log(
         `${part.name}: this build is ${part.hash.slice(0, 12)} and the published one is ${published.slice(0, 12)}.`,
-        `They are the same program: ${compared.moved} of its ${compared.functions} functions sit at another place in the file, as a build in another folder does.`,
+        `Function comparison passed. ${compared.moved} of ${compared.functions} functions moved.`,
       )
-      part.hash = published
+      part.publishedHash = published
       project.contracts[part.name].wasm = published
     }
   const state = nextState(

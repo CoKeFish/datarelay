@@ -13,15 +13,29 @@ npm run contracts:test
 npm run contracts:build
 ```
 
+## Reproducible build
+
+There are three independent checks. Run them from the repository root.
+
+| Command | Inputs | What success establishes |
+|---|---|---|
+| `npm run contracts:reproduce` | Docker, the Rust sources and locked dependencies | Both binaries match the SHA-256 values of the [fixed Linux build](build-hashes.json). CI runs this check without contacting Stellar. |
+| `npm run contracts:verify` | Node dependencies, Testnet RPC and the [public manifest](deployments/bridge.json) | The WASM currently installed at each public contract ID hashes to the recorded value. This works without a compiler, local deployment or signing key. |
+| `npm run contracts:build` followed by `npm run oracle:verify -- --published` | Native Rust and Stellar CLI, the public manifest and Testnet | Each local binary either matches exactly or passes the [function comparison](../src/same-program.ts). The verifier also checks the deployed hashes, rules and recorded observations. |
+
+The [Dockerfile](build.Dockerfile) pins the Linux AMD64 image by digest, Stellar CLI 28.0.0, Rust 1.95.0, the target and the working directory. It uses `Cargo.lock` and exports only the two WASM files to `contracts/target/reproducible/`. The build context excludes identities, application data and previous artifacts. It requires access to the image and Rust package registries. To review an intentional contract change, build twice, compare the printed hashes and review any changes to `build-hashes.json` separately from changes to deployment records.
+
+**Historical deployment.** Freight matched byte for byte on Windows and in Docker. On Windows the native registry build had 6 of 89 functions in different positions and passed the comparison. Docker consistently produced 22,194 bytes for Registry versus 22,185 deployed. Its function comparison failed. The Linux reference records repeatability only. It does not establish equivalence to the deployed Registry. The verifier rejects differences it cannot explain and keeps the installed hash separate from the local hash.
+
 ### Inspect an existing deployment without signing
 
 ```bash
-npm run oracle:verify
-npm run oracle:verify -- contracts/templates/weather.json
+npm run oracle:verify -- --published
+npm run oracle:verify -- --published contracts/templates/weather.json
 npm run testnet:verify
 ```
 
-The state verifier reads the local manifest under `.stellar/deployments/` first. On a clean machine it uses the public [bridge](deployments/bridge.json) or [weather](deployments/weather.json) snapshot. It compares the addresses, downloaded WASM hashes, administrator, consumer settings, publisher, full rules, versions, history and evidence. If a public snapshot has been superseded, the verifier checks its historical sequence. A stale reading remains inspectable. The consumer can only quote eligible rates.
+The `--published` flag selects the public [bridge](deployments/bridge.json) or [weather](deployments/weather.json) snapshot even if you have another deployment locally. Without it the verifier prefers the local manifest under `.stellar/deployments/`. It compares the addresses, downloaded WASM hashes, administrator, consumer settings, publisher, full rules, versions, history and evidence. If a public snapshot has been superseded, the verifier checks its historical sequence. A stale reading remains inspectable. The consumer can only quote eligible rates.
 
 The separate transaction verifier checks the [payment record](deployments/settlement.json) through RPC while transaction history is retained. Neither read-only command requires a secret key.
 

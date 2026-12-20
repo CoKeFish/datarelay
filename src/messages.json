@@ -1,4 +1,25 @@
 {
+  "Recent average: {fee} XLM per reading as of {time}.": [
+    "Promedio reciente de {fee} XLM por lectura al {time}.",
+    "Média recente de {fee} XLM por leitura em {time}."
+  ],
+  "Fallback estimate: {fee} XLM per reading.": [
+    "Estimación de respaldo de {fee} XLM por lectura.",
+    "Estimativa de reserva de {fee} XLM por leitura."
+  ],
+  "Average updated {time}.": ["Promedio actualizado el {time}.", "Média atualizada em {time}."],
+  "Using the fallback estimate.": [
+    "Se usa la estimación de respaldo.",
+    "Usando a estimativa de reserva."
+  ],
+  "Each part rounds up to the next cent.": [
+    "Cada parte se redondea hacia arriba al centavo.",
+    "Cada parte é arredondada para cima ao centavo."
+  ],
+  "The deposit amount changed. Review the new quote.": [
+    "El importe del depósito cambió. Revisa la nueva cotización.",
+    "O valor do depósito mudou. Confira a nova cotação."
+  ],
   "Language": ["Idioma", "Idioma"],
   "DataRelay — Web data, delivered": [
     "DataRelay — Datos web en Stellar",

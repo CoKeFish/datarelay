@@ -15,7 +15,9 @@
     "test": "npm run core && tsx --test tests/*.test.ts",
     "lint": "eslint src server scripts tests vite.config.ts && prettier --check src server scripts tests contracts/templates package.json tsconfig.json vite.config.ts eslint.config.js",
     "format": "prettier --write src server scripts tests contracts/templates package.json tsconfig.json vite.config.ts eslint.config.js",
-    "contracts:build": "stellar contract build --manifest-path contracts/Cargo.toml",
+    "contracts:build": "stellar contract build --locked --manifest-path contracts/Cargo.toml",
+    "contracts:reproduce": "docker build --platform linux/amd64 --no-cache --file contracts/build.Dockerfile --output type=local,dest=contracts/target/reproducible . && node scripts/check-build.mjs",
+    "contracts:verify": "node --use-system-ca scripts/check-build.mjs --testnet",
     "contracts:test": "cargo test --locked --manifest-path crates/Cargo.toml && cargo test --locked --manifest-path contracts/Cargo.toml",
     "oracle:init": "node --use-system-ca --import tsx scripts/oracle.mjs init",
     "oracle:setup": "node --use-system-ca --import tsx scripts/oracle.mjs setup",
@@ -45,7 +47,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
-    "@vercel/blob": "2.9.0",
+    "@vercel/blob": "3.0.0",
     "cheerio": "^1.1.2",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
@@ -58,5 +60,10 @@
     "undici": "8.14.1",
     "vite": "^7.3.8",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "overrides": {
+    "cheerio-select": {
+      "css-what": "8.1.0"
+    }
   }
 }

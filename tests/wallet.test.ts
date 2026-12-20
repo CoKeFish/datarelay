@@ -10,7 +10,7 @@ import {
   TransactionBuilder,
   xdr,
 } from '@stellar/stellar-sdk'
-import { walletWasmHash } from '../src/chain'
+import { rpcServer, walletWasmHash } from '../src/chain'
 import { consentNeeded, deployWallet, sendSigned } from '../server/wallet'
 
 const payer = Keypair.random()
@@ -108,4 +108,17 @@ test('this server pays only for the creation of a passkey wallet', async () => {
   )
   const ours = [entryFor(payer.publicKey(), 'x')]
   await assert.rejects(deployWallet(payer, creation(walletWasmHash, ours)), /cannot be created/)
+})
+
+test('wallet deployment stops before signing when the simulated fee exceeds the cap', async (t) => {
+  const sign = t.mock.fn()
+  t.mock.method(rpcServer, 'getAccount', async () => new Account(payer.publicKey(), '1'))
+  t.mock.method(rpcServer, 'prepareTransaction', async () => ({ fee: '30000001', sign }))
+  const send = t.mock.method(rpcServer, 'sendTransaction', async () => {
+    throw Error('Unexpected submission')
+  })
+  const carried = creation(walletWasmHash, [entryFor(deployer.publicKey())])
+  await assert.rejects(deployWallet(payer, carried), /costs more than this server pays/)
+  assert.equal(sign.mock.callCount(), 0)
+  assert.equal(send.mock.callCount(), 0)
 })

@@ -16,7 +16,15 @@ The response to `POST /api/tick` separates `published` from `unchanged` feed IDs
 
 For regional rendering tests, the [experimental browser lab](browser-lab.md) rotates local source addresses and Chromium profiles on a dedicated worker.
 
+### Directory labels
+
+The standalone server keeps up to 2,000 table labels in `DATA_DIR/names.json`. Keep the directory on a persistent volume with one writer. A completed table reading updates its label before the reader returns. On a restart the directory loads the last complete file. If no label is available it uses the row and table name, with the column position in the details. The browser preview and stateless Vercel function have no persistent label store.
+
 ### Deposits that pay for updates
+
+For each confirmed publication the service divides the XLM charged by the number of readings in its batch. It averages up to 20 such costs from the past 24 hours and rounds up to 0.0001 XLM. The window lives in memory. Before the first valid sample after startup or after the last sample expires, the estimate uses `DATARELAY_FEE_XLM` (default 0.112). Set this to a positive XLM amount in the server environment. No margin is added.
+
+The review screen shows what 30 days would cost at full publication frequency. The deposit quote uses the same estimate and the XLM price from Reflector. Each part rounds up to whole cents in test USDC. The network fee and exchange rate can change, and Trustless Work retains its fee, so the amount received may differ from actual costs. The browser sends the displayed `total` with `POST /api/deposit/open`. If the total changes, the service refuses to open the escrow and the payer reviews a fresh quote. Deploy the page and API together. Existing escrows retain their amounts.
 
 Set `TRUSTLESS_WORK_KEY` to a key of [Trustless Work](https://docs.trustlesswork.com/trustless-work/introduction/developer-resources/request-api-key) for Testnet. The page then offers **Pay for its updates** on every oracle that this server keeps updated. The key stays on the server: the browser signs the payer's transactions and the server sends them. The server remembers each deposit in `deposits.json`, inside `DATA_DIR`, next to its key. With [deploy/compose.yml](../deploy/compose.yml), put the variable in a `.env` file beside it that only the operator can read. `TRUSTLESS_WORK_API` changes the address of the API, which defaults to the one for Testnet.
 

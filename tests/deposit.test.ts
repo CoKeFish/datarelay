@@ -140,7 +140,7 @@ test('the settings of Trustless Work are optional and must use HTTPS', () => {
 })
 
 /** A service with a pretend escrow API, registry and escrow contract. */
-function pretend() {
+function pretend(fee?: Tools['fee']) {
   const service = account()
   const escrow = contractId(7)
   const factory = contractId(9)
@@ -182,6 +182,7 @@ function pretend() {
     inTurn: (work) => work(),
     feed: async () => ({ publisher: service, maxAge: 900, seq: world.seq }),
     price: async () => ({ usdPerXlm: 0.12 }),
+    fee,
     read: async () => ({ milestones: world.milestones, balance: world.balance }),
   }
   const blank: Milestone = {
@@ -195,6 +196,24 @@ function pretend() {
   }
   return { world, deposits: createDeposits(tools), blank }
 }
+
+test('a repriced quote requires review before the escrow is created and never reprices a deposit', async () => {
+  let feePerReading = 0.1
+  const { world, deposits } = pretend(() => ({ feePerReading, feeUpdatedAt: 100 }))
+  const [payer, refunder] = [account(), account()]
+  const quote = await deposits.quote(34, 'hour')
+  assert.equal(quote.feeUpdatedAt, 100)
+  assert.equal(quote.total, 0.16)
+  feePerReading = 0.112
+  await assert.rejects(deposits.open(34, 'hour', payer, refunder, quote.total), /amount changed/)
+  assert.equal(world.asked.length, 0)
+  await deposits.open(34, 'hour', payer, refunder, 0.2)
+  feePerReading = 0.3
+  assert.deepEqual(
+    (await deposits.state(34))?.parts.map((p) => p.amount),
+    [0.05, 0.05, 0.05, 0.05],
+  )
+})
 
 test('opening a deposit creates its escrow and hands the payer the transfer to sign', async () => {
   const { world, deposits } = pretend()

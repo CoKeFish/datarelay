@@ -245,7 +245,7 @@ export async function install(file, owner, args, deploy, record) {
   const installed = await server.getContractWasmByContractId(id)
   assert.equal(
     sha(installed),
-    hash,
+    deploy ? hash : (file.publishedHash ?? hash),
     'Unexpected WASM at ' + id + '. Use a new project for different code.',
   )
   console.log(name, existing ? 'reused' : 'deployed', id)

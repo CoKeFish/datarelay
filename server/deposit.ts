@@ -43,8 +43,7 @@ export type Tools = {
   /** What the registry says of an oracle. */
   feed: (id: number) => Promise<{ publisher: string; maxAge: number; seq: number }>
   price: () => Promise<{ usdPerXlm: number }>
-  /** XLM that the service was charged for its last publication of one reading, once it has one. */
-  fee?: () => number | undefined
+  fee?: () => Pick<Plan, 'feePerReading' | 'feeUpdatedAt'>
   read: (contract: string) => Promise<{ milestones: Milestone[]; balance: bigint }>
 }
 
@@ -83,7 +82,11 @@ export function createDeposits(tools: Tools) {
     const found = await tools.feed(feed)
     if (found.publisher !== address) throw Error('This oracle is not kept updated by this service.')
     const { usdPerXlm } = await tools.price()
-    return planDeposit(found.maxAge, found.seq, cover, usdPerXlm, tools.fee?.())
+    const estimate = tools.fee?.()
+    return {
+      ...planDeposit(found.maxAge, found.seq, cover, usdPerXlm, estimate?.feePerReading),
+      feeUpdatedAt: estimate?.feeUpdatedAt,
+    }
   }
 
   /** What the escrow and the registry say now about a deposit. */
@@ -116,7 +119,13 @@ export function createDeposits(tools: Tools) {
    * Create the escrow of a deposit. This service pays for creating it and takes no fee
    * from it. The answer carries the transfer of the money, for the payer to sign.
    */
-  async function open(feed: number, cover: Cover, payer: unknown, refunder: unknown) {
+  async function open(
+    feed: number,
+    cover: Cover,
+    payer: unknown,
+    refunder: unknown,
+    expectedTotal?: number,
+  ) {
     if (!isAccount(payer) || !isAccount(refunder))
       throw Error('A deposit needs two accounts of the payer.')
     if (payer === refunder || [payer, refunder].includes(address))
@@ -128,6 +137,8 @@ export function createDeposits(tools: Tools) {
       if (state.funded ? !state.over : waiting) throw Error('This oracle already has a deposit.')
     }
     const plan = await quote(feed, cover)
+    if (expectedTotal !== undefined && expectedTotal !== plan.total)
+      throw Error('The deposit amount changed. Review the new quote.')
     const { parts } = plan
     const opened = now()
     const last = parts.at(-1)!

@@ -18,6 +18,7 @@ services:
     environment:
       PORT: "8080"
       DATA_DIR: /data
+      DATARELAY_FEE_XLM: ${DATARELAY_FEE_XLM:-}
       DATARELAY_BROWSER: http://browser:8090
       DATARELAY_AI_URL: ${DATARELAY_AI_URL:-}
       DATARELAY_AI_KEY: ${DATARELAY_AI_KEY:-}

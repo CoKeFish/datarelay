@@ -52,7 +52,10 @@ const apart = (text: string) => text.replace(/([A-Z0-9]{2})(?=[a-z]{3})/g, '$1 '
 export function nameOf(locator: Locator, label?: string) {
   if (locator.kind === 'offer') return metrics[locator.metric] + ' · package ' + locator.packageId
   // The reader of the server knows the heading of the column. The rule only has its number.
-  if (locator.kind === 'table') return apart(label ?? locatorText(locator))
+  if (locator.kind === 'table') {
+    const row = [locator.row, locator.table].filter(Boolean).join(' · ')
+    return apart(label || row || locatorText(locator))
+  }
   if (locator.kind !== 'json') return locatorText(locator)
   const parts = locator.path
     // A row step such as "?code=AQUA" is known by its value.

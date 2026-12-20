@@ -99,6 +99,25 @@ test('a key never follows a redirect to another host', async () => {
   assert.ok(!JSON.stringify(sent[1]).includes(secret), 'the key went to another host')
 })
 
+test('a redirect on the same host gets only the key of its new path', async () => {
+  const { sent, ask } = answering(
+    redirect('/v1/prices/vip/7'),
+    redirect('/v1/account'),
+    json({ price: 5 }),
+  )
+  await download('https://api.example.com/v1/prices/a', keys, ask)
+  assert.equal(sent[0].headers.Authorization, 'Bearer ' + secret)
+  assert.equal(sent[1].headers.Authorization, undefined)
+  assert.equal(sent[1].headers['X-Api-Key'], 'vip-' + secret)
+  assert.ok(!JSON.stringify(sent[2]).includes(secret))
+})
+
+test('the reader stops after three redirects even on the same host', async () => {
+  const { sent, ask } = answering(...Array.from({ length: 4 }, () => redirect('/again')))
+  await assert.rejects(download('https://www.example.org/start', [], ask), /too many times/)
+  assert.equal(sent.length, 4)
+})
+
 test('an answer that repeats the request comes back without the key', async () => {
   const echo = {
     args: { apikey: secret },

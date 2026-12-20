@@ -6,6 +6,7 @@ import type { Author } from './author'
 import { limiter, parseWanted } from './create'
 import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
+import { fallbackFee } from './fees'
 import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf, type NameStore } from './read'
@@ -156,13 +157,15 @@ export function createHandler(
     }
     if (method === 'GET' && path === 'directory') return reading(() => directory.list())
     if (method === 'GET' && path === 'service') {
-      const address = loadKey ? (await requireService()).address : null
+      const service = loadKey ? await requireService() : undefined
+      const address = service?.address ?? null
+      const fees = service?.fee() ?? { feePerReading: fallbackFee() }
       const offers = { agent: Boolean(author), browser: reader.hasBrowser }
       // With a key, the server creates public oracles and pays the fees of passkey wallets.
       const signs = Boolean(loadKey)
       // With a key at Trustless Work as well, anyone can deposit the cost of an oracle's updates.
       const deposits = signs && Boolean(depositSetup)
-      return { body: { address, ...offers, creates: signs, wallets: signs, deposits } }
+      return { body: { address, ...offers, ...fees, creates: signs, wallets: signs, deposits } }
     }
     if (path === 'deposit' || path.startsWith('deposit/')) {
       const deposits = depositSetup && (await requireService()).deposits
@@ -185,7 +188,9 @@ export function createHandler(
         if (method === 'POST' && path === 'deposit/open' && isCover(cover)) {
           // Creating an escrow costs this service a fee, so it is limited like a creation.
           if (!creations.allow(caller)) throw new HttpError(429, 'Too many requests. Try later.')
-          return { body: await deposits.open(feed, cover, sent.payer, sent.refunder) }
+          if (typeof sent.total !== 'number' || !Number.isFinite(sent.total) || sent.total <= 0)
+            throw new HttpError(400, 'Review the deposit amount first.')
+          return { body: await deposits.open(feed, cover, sent.payer, sent.refunder, sent.total) }
         }
         const action = sent.action as PayerAction
         if (method === 'POST' && path === 'deposit/call' && payerActions.includes(action))

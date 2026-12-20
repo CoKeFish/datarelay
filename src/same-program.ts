@@ -192,6 +192,8 @@ const kinds = (names: string[]) => new Set(names).size
 export type Compared =
   { same: true; moved: number; functions: number } | { same: false; why: string }
 export function sameProgram(first: Uint8Array, second: Uint8Array): Compared {
+  for (const bytes of [first, second])
+    if (!WebAssembly.validate(Uint8Array.from(bytes))) throw Error('Invalid WebAssembly module.')
   const a = moduleOf(first)
   const b = moduleOf(second)
   if (a.rest.length !== b.rest.length) return { same: false, why: 'They have other parts.' }

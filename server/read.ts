@@ -26,17 +26,13 @@ function expected(locator: Locator) {
   if (locator.kind === 'text') return locator.before.slice(-40).trim() || undefined
 }
 
-/**
- * The readers of a server. `browse` is present when the server has a browser for the
- * pages that draw their numbers with scripts. `keys` are for the APIs that ask for one.
- * A key goes with a download only: the browser loads what a page tells it to.
- */
 /** Where the names of table cells are kept between starts, when a server has a place for them. */
 export type NameStore = {
   load: () => Record<string, string>
-  save: (all: Record<string, string>) => unknown
+  save: (all: Record<string, string>) => void | Promise<void>
 }
 
+/** A key goes with a download only. The browser loads what a page tells it to. */
 export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameStore) {
   const kept = new Map<string, { time: number; page: Promise<Opened> }>()
   /**
@@ -44,11 +40,13 @@ export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameS
    * column. A rule only holds the number of the column, so the directory asks here. Kept
    * between starts, so a restart does not bring back "column 3" until the next reading.
    */
-  const named = new Map<string, string>(Object.entries(names?.load() ?? {}))
+  const named = new Map(Object.entries(names?.load() ?? {}).slice(-maxNamed))
   function remember(source: string, label: string) {
-    if (named.get(source) === label || (named.size >= maxNamed && !named.has(source))) return
+    if (named.get(source) === label) return
+    named.delete(source)
+    if (named.size >= maxNamed) named.delete(named.keys().next().value!)
     named.set(source, label)
-    names?.save(Object.fromEntries(named))
+    return names?.save(Object.fromEntries(named))
   }
   function opened(url: string, maxAge: number, expect?: string) {
     if (!browse) throw new Refusal('This page needs a browser, and this server has none.')
@@ -124,7 +122,7 @@ export function createReader(browse?: Browse, keys: ApiKey[] = [], names?: NameS
       found = pick(page.body, page.contentType, web)
     }
     const { value, spot, label } = found
-    if (web.locator.kind === 'table') remember(encodeSource(web), label)
+    if (web.locator.kind === 'table') await remember(encodeSource(web), label)
     const checked = web.check ? await compareTemperature(web, page.body, value) : undefined
     const evidence = checked?.evidence ?? found.evidence
     const hash = createHash('sha256').update(evidence).digest('hex')

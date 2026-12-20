@@ -20,6 +20,7 @@ export type Plan = {
   total: number
   /** Network fee of one reading, in XLM, and the price of XLM used to turn it into dollars. */
   feePerReading: number
+  feeUpdatedAt?: number
   usdPerXlm: number
 }
 
@@ -34,12 +35,14 @@ export function planDeposit(
   seq: number,
   cover: Cover,
   usdPerXlm: number,
-  /** XLM for one publication: what the service was last charged, or the usual fee. */
+  /** Estimated XLM for one publication. */
   fee = updateFee,
 ): Plan {
   const readings = publicationBudget(refreshSeconds(maxAge), cover)
   if (readings < 1) throw Error('This oracle is not updated that often. Cover a longer time.')
-  if (!(usdPerXlm > 0)) throw Error('The price of XLM is unavailable.')
+  if (!(usdPerXlm > 0) || !Number.isFinite(usdPerXlm))
+    throw Error('The price of XLM is unavailable.')
+  if (!(fee > 0) || !Number.isFinite(fee)) throw Error('The publication fee is unavailable.')
   const count = Math.min(mostParts, readings)
   const parts: Part[] = []
   let last = seq

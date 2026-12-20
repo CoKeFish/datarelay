@@ -67,12 +67,12 @@ export const defaultChange = 0.25
 /**
  * What publishing one reading costs in network fees, in XLM. It follows the rate of
  * Testnet: 0.092 on December 17, 2026, 0.100 on the 18th and 0.112 on the 20th, for the
- * same transaction. The service prices a deposit with what it was last charged instead.
+ * same transaction. Used when the service has no recent observations.
  */
 export const updateFee = 0.112
 /** Estimated fees in XLM if every scheduled check publishes for 30 days. */
-export const monthlyFees = (minutes: number, values = 1) =>
-  ((30 * 24 * 60) / minutes) * updateFee * values
+export const monthlyFees = (minutes: number, values = 1, fee = updateFee) =>
+  ((30 * 24 * 60) / minutes) * fee * values
 /**
  * Only presets have reviewed limits. Any other field may move by the share of its first
  * value that its owner chooses. `null` accepts any change, as a price in a sale needs.

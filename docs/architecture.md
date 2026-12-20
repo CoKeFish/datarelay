@@ -42,6 +42,7 @@ Not drawn: the presets with [reviewed parsers](../server/extract.ts) and the [ba
 | [server/author.ts](../server/author.ts) | Optional agent that chooses a number from a description. |
 | [server/schedule.ts](../server/schedule.ts) and [src/rule.ts](../src/rule.ts) | Track skipped checks locally and decide when a change or periodic confirmation needs publication. |
 | [server/service.ts](../server/service.ts) and [server/handler.ts](../server/handler.ts) | The publishing service, its guard and its HTTP API. |
+| [server/fees.ts](../server/fees.ts) and [server/names.ts](../server/names.ts) | Estimate costs from confirmed publications and save table headings across standalone server restarts. |
 | [src/deposit.ts](../src/deposit.ts), [server/deposit.ts](../server/deposit.ts) and [src/pay.ts](../src/pay.ts) | A deposit that pays for the updates of an oracle: what it costs and its parts, what the service does with it, and what the payer's browser signs. |
 | [server/escrow.ts](../server/escrow.ts) and [server/reflector.ts](../server/reflector.ts) | The Trustless Work escrow that holds a deposit, and the price of XLM from Reflector. |
 | [scripts](../scripts/) | Install, publish, verify and test a project from a template. |
