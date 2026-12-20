@@ -142,6 +142,7 @@ export function createAdvice(
   const relevances = new Map<string, { at: number; answer: Promise<Relevance> }>()
   async function askRelevant({ url, deep, language }: Page, caller: string): Promise<Relevance> {
     const { shown, context } = await examine(url, deep)
+    if (!shown.candidates.length) return { numbers: [], lists: [] }
     const spoken = spokenOf(language)
     const guidance = guidanceFor(shown, spoken)
     const lists = guidance.lists.slice(0, mostLists)
@@ -177,8 +178,9 @@ export function createAdvice(
     relevances.delete(key)
     relevances.set(key, entry)
     if (relevances.size > mostRelevant) relevances.delete(relevances.keys().next().value!)
-    // A failure is not worth remembering.
-    entry.answer.catch(() => relevances.get(key) === entry && relevances.delete(key))
+    // A failure is not worth remembering, nor a page that came without its numbers.
+    const forget = () => relevances.get(key) === entry && relevances.delete(key)
+    entry.answer.then(({ numbers, lists }) => numbers.length || lists.length || forget(), forget)
     return entry.answer
   }
 

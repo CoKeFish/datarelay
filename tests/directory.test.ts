@@ -312,6 +312,15 @@ test('Explore shows the name that the agent gave, and the agent never sees a yea
   assert.equal(describeListed(listed, 'en').title, 'Yen per euro')
   // In a language the agent was not asked in, the page names it.
   assert.equal(describeListed(listed, 'es').title, 'JPY')
+  // A page that came empty costs no question and is looked at again.
+  let html2 = '<p>Loading</p>'
+  const often = createAdvice(author, async () => {
+    const now = findNumbers(html2, 'text/html')
+    return { shown: { url, ...now, pages: [] }, context: '' } as never
+  })
+  assert.deepEqual(await often.relevant(page, 'visitor'), { numbers: [], lists: [] })
+  html2 = html
+  assert.equal((await often.relevant(page, 'visitor')).numbers.length, 1)
   // A restart keeps the name, and a later answer does not change it.
   name = 'Another name'
   const later = createAdvice(author, examine, store)
