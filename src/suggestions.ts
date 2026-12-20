@@ -296,9 +296,14 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[]
             .at(-1) ?? '')
         : ''
     const inherited = !metadata.test(keys) && useful.test(words(group).map(token).join(' '))
+    // A page in Spanish that writes "$1.670" does not say which currency it means, so the
+    // number has no unit. It is still an amount of money.
+    const money =
+      locator.kind === 'text' &&
+      /^[-−]?[$€£¥]/.test(evidence.slice(locator.before.length).trimStart())
     let score =
       (useful.test(keys) ? 14 : inherited ? 10 : 0) +
-      (unit ? 8 : 0) +
+      (unit || money ? 8 : 0) +
       (locator.kind === 'table' ? 8 : 0)
     if (locator.kind === 'offer') {
       score += 40 + (sameOffer(first, locator) ? 32 : 0)

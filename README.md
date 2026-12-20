@@ -259,7 +259,7 @@ npm run testnet:verify
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Opening a deposit | 20 s from its first transaction to the money in the escrow. Creating the escrow cost the service 0.174 test XLM | Ledger times and `fee_charged` of [the deposit above](#a-deposit-pays-for-updates), from Horizon on December 20, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 116 passed, including locale handling, the texts of a failed reading, redirects, the weight of a page, suggestions, tables, the directory, public creation, passkey wallets, API keys, deposits and repeat payments | `npm test` on December 20, 2026 |
+| TypeScript tests | 117 passed, including locale handling, the texts of a failed reading, redirects, the weight of a page, suggestions, tables, the directory, public creation, passkey wallets, API keys, deposits and repeat payments | `npm test` on December 20, 2026 |
 
 [Measured results](docs/measurements.md) has the rest: composites, a request that arrives during a round, the cost of the registry and the size of the contracts.
 

@@ -221,3 +221,20 @@ test('the year in a footer is not offered as the only number of a page', () => {
   const counter = inspect(page('<p>Subscribers 48200</p>'))
   assert.deepEqual(guidanceFor(counter, 'en').suggestions, [0])
 })
+test('the two prices of an exchange house come before the figures of its headlines', () => {
+  const house = inspect(
+    '<html lang="es"><body><h2>Dólar blue</h2><p>Compra $1.670</p><p>Venta $1.690</p>' +
+      '<h3>El Senado aprobó el presupuesto con una inflación de 18% y 24 artículos</h3></body></html>',
+  )
+  const { suggestions } = guidanceFor(house, 'es')
+  assert.deepEqual(
+    suggestions.slice(0, 2).map((i) => house.candidates[i].value),
+    [1670, 1690],
+  )
+  // The page does not say which currency its sign means, so the number keeps no unit.
+  assert.deepEqual(
+    suggestions.slice(0, 2).map((i) => house.candidates[i].unit),
+    ['', ''],
+  )
+  assert.ok(!suggestions.some((i) => house.candidates[i].value === 24))
+})
