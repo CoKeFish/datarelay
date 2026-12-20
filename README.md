@@ -30,7 +30,7 @@ Then try a page of your own, the indicators of Chile (`https://mindicador.cl/api
 
 | What to check | Evidence |
 |---|---|
-| A contract paid 623 test XLM on a 1,000 XLM order and rejected a duplicate | [Payment](https://stellar.expert/explorer/testnet/tx/cbb9259d93b2187ca3fbaf5b942ab22ccfc46ba76d170ef847d9446019867f02) · [Rejected retry](https://stellar.expert/explorer/testnet/tx/5e6698d43bd8094d3399a31e5fe2f82ff6305be5d47d60b783d34cf07e25145b) |
+| A contract paid 623 test XLM on a 1,000 XLM order with the container rate of oracle 208, the one **Payments** uses, and rejected a duplicate | [Payment](https://stellar.expert/explorer/testnet/tx/8d46c0a0d86e4a51e82ac777ca7d5eef417a1ec71601d3d3ac92e8297282a96d) · [Rejected retry](https://stellar.expert/explorer/testnet/tx/1e7db05f5eb13fd167e636798abe2a688068c7ef8fa29c425c97d04b865cd449) |
 | A Samsung Galaxy S25 Ultra authorized oracle 210 and reopened the same wallet after sign-out | [Authorization](https://stellar.expert/explorer/testnet/tx/715d77711e2c24210436ebef0560b8634b4a138c951aafef1d101a7471896108) · [Phone and emulator evidence](docs/android-passkey/README.md) |
 | [A contract of about 60 lines](contracts/reader/src/lib.rs) read oracle 72, the yen per euro of the European Central Bank, and refused a rule it did not trust | [Reading: 172.87](https://stellar.expert/explorer/testnet/tx/82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575) · [Contract](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK) |
 | The payer approved one part of a deposit and recovered the rest | [Escrow](https://stellar.expert/explorer/testnet/contract/CAXM4UHW7GYBJJNHRS4FV6A25FLRSOPTJPQLIKQZPUHLBLGAYI3RJQVK) · [Transaction history](docs/walkthrough.md#a-deposit-pays-for-updates) |
@@ -87,7 +87,7 @@ npm ci
 npm run dev
 ```
 
-`npm run lint`, `npm test` and `npm run build` check the app. It works without the AI agent: fixed rules suggest the numbers instead, the same ones every time. Scheduled updates, passkeys and pages drawn by scripts need [the service and the browser](docs/walkthrough.md#run-the-service-and-the-browser-too). See also the [architecture](docs/architecture.md) and the [hosting guide](docs/hosting.md).
+`npm run lint`, `npm test` and `npm run build` check the app. It works without the AI agent: fixed rules suggest the numbers instead, the same ones every time. Without [the service and the browser](docs/walkthrough.md#run-the-service-and-the-browser-too) there is no **Who owns it?** step: the test account of your browser owns and publishes each oracle, and checks its page only while the tab is open. The service adds scheduled updates and passkeys, and the browser adds pages drawn by scripts. See also the [architecture](docs/architecture.md) and the [hosting guide](docs/hosting.md).
 
 ### Build and verify the contracts
 
@@ -100,7 +100,7 @@ npm run contracts:build
 npm run oracle:verify -- --published
 ```
 
-The last command compares the contracts on Testnet with this code, without a key. It reports feeds #1–#3 as `stale`: they belong to the first deployment, which nobody updates. The [verification guide](contracts/DEPLOY.md#reproducible-build) covers the Docker build and its own [Testnet deployment](contracts/deployments/reproducible.json).
+The last command compares the contracts on Testnet with this code, without a key. A native build is usually not byte for byte the published one: the compiler names some functions after the folder it runs in, so a few of them change place, most often in the Registry. The command then compares the two programs function by function and passes when they are the same. [Historical deployment](contracts/DEPLOY.md#reproducible-build) lists the results we measured. It reports feeds #1–#3 as `stale`: they belong to the first deployment, which nobody updates. The [verification guide](contracts/DEPLOY.md#reproducible-build) covers the Docker build and its own [Testnet deployment](contracts/deployments/reproducible.json).
 
 ## Team and credits
 

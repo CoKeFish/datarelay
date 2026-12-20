@@ -23,7 +23,7 @@ import type { Workspace } from '../useWorkspace'
 import { Evidence, Problem } from './ui'
 import { SourceCheck } from './SourceCheck'
 import { Refused } from '../undone'
-import { transactions } from '../../contracts/deployments/settlement.json'
+import { transactions } from '../../contracts/deployments/payment.json'
 
 const amountText = (units: bigint) =>
   localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
