@@ -120,6 +120,8 @@ export type ServiceInfo = {
   creates?: boolean
   /** The server pays the fees of passkey wallets, so a person can own oracles. */
   wallets?: boolean
+  /** The server takes deposits that pay for the updates of an oracle. */
+  deposits?: boolean
 }
 let info: Promise<ServiceInfo> | undefined
 /** What this server offers besides reading: a publisher, an agent and a browser. Asked once. */

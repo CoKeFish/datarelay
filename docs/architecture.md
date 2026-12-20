@@ -18,5 +18,7 @@ The [README](../README.md#architecture) has the diagram. This table says which f
 | [server/read.ts](../server/read.ts) and [server/render.ts](../server/render.ts) | Read an origin by download or by asking the browser, which runs apart from the site. |
 | [server/author.ts](../server/author.ts) | Optional agent that chooses a number from a description. |
 | [server/service.ts](../server/service.ts) and [server/handler.ts](../server/handler.ts) | The publishing service, its guard and its HTTP API. |
+| [src/deposit.ts](../src/deposit.ts), [server/deposit.ts](../server/deposit.ts) and [src/pay.ts](../src/pay.ts) | A deposit that pays for the updates of an oracle: what it costs and its parts, what the service does with it, and what the payer's browser signs. |
+| [server/escrow.ts](../server/escrow.ts) and [server/reflector.ts](../server/reflector.ts) | The Trustless Work escrow that holds a deposit, and the price of XLM from Reflector. |
 | [scripts](../scripts/) | Install, publish, verify and test a project from a template. |
 | [deploy](../deploy/) | The two containers of a machine of your own: the site and the browser. |

@@ -3,12 +3,14 @@ import { decodeSource, Refusal } from '../src/recipe'
 import { guidanceFor } from '../src/suggestions'
 import type { Author } from './author'
 import { limiter, parseWanted } from './create'
+import { payerActions, type PayerAction } from './deposit'
 import { createDirectory } from './directory'
 import type { ApiKey } from './keys'
 import { keys, type Key } from '../src/sources'
 import { createReader, failureOf } from './read'
 import type { Browse } from './render'
-import { createService, type Service } from './service'
+import { isCover } from '../src/deposit'
+import { createService, type DepositSetup, type Service } from './service'
 
 type Answer = { status?: number; body: unknown; cache?: string }
 class HttpError extends Error {
@@ -65,10 +67,13 @@ export function createHandler(
   author?: Author,
   browse?: Browse,
   apiKeys: ApiKey[] = [],
+  depositSetup?: DepositSetup,
 ) {
   const reader = createReader(browse, apiKeys)
   const directory = createDirectory()
   const creations = limiter()
+  /** Every step of a deposit asks Trustless Work with this server's key, so steps are counted too. */
+  const depositSteps = limiter(120, 5000)
   /** Whether the caller wants the page opened in a browser, which this server may not have. */
   function inBrowser(asked: string) {
     if (asked && !reader.hasBrowser) throw new HttpError(503, 'This server has no browser.')
@@ -97,7 +102,9 @@ export function createHandler(
   let started: Promise<Service> | undefined
   let round: ReturnType<Service['tick']> | undefined
   async function start(load: () => Promise<string>) {
-    return createService(await load(), parserSha, (origin) => reader.readOrigin(origin, 'publish'))
+    const read = (origin: Parameters<typeof reader.readOrigin>[0]) =>
+      reader.readOrigin(origin, 'publish')
+    return createService(await load(), parserSha, read, depositSetup)
   }
   async function requireService() {
     if (!loadKey) throw new HttpError(503, 'This server has no publishing key.')
@@ -148,7 +155,41 @@ export function createHandler(
       const offers = { agent: Boolean(author), browser: reader.hasBrowser }
       // With a key, the server creates public oracles and pays the fees of passkey wallets.
       const signs = Boolean(loadKey)
-      return { body: { address, ...offers, creates: signs, wallets: signs } }
+      // With a key at Trustless Work as well, anyone can deposit the cost of an oracle's updates.
+      const deposits = signs && Boolean(depositSetup)
+      return { body: { address, ...offers, creates: signs, wallets: signs, deposits } }
+    }
+    if (path === 'deposit' || path.startsWith('deposit/')) {
+      const deposits = depositSetup && (await requireService()).deposits
+      if (!deposits) throw new HttpError(503, 'This server takes no deposits.')
+      const sent = (body ?? {}) as Record<string, unknown>
+      const feed = Number(method === 'GET' ? param('feed') : sent.feed)
+      const cover = String(method === 'GET' ? param('cover') : sent.cover)
+      try {
+        const isStep = method === 'POST' && ['deposit/send', 'deposit/call'].includes(path)
+        if (isStep && !depositSteps.allow(caller))
+          throw new HttpError(429, 'Too many requests. Try later.')
+        if (method === 'POST' && path === 'deposit/send')
+          return { body: await deposits.relay(sent.xdr) }
+        if (!Number.isSafeInteger(feed) || feed < 1)
+          throw new HttpError(400, 'Invalid oracle number.')
+        if (method === 'GET' && path === 'deposit')
+          return { body: { deposit: await deposits.state(feed) } }
+        if (method === 'GET' && path === 'deposit/quote' && isCover(cover))
+          return { body: await deposits.quote(feed, cover) }
+        if (method === 'POST' && path === 'deposit/open' && isCover(cover)) {
+          // Creating an escrow costs this service a fee, so it is limited like a creation.
+          if (!creations.allow(caller)) throw new HttpError(429, 'Too many requests. Try later.')
+          return { body: await deposits.open(feed, cover, sent.payer, sent.refunder) }
+        }
+        const action = sent.action as PayerAction
+        if (method === 'POST' && path === 'deposit/call' && payerActions.includes(action))
+          return { body: await deposits.prepare(feed, action, Number(sent.index)) }
+      } catch (error) {
+        if (error instanceof HttpError) throw error
+        throw new HttpError(400, error instanceof Error ? error.message : 'Request refused.')
+      }
+      throw new HttpError(400, 'Invalid deposit request.')
     }
     if (method === 'POST' && path === 'publish') {
       const number = param('group') || param('id')

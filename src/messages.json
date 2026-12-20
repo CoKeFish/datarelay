@@ -1112,5 +1112,85 @@
   "DataRelay could not read this address.": [
     "DataRelay no pudo leer esta URL.",
     "O DataRelay não conseguiu ler esta URL."
+  ],
+  "Pay for its updates": ["Pagar sus actualizaciones", "Pagar as atualizações"],
+  "Every reading costs the service a network fee. A deposit covers those fees. It waits in an escrow of Trustless Work and is paid in parts, each one after its readings are published. You approve every part, and you can take back what is left at any time.": [
+    "Cada lectura le cuesta al servicio una comisión de la red. Un depósito cubre esas comisiones. Espera en una custodia de Trustless Work y se paga por partes, cada una después de que sus lecturas estén publicadas. Tú apruebas cada parte y puedes retirar lo que quede cuando quieras.",
+    "Cada leitura custa ao serviço uma taxa da rede. Um depósito cobre essas taxas. Ele fica em uma custódia da Trustless Work e é pago em partes, cada uma depois que suas leituras são publicadas. Você aprova cada parte e pode retirar o que sobrar quando quiser."
+  ],
+  "1 day": ["1 día", "1 dia"],
+  "7 days": ["7 días", "7 dias"],
+  "30 days": ["30 días", "30 dias"],
+  "Paid to the service": ["Pagada al servicio", "Paga ao serviço"],
+  "Returned": ["Devuelta", "Devolvida"],
+  "Being returned": ["En devolución", "Em devolução"],
+  "Approved": ["Aprobada", "Aprovada"],
+  "Delivered": ["Entregada", "Entregue"],
+  "Waiting": ["En espera", "Aguardando"],
+  "Readings {from} to {to}": ["Lecturas {from} a {to}", "Leituras {from} a {to}"],
+  "Approve": ["Aprobar", "Aprovar"],
+  "Approving…": ["Aprobando…", "Aprovando…"],
+  "The oracle has {n} readings now.": [
+    "El oráculo lleva {n} lecturas.",
+    "O oráculo tem {n} leituras agora."
+  ],
+  "Escrow": ["Custodia", "Custódia"],
+  "Take back what is left": ["Retirar lo que queda", "Retirar o que sobra"],
+  "Another account pays this deposit.": [
+    "Este depósito lo paga otra cuenta.",
+    "Outra conta paga este depósito."
+  ],
+  "The escrow exists, but its money has not arrived yet.": [
+    "La custodia existe, pero su dinero aún no llega.",
+    "A custódia existe, mas o dinheiro ainda não chegou."
+  ],
+  "Send the money": ["Enviar el dinero", "Enviar o dinheiro"],
+  "Time to cover": ["Tiempo a cubrir", "Tempo a cobrir"],
+  "Deposit {total} test USDC": [
+    "Depositar {total} USDC de prueba",
+    "Depositar {total} USDC de teste"
+  ],
+  "Paid from the test account of this browser. Test USDC has no value.": [
+    "Se paga con la cuenta de prueba de este navegador. El USDC de prueba no tiene valor.",
+    "Pago com a conta de teste deste navegador. O USDC de teste não tem valor."
+  ],
+  "Preparing the test account…": [
+    "Preparando la cuenta de prueba…",
+    "Preparando a conta de teste…"
+  ],
+  "Getting test USDC…": ["Consiguiendo USDC de prueba…", "Obtendo USDC de teste…"],
+  "Creating the escrow…": ["Creando la custodia…", "Criando a custódia…"],
+  "Sending the deposit…": ["Enviando el depósito…", "Enviando o depósito…"],
+  "Returning part {n}…": ["Devolviendo la parte {n}…", "Devolvendo a parte {n}…"],
+  "This oracle already has a deposit.": [
+    "Este oráculo ya tiene un depósito.",
+    "Este oráculo já tem um depósito."
+  ],
+  "This oracle is not kept updated by this service.": [
+    "Este servicio no mantiene al día este oráculo.",
+    "Este serviço não mantém este oráculo atualizado."
+  ],
+  "This oracle is not updated that often. Cover a longer time.": [
+    "Este oráculo no se actualiza tan seguido. Cubre más tiempo.",
+    "Este oráculo não é atualizado com essa frequência. Cubra mais tempo."
+  ],
+  "Could not get test USDC on Testnet. Try again.": [
+    "No se pudo conseguir USDC de prueba en Testnet. Inténtalo de nuevo.",
+    "Não foi possível obter USDC de teste na Testnet. Tente novamente."
+  ],
+  "The price of XLM at Reflector is old.": [
+    "El precio de XLM en Reflector está viejo.",
+    "O preço do XLM na Reflector está antigo."
+  ],
+  "Reflector has no price of XLM now.": [
+    "Reflector no tiene precio de XLM ahora.",
+    "A Reflector não tem preço do XLM agora."
+  ],
+  "Readings covered": ["Lecturas cubiertas", "Leituras cobertas"],
+  "Paid in parts": ["Se paga en partes", "Pago em partes"],
+  "Price of a reading": ["Precio de una lectura", "Preço de uma leitura"],
+  "{fee} XLM, at {price} USD per XLM from Reflector": [
+    "{fee} XLM, a {price} USD por XLM según Reflector",
+    "{fee} XLM, a {price} USD por XLM segundo a Reflector"
   ]
 }

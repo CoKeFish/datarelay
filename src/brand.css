@@ -1497,6 +1497,37 @@ a:focus-visible {
   font-size: 13px;
   white-space: nowrap;
 }
+/* The deposit that pays for the updates of an oracle, under the facts of that oracle. */
+h3.upkeep {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.facts.parts {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.facts.parts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+.facts.parts dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.facts.parts dd button {
+  min-height: 30px;
+  padding: 0 14px;
+  font-size: 12px;
+}
 /* What a field means, behind a small symbol next to its name. */
 .label-line {
   display: inline-flex;

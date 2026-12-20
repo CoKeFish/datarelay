@@ -14,6 +14,10 @@ The [backup GitHub Actions schedule](../.github/workflows/update-oracles.yml) re
 
 For regional rendering tests, the [experimental browser lab](browser-lab.md) rotates local source addresses and Chromium profiles on a dedicated worker.
 
+### Deposits that pay for updates
+
+Set `TRUSTLESS_WORK_KEY` to a key of [Trustless Work](https://docs.trustlesswork.com/trustless-work/introduction/developer-resources/request-api-key) for Testnet. The page then offers **Pay for its updates** on every oracle that this server keeps updated. The key stays on the server: the browser signs the payer's transactions and the server sends them. The server remembers each deposit in `deposits.json`, inside `DATA_DIR`, next to its key. With [deploy/compose.yml](../deploy/compose.yml), put the variable in a `.env` file beside it that only the operator can read. `TRUSTLESS_WORK_API` changes the address of the API, which defaults to the one for Testnet.
+
 ### APIs that ask for a key
 
 Set `DATARELAY_KEYS` to a JSON list. Each entry names a host, a path and where the API expects the key.

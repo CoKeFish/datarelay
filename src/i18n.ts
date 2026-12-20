@@ -2,7 +2,7 @@ import messages from './messages.json'
 
 export const locales = { en: 'en-US', es: 'es-CO', pt: 'pt-BR' } as const
 export type Language = keyof typeof locales
-type Message = keyof typeof messages
+export type Message = keyof typeof messages
 const preference = 'datarelay.language'
 
 export function preferredLanguage(tags: readonly string[]): Language {

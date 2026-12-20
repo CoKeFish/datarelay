@@ -6,6 +6,7 @@ import {
   connect,
   digest,
   fund,
+  holdDollars,
   ledgerReaches,
   nextReading,
   registryId,
@@ -29,6 +30,9 @@ import {
 } from '../src/rule'
 import { keys, type Reading } from '../src/sources'
 import type { Wanted } from './create'
+import { createDeposits, type DepositStore } from './deposit'
+import { readEscrow, trustlessWork, type EscrowApi } from './escrow'
+import { xlmInDollars } from './reflector'
 import { failureOf, type Failure, type SourceReader } from './read'
 import { consentNeeded, deployWallet, sendSigned } from './wallet'
 
@@ -111,10 +115,14 @@ function originOf({ category, source, unit }: ChainFeed['rule']): Origin | null 
   return recipe && { key: 'web', web: { ...recipe, unit } }
 }
 
+/** What a service needs to take deposits: its key at Trustless Work and a place to remember them. */
+export type DepositSetup = { api: EscrowApi; store: DepositStore }
+
 export function createService(
   secret: string,
   parserSha: string,
   readOrigin: SourceReader['readOrigin'],
+  depositSetup?: DepositSetup,
 ) {
   const keypair = Keypair.fromSecret(secret)
   const signer = signerFor(keypair)
@@ -400,7 +408,10 @@ export function createService(
       if (result.status === 'fulfilled') ready.push(result.value)
       else failed[failureOf(result.reason)].push(String(due[i].id))
     })
-    return { ...(await inTurn(() => publishAll(ready))), ...failed }
+    const done = { ...(await inTurn(() => publishAll(ready))), ...failed }
+    // New readings can complete a part of a deposit. A failure there never hides the round.
+    const paid = await deposits?.settle().catch(() => undefined)
+    return paid ? { ...done, deposits: paid } : done
   }
   async function publishAll(ready: Prepared[]) {
     const published: string[] = []
@@ -423,8 +434,40 @@ export function createService(
     return { published, refused }
   }
 
+  /** The service is paid in test USDC, so its account must be able to hold it. Asked once. */
+  let holds: Promise<void> | undefined
+  function holdsDollars() {
+    holds ??= holdDollars(signer)
+    holds.catch(() => (holds = undefined))
+    return holds
+  }
+  const deposits =
+    depositSetup &&
+    createDeposits({
+      escrows: trustlessWork(depositSetup.api),
+      store: depositSetup.store,
+      address,
+      sign({ tx }) {
+        tx.sign(keypair)
+        return tx.toXDR()
+      },
+      inTurn: (work) => inTurn(async () => (await holdsDollars(), work())),
+      async feed(id) {
+        const client = await registry()
+        const { result: feed } = await client.get_feed({ id: BigInt(id) })
+        // The registry answers with an error for a number it never gave out.
+        if (!feed?.rule) throw Error('Unknown oracle.')
+        const { publisher, max_age } = feed.rule
+        return { publisher, maxAge: Number(max_age), seq: Number(feed.seq) }
+      },
+      price: xlmInDollars,
+      read: readEscrow,
+    })
+
   return {
     address,
+    /** Deposits that pay for updates, when this server has a key at Trustless Work. */
+    deposits,
     /** Read the source of one feed now. Callers choose the feed, never the value. */
     publishNow: (id: bigint) => inTurn(async () => (await publishNow([id]))[0]),
     /** Read every member of a composite oracle and publish them in one transaction. */

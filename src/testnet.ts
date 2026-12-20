@@ -47,6 +47,12 @@ export async function testAccount(store: KeyStore = localStorage): Promise<Signe
   return signerFor(keypair)
 }
 
+/** The address of that account, if this browser already has one. Nothing is created. */
+export function savedTestAddress(store: KeyStore = localStorage) {
+  const saved = store.getItem(keyName)
+  return saved ? Keypair.fromSecret(saved).publicKey() : undefined
+}
+
 /** Address of the DataRelay publisher, or nothing when this server has no key. */
 async function serviceAddress(): Promise<string | undefined> {
   const response = await fetch('/api/service', { signal: AbortSignal.timeout(8000) }).catch(

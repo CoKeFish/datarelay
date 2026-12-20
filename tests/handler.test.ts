@@ -25,6 +25,12 @@ test('without a key the server says so and publishes nothing', async () => {
   assert.equal(await status('publish?id=1', 'POST'), 503)
   assert.equal(await status('tick', 'POST'), 503)
 })
+test('without a key at Trustless Work the server takes no deposits', async () => {
+  assert.equal((await (await fetch(base + 'service')).json()).deposits, false)
+  assert.equal(await status('deposit?feed=1'), 503)
+  assert.equal(await status('deposit/quote?feed=1&cover=hour'), 503)
+  assert.equal(await status('deposit/open', 'POST'), 503)
+})
 test('an address is checked before anything is downloaded', async () => {
   for (const address of ['', 'http://example.org/', 'https://localhost/', 'https://127.0.0.1/'])
     assert.equal(await status('inspect?url=' + encodeURIComponent(address)), 422, address)

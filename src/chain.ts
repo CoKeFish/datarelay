@@ -1,5 +1,14 @@
 // Testnet access shared by the browser and the publishing service.
-import { Keypair, Networks, contract, rpc } from '@stellar/stellar-sdk'
+import {
+  Asset,
+  Keypair,
+  Networks,
+  Operation,
+  TransactionBuilder,
+  contract,
+  rpc,
+  type xdr,
+} from '@stellar/stellar-sdk'
 import bridge from '../contracts/deployments/bridge.json'
 import { reason } from './reasons'
 import { definition, rulePreimage, toObservation, type Limits, type Origin } from './rule'
@@ -47,6 +56,60 @@ export async function fund(address: string) {
     await wait(1000)
   }
   throw Error('The test account is not ready yet. Try again.')
+}
+
+/** Test USDC of Testnet. Deposits are held in it. It has no value. */
+export const testDollar = new Asset(
+  'USDC',
+  'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5',
+)
+/** A token amount as the network writes it: seven decimals. */
+const amountText = (units: bigint) => {
+  const digits = units.toString().padStart(8, '0')
+  return digits.slice(0, -7) + '.' + digits.slice(-7)
+}
+/** Send operations that need no contract, signed by their own account. */
+async function sendPlain(signer: Signer, operations: xdr.Operation[]) {
+  const account = await server.getAccount(signer.publicKey)
+  const builder = new TransactionBuilder(account, { fee: '1000', networkPassphrase })
+  for (const operation of operations) builder.addOperation(operation)
+  const { signedTxXdr } = await signer.signTransaction(builder.setTimeout(90).build().toXDR())
+  const sent = await server.sendTransaction(
+    TransactionBuilder.fromXDR(signedTxXdr, networkPassphrase),
+  )
+  if (sent.status === 'ERROR') throw Error('Testnet refused the transaction.')
+  const done = await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 })
+  if (done.status !== 'SUCCESS') throw Error('Testnet did not confirm the transaction.')
+  return sent.hash
+}
+/**
+ * Let an account hold test USDC, and bring it up to `need` units of 0.0000001 by buying
+ * the rest with its test XLM on the exchange of Testnet. Nothing is sent when it has enough.
+ */
+export async function holdDollars(signer: Signer, need = 0n) {
+  // An account that cannot hold the asset yet has no balance to report: the node says "not found".
+  const held = await server.getAssetBalance(signer.publicKey, testDollar).catch((error) => {
+    if (/not found/i.test(String(error?.message))) return undefined
+    throw error
+  })
+  const has = held?.balanceEntry ? BigInt(held.balanceEntry.amount) : undefined
+  if (has !== undefined && has >= need) return
+  const operations = [Operation.changeTrust({ asset: testDollar })]
+  const missing = need - (has ?? 0n)
+  if (missing > 0n)
+    operations.push(
+      Operation.pathPaymentStrictReceive({
+        sendAsset: Asset.native(),
+        // Test XLM is free. The limit only stops a broken market from taking all of it.
+        sendMax: amountText(missing * 50n + 100_000_000n),
+        destination: signer.publicKey,
+        destAsset: testDollar,
+        destAmount: amountText(missing),
+      }),
+    )
+  await sendPlain(signer, operations).catch(() => {
+    throw Error('Could not get test USDC on Testnet. Try again.')
+  })
 }
 
 type Sent<T> = { result: T; sendTransactionResponse?: { hash: string } }

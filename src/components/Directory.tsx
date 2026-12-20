@@ -15,6 +15,7 @@ import { contractUrl, relative, stamp } from '../format'
 import { label, numberText, t } from '../i18n'
 import { intervalName, type Key } from '../sources'
 import { Mark, ModalBox } from './ui'
+import { Upkeep } from './Upkeep'
 
 const short = (address: string) => address.slice(0, 4) + '…' + address.slice(-4)
 /** Units are stored as contract symbols. Show them the way people write them. */
@@ -79,12 +80,15 @@ function Detail({
   row: { item, copies },
   registry,
   service,
+  deposits,
   now,
   close,
 }: {
   row: Row
   registry: string
   service?: string
+  /** Whether this server takes deposits that pay for updates. */
+  deposits: boolean
   now: number
   close: () => void
 }) {
@@ -164,6 +168,9 @@ function Detail({
       <a className="source-link" href={contractUrl(registry)} target="_blank" rel="noreferrer">
         {t('Registry')} {short(registry)} <ArrowUpRight size={14} />
       </a>
+      {deposits && item.publisher === service && !item.paused && (
+        <Upkeep feed={item.id} every={checkedEvery(item)} />
+      )}
     </ModalBox>
   )
 }
@@ -178,6 +185,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
   const [onlyMine, setOnlyMine] = useState(false)
   const [open, setOpen] = useState<Row>()
   const [service, setService] = useState<string>()
+  const [deposits, setDeposits] = useState(false)
 
   const failed = () => setError(t('Could not load the directory.'))
   function load() {
@@ -191,7 +199,10 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
     void latest(setList)
       .catch(failed)
       .finally(() => setLoading(false))
-    void serviceInfo().then((info) => setService(info.address ?? undefined))
+    void serviceInfo().then((info) => {
+      setService(info.address ?? undefined)
+      setDeposits(Boolean(info.deposits))
+    })
   }, [])
 
   const feeds = list?.feeds ?? []
@@ -331,6 +342,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
           row={open}
           registry={list.registry}
           service={service}
+          deposits={deposits}
           now={now}
           close={() => setOpen(undefined)}
         />

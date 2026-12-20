@@ -4,6 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { configuredAuthor } from './author'
+import type { Deposit } from './deposit'
+import { escrowApi } from './escrow'
 import { createHandler } from './handler'
 import { parseKeys } from './keys'
 import { securityHeaders } from './headers'
@@ -33,7 +35,28 @@ const author = configuredAuthor()
 const browse = browseWith(process.env.DATARELAY_BROWSER)
 // Optional: keys for the APIs that ask for one. A mistake stops the start and names the entry.
 const apiKeys = parseKeys(process.env.DATARELAY_KEYS)
-const api = createHandler(__PARSER_SHA__, () => serviceKey(fileStore), author, browse, apiKeys)
+// Optional: a key at Trustless Work. With it, anyone can deposit the cost of an oracle's updates.
+const escrows = escrowApi(process.env.TRUSTLESS_WORK_KEY, process.env.TRUSTLESS_WORK_API)
+const depositFile = join(dataDir, 'deposits.json')
+const depositStore = {
+  read: () =>
+    readFile(depositFile, 'utf8').then(
+      (text) => JSON.parse(text) as Deposit[],
+      (error) => {
+        if (error.code === 'ENOENT') return []
+        throw error
+      },
+    ),
+  write: (all: Deposit[]) => writeFile(depositFile, JSON.stringify(all, null, 1), { mode: 0o600 }),
+}
+const api = createHandler(
+  __PARSER_SHA__,
+  () => serviceKey(fileStore),
+  author,
+  browse,
+  apiKeys,
+  escrows && { api: escrows, store: depositStore },
+)
 
 const server = createServer((req, res) => {
   for (const [name, value] of Object.entries(securityHeaders)) res.setHeader(name, value)
