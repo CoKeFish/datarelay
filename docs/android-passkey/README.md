@@ -4,7 +4,7 @@
 
 ## What ran
 
-The [hosted app](https://datarelay-stellar.vercel.app/) ran in Chrome 134.0.6998.135 inside a clean Android 16 emulator (API 36, x86_64). Android's credential picker used [KeePassDX Libre 4.6.2](https://github.com/Kunzisoft/KeePassDX/releases/tag/4.6.2) with a local test vault and an emulator screen lock. The emulator had no signed-in Google account. The test used the Android credential flow and live Stellar Testnet transactions. Physical hardware, biometric unlock and recovery on another device remain untested.
+The [hosted app](https://datarelay-stellar.vercel.app/) ran in Chrome 134.0.6998.135 inside a clean Android 16 emulator (API 36, x86_64). Android's credential picker used [KeePassDX Libre 4.6.2](https://github.com/Kunzisoft/KeePassDX/releases/tag/4.6.2) with a local test vault and an emulator screen lock. The emulator had no signed-in Google account. The test used the Android credential flow and live Stellar Testnet transactions. The team also tested passkey sign-in on a physical device in a separate run. The screenshots and transactions below document the emulator run only. This run did not cover biometric unlock or recovery on another device.
 
 ## Reproduce the flow
 
