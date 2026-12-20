@@ -13,8 +13,8 @@ Every figure we quote, with how it was measured. The [README](../README.md) show
 | A round with nothing due, over the 60 oracles of the registry | 2.2 to 2.7 s | Two calls to `POST /api/tick` on a local copy, on December 18, 2026 |
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
-| Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | 79 passed, including locale handling, suggestions, tables and repeat payments | `npm test` on December 18, 2026 |
+| Rust tests | 28 passed: 25 contract tests (17 Registry/Freight, 3 Reader, 5 Studio) and 3 core rule tests | `npm run contracts:test` on December 20, 2026 |
+| TypeScript tests | 181 passed, including locale handling, suggestions, tables, deposits, passkeys, Studio and repeat payments | `npm test` on December 20, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 | What the directory shows | 20 rows for 206 oracles: they read 28 different numbers, and 20 of those had a reading in force | The **Explore** page of a local copy against the shared registry on December 18, 2026 |
 | Gathering the whole registry for the directory | 9.1 s the first time for 189 oracles, then 50 ms from memory for a minute | Two calls to `GET /api/directory` on a local copy on December 18, 2026 |

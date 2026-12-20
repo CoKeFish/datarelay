@@ -44,7 +44,7 @@ npm run oracle:verify -- --published contracts/templates/weather.json
 npm run testnet:verify
 ```
 
-The `--published` flag selects the public [bridge](deployments/bridge.json) or [weather](deployments/weather.json) snapshot even if you have another deployment locally. Without it the verifier prefers the local manifest under `.stellar/deployments/`. It compares the addresses, downloaded WASM hashes, administrator, consumer settings, publisher, full rules, versions, history and evidence. If a public snapshot has been superseded, the verifier checks its historical sequence. A stale reading remains inspectable. The consumer can only quote eligible rates.
+The `--published` flag selects the public [bridge](deployments/bridge.json) or [weather](deployments/weather.json) snapshot even if you have another deployment locally. Without it the verifier prefers the local manifest under `.stellar/deployments/`. It compares the addresses, downloaded WASM hashes, administrator, consumer settings, publisher, full rules, versions, history and evidence. If a public snapshot has been superseded, the verifier checks its historical sequence. Feeds #1–#3 in the published bridge snapshot belong to that one-time deployment key and report `stale`, while the hosted service keeps newer public feeds updated in the same registry; a stale reading remains inspectable. The consumer can only quote eligible rates.
 
 The separate transaction verifier checks the [payment record](deployments/settlement.json) through RPC while transaction history is retained. Neither read-only command requires a secret key.
 

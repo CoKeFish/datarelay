@@ -115,7 +115,7 @@ npm run contracts:build
 npm run oracle:verify -- --published
 ```
 
-Verification reads Testnet without a signing key. A native build matches the deployed contracts byte for byte or passes a [function comparison](src/same-program.ts), depending on the folder it runs in. `npm run contracts:verify` checks the three deployed hashes, and the [verification guide](contracts/DEPLOY.md#reproducible-build) gives the scope of each check.
+Verification reads Testnet without a signing key. Feeds #1–#3 in the initial deployment snapshot report `stale` because they belong to that one-time deployment key, while the hosted service keeps newer public feeds current in the same registry. A native build matches the deployed contracts byte for byte or passes a [function comparison](src/same-program.ts), depending on the folder it runs in. `npm run contracts:verify` checks the three deployed hashes, and the [verification guide](contracts/DEPLOY.md#reproducible-build) gives the scope of each check.
 
 ## Prior work and credits
 
