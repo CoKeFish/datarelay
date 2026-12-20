@@ -126,6 +126,20 @@ test('a number is named the way a person would say it, with words from its rule 
   assert.equal(nameOf(json('data')), locatorText(json('data')))
 })
 
+test('a price takes the market that its address names, only when its own name says too little', () => {
+  const title = (url: string, ...path: string[]) => {
+    const web = { url, locator: { kind: 'json' as const, path }, decimal: '.' as const, divide: 1 }
+    const listed = { category: 'web', source: encodeSource(web) } as Listed
+    return describeListed(listed).title
+  }
+  const coinbase = 'https://api.coinbase.com/v2/prices/XLM-USD/spot'
+  assert.equal(title(coinbase, 'data', 'amount'), 'XLM / USD · amount')
+  const bitstamp = 'https://www.bitstamp.net/api/v2/ticker/xlmusd/'
+  assert.equal(title(bitstamp, 'last'), 'XLM / USD · last')
+  assert.equal(title(bitstamp, 'volume'), 'volume')
+  assert.equal(title('https://example.org/prices/today', 'price'), 'price')
+})
+
 test('a table cell takes the heading of its column once a reader of the server knows it', async () => {
   const cell: Locator = {
     kind: 'table',

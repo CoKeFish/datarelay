@@ -84,7 +84,7 @@ The [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJ
 
 Open [Oracle Studio](https://datarelay-stellar.vercel.app/#studio) to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
 
-For oracle 208, the [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) left 62.30% pending. The [second vote](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56) met the two-of-three threshold. One test runner controlled all three publisher accounts. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).
+It opens with the price of XLM from Coinbase, accepted while Bitstamp agrees within 0.003 USD. Before that, the same policy needed two of three signatures: the [first vote](https://stellar.expert/explorer/testnet/tx/ef3f72f9b4da053f7ddd79e630f37cdd32e65d08aab2b0cb8fa233285db402db) left the reading pending and the [second](https://stellar.expert/explorer/testnet/tx/588d55e2e8c85133860f354e76a54364b9ba6f9bd566bc42f7fedcf94fbc3a66) released it. One test runner controlled every account. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).
 
 ## What is real and what is not
 

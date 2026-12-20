@@ -8,12 +8,8 @@
     "id": "208"
   },
   "policy": {
-    "feeds": [
-      "208"
-    ],
-    "versions": [
-      1
-    ],
+    "feeds": ["208"],
+    "versions": [1],
     "tolerance": "0",
     "minimum": "0",
     "maximum": "10000",
@@ -28,9 +24,7 @@
   },
   "candidate": {
     "revision": 1,
-    "sequences": [
-      "1"
-    ],
+    "sequences": ["1"],
     "value": "6230"
   },
   "transactions": [
@@ -64,5 +58,68 @@
     "unlisted": 204,
     "duplicate": 206
   },
-  "note": "Three disposable keys controlled by one test runner. Two signed votes released the recorded sequence. No keys were retained."
+  "note": "Three disposable keys controlled by one test runner. Two signed votes released the recorded sequence. No keys were retained.",
+  "live": {
+    "example": {
+      "owner": "GCYAQ7GSF4HZO3MG3335SNN4ZPEDX4SOVFLBL2SQXLAJJJORSXUCWF2Z",
+      "id": "227"
+    },
+    "revision": 2,
+    "policy": {
+      "feeds": ["227", "228"],
+      "versions": [1, 1],
+      "tolerance": "3000",
+      "minimum": "10000",
+      "maximum": "1000000",
+      "max_age": "10800",
+      "skew": "10800",
+      "publishers": [],
+      "threshold": 0
+    },
+    "signed": {
+      "policy": {
+        "feeds": ["227", "228"],
+        "versions": [1, 1],
+        "tolerance": "3000",
+        "minimum": "10000",
+        "maximum": "1000000",
+        "max_age": "10800",
+        "skew": "10800",
+        "publishers": [
+          "GD4TZ34SGIPG5PLGHEK65CJMZTX5MHS4LDPB2QQB5GBHLEFPXEXNSH22",
+          "GCBJLQN4X242ENPIMUYJWK7Q4DQEBICOBEWW74M7LWQ5LKRGE7IVXV7N",
+          "GAF5J5Y7NSB6JYROHOVYXRNARZUD7YF2MLZ6WCC4AGQICWYRQPEAQ7MW"
+        ],
+        "threshold": 2
+      },
+      "candidate": {
+        "revision": 1,
+        "sequences": ["1", "1"],
+        "value": "117596"
+      }
+    },
+    "transactions": [
+      {
+        "label": "configure",
+        "hash": "e6a8e21c72d23c19c79f7bcffc9d9ace0aa7e018c24173db22d07226c5285a28",
+        "ledger": 6351147
+      },
+      {
+        "label": "first",
+        "hash": "ef3f72f9b4da053f7ddd79e630f37cdd32e65d08aab2b0cb8fa233285db402db",
+        "ledger": 6351148
+      },
+      {
+        "label": "second",
+        "hash": "588d55e2e8c85133860f354e76a54364b9ba6f9bd566bc42f7fedcf94fbc3a66",
+        "ledger": 6351149
+      },
+      {
+        "label": "configure",
+        "hash": "ad5585bd31918b6e975b9abe25018c9f338ddffd8098508aa071a82fc8728c5f",
+        "ledger": 6351150
+      }
+    ],
+    "note": "One test runner controlled the owner and the three publishers. No keys were retained."
+  }
 }

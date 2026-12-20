@@ -66,6 +66,16 @@ export function nameOf(locator: Locator, label?: string) {
   return parts.length ? parts.join(' · ') : locatorText(locator)
 }
 
+/** Field names that many price services share. Alone they do not say the price of what. */
+const bare = new Set(['amount', 'close', 'last', 'price', 'rate', 'value'])
+/** The market that an address names, such as "XLM-USD" or "xlmusd". */
+const market =
+  /[/=]([a-z]{3,5})[-_]?(usd|usdc|usdt|eur|gbp|jpy|brl|clp|cop|mxn|ars|try)(?=[/&.]|$)/i
+function named(title: string, url: string) {
+  const pair = bare.has(title.toLowerCase()) && market.exec(url)
+  return pair ? `${pair[1]} / ${pair[2]}`.toUpperCase() + ' · ' + title : title
+}
+
 /** What an oracle reads, in words: where the number is, and on which site. */
 export function describeListed({ category, source, label }: Listed) {
   const key = keys.find((k) => k === category) as Key | undefined
@@ -73,7 +83,7 @@ export function describeListed({ category, source, label }: Listed) {
   const recipe = category === 'web' ? decodeSource(source) : null
   if (!recipe) return { title: category, host: '', url: '' }
   return {
-    title: nameOf(recipe.locator, label),
+    title: named(nameOf(recipe.locator, label), recipe.url),
     host: new URL(recipe.url).hostname,
     url: recipe.url,
     browser: recipe.via === 'browser',

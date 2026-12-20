@@ -156,7 +156,7 @@ function SourceRow({ item, remove }: { item: Source; remove?: () => void }) {
   )
 }
 function choices(feeds: Feed[], directory: Listed[], id: string) {
-  const all = new Map<string, string>([[example.id, 'Old Dominion · ODFL 705']])
+  const all = new Map<string, string>([[example.id, 'XLM / USD · Coinbase']])
   for (const row of directory) {
     const info = describeSource(row)
     all.set(String(row.id), label(info.title) + ' · ' + info.host)
@@ -844,8 +844,8 @@ function Editor({
                       {stamp(Number(entry.time) * 1000)} · v{entry.revision} · {short(entry.signer)}
                     </small>
                   </div>
-                  {sample && evidence[4 - i] && (
-                    <a href={txUrl(evidence[4 - i].hash)} target="_blank" rel="noreferrer">
+                  {sample && evidence.at(-1 - i) && (
+                    <a href={txUrl(evidence.at(-1 - i)!.hash)} target="_blank" rel="noreferrer">
                       {t('Transaction')} ↗
                     </a>
                   )}
@@ -892,7 +892,7 @@ function Editor({
             {sample && (
               <p className="studio-note">
                 {t(
-                  'Three test accounts run by one operator. The votes are real. This example is read-only.',
+                  'Accepted while Coinbase and Bitstamp agree within 0.003 USD. History keeps the two votes it started with, from test accounts run by one operator. This example is read-only.',
                 )}
               </p>
             )}

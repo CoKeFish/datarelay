@@ -4,8 +4,13 @@ import { StrKey } from '@stellar/stellar-sdk'
 import proof from '../contracts/deployments/studio.json'
 
 export const studioId = proof.contract
-export const example = proof.example
-export const evidence = proof.transactions
+/**
+ * What Studio opens with: two sources that check each other. The service keeps both updated,
+ * so it stays accepted on its own. A signed example lasts only until its next reading.
+ */
+export const example = proof.live.example
+/** The transactions behind its history, oldest first. */
+export const evidence = proof.live.transactions
 export type Policy = {
   feeds: bigint[]
   versions: number[]

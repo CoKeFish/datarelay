@@ -164,9 +164,9 @@
     "Esta política pertenece a tu cuenta de prueba del navegador. El oráculo original y los pagos actuales se conservan.",
     "Esta política pertence à conta de teste do navegador. O oráculo de origem e os pagamentos existentes continuam iguais."
   ],
-  "Three test accounts run by one operator. The votes are real. This example is read-only.": [
-    "Un mismo operador controló las tres cuentas de prueba. Los votos son reales. El ejemplo es de solo lectura.",
-    "Um único operador controlou as três contas de teste. Os votos são reais. O exemplo é somente leitura."
+  "Accepted while Coinbase and Bitstamp agree within 0.003 USD. History keeps the two votes it started with, from test accounts run by one operator. This example is read-only.": [
+    "Se acepta mientras Coinbase y Bitstamp coincidan con un margen de 0,003 USD. El historial conserva los dos votos con los que empezó, de cuentas de prueba de un mismo operador. El ejemplo es de solo lectura.",
+    "É aceito enquanto Coinbase e Bitstamp coincidirem com margem de 0,003 USD. O histórico guarda os dois votos com que começou, de contas de teste de um mesmo operador. O exemplo é somente leitura."
   ],
   "Use distinct Stellar accounts and a majority of at least two.": [
     "Usa cuentas de Stellar distintas y una mayoría de al menos dos votos.",
