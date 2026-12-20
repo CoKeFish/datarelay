@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-19T23:48:40.227Z",
+        "reason": "Project design docs: BRAND.md lists Cream #FFF9EA for paper and reading surfaces, and the Paper Rule in DESIGN.md keeps cream paper through the footer. Predates this session."
+      }
+    ]
+  }
+}
