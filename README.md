@@ -46,18 +46,6 @@ The row matters. On December 17, 2026 one carrier listed 62.30% for containers a
 
 The [freight consumer](contracts/freight/src/lib.rs) is one example of such a contract. It looks up the rate of the service day, checks the shipment category and the age of the reading, transfers the surcharge and stores a receipt. It rejects a category mismatch, a date outside the rate period, an old or future reading, an invalid amount and an order that was already paid.
 
-### Suggested sources for popular pages
-
-In a local build, paste `google.com/finance/quote/USD-COP` and select **Suggest data**. Choose the latest published Colombian TRM or the daily Frankfurter rate. Check the provider, unit and value before selecting **Use this source**. The two rates can differ. **Inspect original page** opens the regular reader if you want another number.
-
-Try `coingecko.com/en/coins/stellar` for the Coinbase XLM/USD spot price, `github.com/stellar/stellar-core` for repository activity or `dolarito.ar` for Argentine exchange rates. See the [supported pages and metrics](docs/reading.md#popular-pages).
-
-### When a source is unavailable
-
-In a local build, paste `weather.com` and enter **Bogotá**. Choose the city, inspect the current [Open-Meteo](https://open-meteo.com/) temperature and select **Use this source**. With the optional check enabled, DataRelay compares it with [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) on every read. The service withholds the value if it cannot confirm it within 3 °C and 30 minutes. The rule stores this choice, and the evidence records both estimates and their times.
-
-Paste `flashscore.com` to select a finished match and a team's goals from [OpenLigaDB](https://www.openligadb.de/). Coverage is limited to recent rounds of the Bundesliga, 2. Bundesliga and Champions League. This is a final score from a single provider. DataRelay never switches the source of an existing oracle. See [source selection and checks](docs/reading.md#alternative-sources).
-
 ## Try it in 2 minutes
 
 The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / ES / PT** in the header. These steps use the English labels. Source excerpts, custom names and contract IDs stay as entered.
@@ -88,6 +76,8 @@ Paying needs a key, so the page keeps a test account in the local storage of thi
 - **A page drawn by scripts.** Paste `https://stellar.expert/explorer/public/asset`. A download finds no numbers, so DataRelay opens the page in a browser on its server and lists the data addresses behind it.
 - **A store price.** Paste `https://store.steampowered.com/app/413150/Stardew_Valley/?cc=co` for the current price in Colombian pesos.
 - **A whole list in one oracle.** Paste `https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY` and choose **Select all**: one transaction registers the three rates under the name of the list.
+- **A page that cannot be read.** Paste `weather.com` and choose a city: DataRelay offers the temperature from [Open-Meteo](https://open-meteo.com/) instead, and can compare it with [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) on every read, withholding a value it cannot confirm within 3 °C. `flashscore.com` gets final scores from [OpenLigaDB](https://www.openligadb.de/). The source of an existing oracle never changes. [Source selection and checks](docs/reading.md#alternative-sources).
+- **A popular page.** Paste `google.com/finance/quote/USD-COP` for the latest published Colombian TRM or the daily Frankfurter rate, `coingecko.com/en/coins/stellar` for a spot price, or `github.com/stellar/stellar-core` for repository activity. The page names the provider of each number. [Supported pages](docs/reading.md#popular-pages).
 - **A number that was not suggested.** **Not here? See all numbers** lists every number found, in the order of the page.
 
 ## Proof on testnet
@@ -268,7 +258,7 @@ npm run testnet:verify
 | A 5-minute oracle left alone, when every check was still published | On December 18, 2026 it paused for six hours: the guard reported the page as changed in 69 of 132 rounds | The log of the service, from 04:00 to 15:00 UTC |
 | Opening a deposit | 20 s from its first transaction to the money in the escrow. Creating the escrow cost the service 0.174 test XLM | Ledger times and `fee_charged` of [the deposit above](#a-deposit-pays-for-updates), from Horizon on December 20, 2026 |
 | Rust tests | 17 contract tests and 3 rule tests passed | `npm run contracts:test` on December 17, 2026 |
-| TypeScript tests | @N@ passed, from locale handling and suggestions to alternative sources, passkey wallets, deposits and repeat payments | `npm test` on December 20, 2026 |
+| TypeScript tests | 141 passed, from locale handling and suggestions to alternative sources, passkey wallets, deposits and repeat payments | `npm test` on December 20, 2026 |
 
 [Measured results](docs/measurements.md) has the rest.
 
@@ -287,7 +277,7 @@ npm run testnet:verify
 
 [What is real and what is not](docs/limits.md) has every limit in full.
 
-**Trust model.** A designated publisher reports the value and the time it observed. A hash binds the text it kept to the reading, but cannot prove that the website served that text. The contracts check authorization, bounds and freshness against ledger time, and a reading expires after three intervals without a new check. A deposit trusts the service to say when the readings of a part exist, which anyone can check on the registry, and never with the money.
+**Trust model.** A designated publisher reports the value and the time it observed. A hash binds the text it kept to the reading, but cannot prove that the website served that text. The contracts check authorization, bounds and freshness against ledger time, and a reading expires at the age its rule sets, unless a new publication replaces it. A deposit trusts the service to say when the readings of a part exist, which anyone can check on the registry, and never with the money.
 
 ## Design decisions
 
