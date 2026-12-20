@@ -1,0 +1,128 @@
+{
+  "network": "Testnet",
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "contracts": {
+    "registry": {
+      "id": "CBX4RJFYCLSKXRXVND5T7IKI2BQCXUY2PHGA4VBLOGOFSMD7SA2KNPYU",
+      "wasm": "378f89602e104122418513b32098006f2f510592941ca48d879ebdc5dfe4b813"
+    },
+    "freight": {
+      "id": "CANDY2BGUJWAG2POHPHVBBTWLYQ6635ZTOLVAZMP3LMCP227WTUNFFDR",
+      "wasm": "8b91c0a0b5a04183268e759a3dd0d0fd778f7632dc210a273ae6a6f07bd83dbf"
+    }
+  },
+  "transactions": {
+    "registryUpload": {
+      "hash": "ab40176bf56ad1e54aa17116a42142c6e42b6fd719d82889c2cdb7a9cf6eeda7",
+      "ledger": 6345175,
+      "status": "SUCCESS"
+    },
+    "registryDeploy": {
+      "hash": "ce3a1cd1f700caa8f8c82fa1cba1651a1272f007dab82a7c463b36e8402defea",
+      "ledger": 6345176,
+      "status": "SUCCESS"
+    },
+    "freightDeploy": {
+      "hash": "32cc4037057af1431301605f89819981d48e0f01418029ba449b12c0866d535b",
+      "ledger": 6345177,
+      "status": "SUCCESS"
+    },
+    "installFeeds": {
+      "hash": "25843ef7dfac1ec97de60c496bbe7b85c208ed4d0b8437a4f8b8d8dee5899303",
+      "ledger": 6345178,
+      "status": "SUCCESS"
+    },
+    "publish": {
+      "hash": "ebee30f33e4c70e26a1ac5a2b85fd3c8dd90ca9314594114acdc176faae897d3",
+      "ledger": 6345179,
+      "status": "SUCCESS"
+    },
+    "settle": {
+      "hash": "b6a5e453befb11f1e674226af6b5ac379df27d45e3ce4c9f8b0002e79bd44395",
+      "ledger": 6345181,
+      "status": "SUCCESS"
+    },
+    "duplicate": {
+      "hash": "d9df3fd5e1afae96556cd878e6c0f3e5e99577a92b829e9e7c52c2903d513edc",
+      "ledger": 6345182,
+      "status": "FAILED",
+      "contractError": 101
+    }
+  },
+  "fields": {
+    "container": {
+      "id": "1",
+      "source": "container",
+      "ruleHash": "7667be629a75b50aa2b480b1e7bce695c408606fe19fb773df43a58c2f9cea9f",
+      "version": 1,
+      "seq": "1",
+      "value": 62.3,
+      "decimals": 2,
+      "unit": "percent",
+      "observedAt": "1797749546",
+      "startDay": 20803,
+      "endDay": 20809,
+      "evidence": "CONTAINER SHIPMENTS: Effective Wed 12/16/2026 to Tue 12/22/2026 the container fuel will be as follows: 62.3% (39.9% average one year ago today) (ODFL 705 TARIFF ONLY",
+      "excerpt": "CONTAINER SHIPMENTS: Effective Wed 12/16/2026 to Tue 12/22/2026 the container fuel will be as follows: 62.3% (39.9% average one year ago today) (ODFL 705 TARIFF ONLY",
+      "feed_id": "1",
+      "hash": "e56e06e735d459003035efc6149578f90a9fef9c4a82c9fbc1dacc43b65a3bb8"
+    },
+    "ltl": {
+      "id": "2",
+      "source": "ltl",
+      "ruleHash": "b19e53c1139a757f4238a574fcf14c6c8ae6b7bfc9e9a866e9679b1687ac89e0",
+      "version": 1,
+      "seq": "1",
+      "value": 40.82,
+      "decimals": 2,
+      "unit": "percent",
+      "observedAt": "1797749546",
+      "startDay": 20810,
+      "endDay": 20816,
+      "evidence": "QUOTE FROM WED 12/23/2026 TO TUE 12/29/2026 LTL SHIPMENTS: 40.82%",
+      "excerpt": "QUOTE FROM WED 12/23/2026 TO TUE 12/29/2026 LTL SHIPMENTS: 40.82%",
+      "feed_id": "2",
+      "hash": "a6c1d1f971f3f6ab95f8794d5d6ca7914ccd05b8a15e38f29aea568bf3ba3b49"
+    },
+    "diesel": {
+      "id": "3",
+      "source": "diesel",
+      "ruleHash": "7f66db5f1a52ea6c7d4712ca3883686a492f5651e6f92ec382e0f55aa489eb63",
+      "version": 1,
+      "seq": "1",
+      "value": 5.015,
+      "decimals": 3,
+      "unit": "usd_gal",
+      "observedAt": "1797749546",
+      "startDay": 0,
+      "endDay": 0,
+      "evidence": "U.S. On-Highway Diesel Fuel Prices* · U.S. · 2026-12-14 · 5.015 USD per gallon",
+      "excerpt": "U.S. On-Highway Diesel Fuel Prices* · U.S. · 2026-12-14 · 5.015 USD per gallon",
+      "feed_id": "3",
+      "hash": "b580d48643d38fbc2a5f5775c3583f889667296940e0176e891ed2acaa8c0881"
+    }
+  },
+  "checks": {
+    "wrongCategory": {
+      "simulationError": 105
+    },
+    "outsidePeriod": {
+      "simulationError": 110
+    },
+    "duplicate": {
+      "simulationError": 101
+    }
+  },
+  "protocol": 30,
+  "payment": {
+    "orderId": "1001",
+    "payer": "GDRLGPJJ34IA3TTEDUEL2RJNZ2Q4IESQR5USPFXMZVYAQFVUN6VJJZDF",
+    "recipient": "GAOBAI6RWANIBI2XSSUB3SQYRIAFEWI36CDEOHEIZH6F5WQM5GHZEDTQ",
+    "base": "10000000000",
+    "amount": "6230000000",
+    "settledAt": "1797749561",
+    "before": "99514602230",
+    "after": "105744602230",
+    "afterDuplicate": "105744602230"
+  }
+}

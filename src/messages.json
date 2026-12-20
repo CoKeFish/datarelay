@@ -1,4 +1,35 @@
 {
+  "Verify source": ["Verificar fuente", "Verificar fonte"],
+  "Checking source…": ["Verificando fuente…", "Verificando fonte…"],
+  "Direct reading unavailable. The site may block browser requests.": [
+    "No se pudo leer la fuente directamente. Es posible que el sitio bloquee consultas del navegador.",
+    "Não foi possível ler a fonte diretamente. O site pode bloquear consultas do navegador."
+  ],
+  "Paste one complete rate with the category and both dates.": [
+    "Pega una tarifa completa con la categoría y ambas fechas.",
+    "Cole uma tarifa completa com a categoria e as duas datas."
+  ],
+  "Could not confirm a current Testnet reading for this rule and date.": [
+    "No se pudo confirmar una lectura vigente en Testnet para esta regla y fecha.",
+    "Não foi possível confirmar uma leitura válida na Testnet para esta regra e data."
+  ],
+  "Different effective dates": [
+    "Las fechas de vigencia son distintas",
+    "As datas de vigência são diferentes"
+  ],
+  "Values differ": ["Los valores son distintos", "Os valores são diferentes"],
+  "Pasted text matches": ["El texto pegado coincide", "O texto colado confere"],
+  "Direct reading matches": ["La lectura directa coincide", "A leitura direta confere"],
+  "Pasted text": ["Texto pegado", "Texto colado"],
+  "Copy the full rate from the carrier page. This check uses your text only.": [
+    "Copia la tarifa completa de la página del transportista. Esta comparación solo usa el texto que pegues.",
+    "Copie a tarifa completa da página da transportadora. Esta comparação usa apenas o texto colado."
+  ],
+  "Compare pasted text": ["Comparar texto pegado", "Comparar texto colado"],
+  "Try a payment with oracle #{id}": [
+    "Probar un pago con el oráculo #{id}",
+    "Testar um pagamento com o oráculo #{id}"
+  ],
   "Recent average: {fee} XLM per reading as of {time}.": [
     "Promedio reciente de {fee} XLM por lectura al {time}.",
     "Média recente de {fee} XLM por leitura em {time}."

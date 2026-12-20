@@ -331,6 +331,11 @@ function App() {
           feeds={data.feeds.filter((f) => created.includes(f.id))}
           busy={busy}
           retry={workspace.publish}
+          pay={(feed) => {
+            select(feed.id)
+            close()
+            go('Playground')
+          }}
           close={close}
           open={details}
         />

@@ -18,7 +18,7 @@ import { Globe } from './Globe'
 import courier from './courier.png'
 import { Brand } from './Relay'
 import receipt from '../contracts/deployments/settlement.json'
-import { sources, examplePages, ODFL } from './sources'
+import { sources, ODFL } from './sources'
 
 function Postmark({ open }: { open: () => void }) {
   return (
@@ -280,7 +280,7 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
                 <button className="create" onClick={() => create('')}>
                   {t('Create oracle')} <ArrowRight />
                 </button>
-                <button className="try" onClick={offline ? demo : () => create(examplePages.rates)}>
+                <button className="try" onClick={offline ? demo : () => create(ODFL)}>
                   <span>
                     <Play />
                   </span>

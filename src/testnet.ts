@@ -30,6 +30,7 @@ import {
   type Feed,
 } from './engine'
 import { encodeSource } from './recipe'
+import { checkRule, type CheckKey } from './source-check'
 import {
   confirmedValue,
   dayNumber,
@@ -314,6 +315,18 @@ export async function confirmedChain(chain: ChainState, origin: Feed): Promise<C
     observedAt: Number(last.observed_at) * 1000,
     tx: seq === chain.seq ? chain.tx : '',
   }
+}
+
+/** Fetch from Stellar RPC directly, without going through the publication service. */
+export async function sourceObservation(chain: ChainState, key: CheckKey, date?: string) {
+  if (chain.registry !== registryId) throw Error('Unknown registry')
+  const client = await connectReader<Registry>(registryId)
+  const id = BigInt(chain.id)
+  const [{ result: feed }, { result: reading }] = await Promise.all([
+    client.get_feed({ id }),
+    date ? client.get_for_day({ id, day: dayNumber(date) }) : client.get_latest({ id }),
+  ])
+  return checkRule(key, chain, feed, toHex(feed.rule.rule_hash), reading, date)
 }
 
 /** The contract identifies orders by number. Derive a stable one from the visible text. */

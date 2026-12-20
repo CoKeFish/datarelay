@@ -3,6 +3,7 @@ import { ArrowUpRight, RefreshCw, ShieldCheck } from 'lucide-react'
 import { canPublish, isManaged, isPublished, meta, offline, type Feed } from '../engine'
 import { contractUrl, shortDate, stamp, txUrl } from '../format'
 import { Val } from './ui'
+import { SourceCheck } from './SourceCheck'
 
 export function ConfirmedReading({ feed }: { feed: Feed }) {
   const { chain } = feed
@@ -82,6 +83,7 @@ export function TestnetPanel({
         </p>
       )}
       <ConfirmedReading feed={feed} />
+      <SourceCheck feed={feed} />
       <p className="hint">{explain(feed)}</p>
       {feed.chainError && (
         <div className="notice error" role="alert">

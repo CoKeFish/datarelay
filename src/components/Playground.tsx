@@ -21,26 +21,27 @@ import { simulationResult, unusedOrder } from '../simulation'
 import { isFreight, sources, type FreightKey, type Key } from '../sources'
 import type { Workspace } from '../useWorkspace'
 import { Evidence, Problem } from './ui'
+import { SourceCheck } from './SourceCheck'
 
 const amountText = (units: bigint) =>
   localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
 const nextDay = (iso: string) => new Date(Date.parse(iso) + 86400000).toISOString().slice(0, 10)
 
 type Order = { id: string; shipment: Key; date: string; amount: string }
-type Payment =
-  | { state: 'busy' }
-  | { state: 'paid'; amount: string; hash: string }
-  | { state: 'refused'; text: string }
+type Payment = { state: 'busy' } | { state: 'refused'; text: string }
 
 /** Settles the same order in the deployed freight contract, with test XLM. */
 function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: Workspace['log'] }) {
   const [payment, setPayment] = useState<Payment>()
+  // Keep the original transaction visible while demonstrating a rejected retry.
+  const [receipt, setReceipt] = useState<{ amount: string; hash: string }>()
   async function pay() {
     setPayment({ state: 'busy' })
     try {
       const { settleOrder, testAccount } = await import('../testnet')
       const { amount, hash } = await settleOrder(feed, order, await testAccount())
-      setPayment({ state: 'paid', amount, hash })
+      setReceipt({ amount, hash })
+      setPayment(undefined)
       log(event(feed, 'Paid on Testnet', `${order.id} · ${amount} XLM`, 'ok'))
     } catch (e) {
       const text = e instanceof Error ? e.message : t('Payment failed.')
@@ -57,17 +58,26 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
         onClick={pay}
       >
         {busy ? <RefreshCw className="spin" /> : <ShieldCheck />}
-        {busy ? t('Waiting for Testnet…') : t('Pay on Testnet with test XLM')}
+        {busy
+          ? t('Waiting for Testnet…')
+          : receipt
+            ? t('Test duplicate payment')
+            : t('Pay on Testnet with test XLM')}
       </button>
       {payment?.state === 'refused' && (
         <div className="notice error" role="alert">
           {t('Contract:')} {label(payment.text)}
         </div>
       )}
-      {payment?.state === 'paid' && (
+      {receipt && (
         <div className="notice" role="status">
-          {t('Paid')} {localizedUnits(payment.amount)} {t('test XLM.')}{' '}
-          <a href={txUrl(payment.hash)} target="_blank" rel="noreferrer">
+          {t('Paid')} {localizedUnits(receipt.amount)} {t('test XLM.')}{' '}
+          {feed.chain && (
+            <span>
+              #{feed.chain.id} · {order.id} ·{' '}
+            </span>
+          )}
+          <a href={txUrl(receipt.hash)} target="_blank" rel="noreferrer">
             {t('View transaction')} <ArrowUpRight size={13} />
           </a>
         </div>
@@ -162,10 +172,20 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
         </h2>
         <label>
           {t('Rate oracle')}
-          <select value={feed.id} onChange={(e) => setSelected(e.target.value)}>
+          <select
+            value={feed.id}
+            onChange={(e) => {
+              const next = list.find((item) => item.id === e.target.value)
+              if (!next) return
+              setSelected(next.id)
+              setShipment(next.key)
+              setDate(next.chain?.confirmed?.start ?? next.readings[0].start ?? '')
+              setAttempt(undefined)
+            }}
+          >
             {list.map((f) => (
               <option key={f.id} value={f.id}>
-                {displayName(f)} · {f.id.slice(-4)}
+                {displayName(f)} · {f.chain ? '#' + f.chain.id : f.id.slice(-4)}
               </option>
             ))}
           </select>
@@ -253,6 +273,7 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
           />
         )}
         <Evidence r={readingFor(feed, date) ?? feed.readings[0]} k={feed.key} />
+        {date && <SourceCheck feed={feed} date={date} />}
         <button className="wide" onClick={viewProof}>
           <ShieldCheck />
           {t('View a previous Testnet payment')}

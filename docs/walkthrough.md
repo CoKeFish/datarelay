@@ -8,17 +8,24 @@ The interface comes in English, Spanish and Brazilian Portuguese: choose **EN / 
 
 ### 1. Create an oracle from a web page
 
-1. Open the [live demo](https://datarelay-stellar.vercel.app) and select **Try an example**. It opens the reference rates of the European Central Bank, the same as pasting `https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html` after **Launch app** and selecting **Suggest data**. DataRelay shows the table of the page under **Tables and lists**: **Euro foreign exchange reference rates · Spot · 29 rows** on December 18, 2026.
-2. Tick the **JPY** row and select **Review data**. To reach another currency, select **Show all 29 rows** or type its code in **What do you want to track?**. The review shows the value, **Checks passed** and the excerpt of the page under **Source evidence**.
+1. Open the [app](https://datarelay-stellar.vercel.app) and choose **Try an example**. The two checkboxes refer to different tariffs from Old Dominion. Leave only **Container · ODFL 705** selected.
+2. Choose **Review data**. Compare the rate and effective dates in **Source evidence** with the carrier's current page. Review the update interval and the largest change you want to allow.
 3. Select **Create and publish**. For a new oracle, keep the tab open through **Prepare**, **Register** and **First reading**. **Published on Stellar Testnet** shows the ID and **View transaction**. For an existing oracle, **Existing oracle found** shows the ID, the web reading and the last confirmed Testnet value separately. **View registry on Stellar** opens the shared registry. To check that specific ID, search for it in **Explore**. If Testnet has no current reading, wait for the next successful publication before consuming the value. **View oracle** opens the detail in either case.
 
 ### 2. Watch an example contract use a reading
 
 Any contract can read an oracle. This example pays the fuel surcharge of a freight order and refuses the orders it should not pay.
 
-1. Open **Payments** in the app and select **Use the public container rate**. In about 10 seconds the page has the rate that the service keeps on Testnet, read from the page of a carrier, and an order ready to pay: 623.00 XLM of surcharge for a base of 1,000 test XLM at 62.30%, the rate of the week of December 16, 2026.
-2. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract answers **Shipment type does not match the selected oracle** and pays nothing. **Expired rate** gets **No published rate covers the service date**.
-3. Choose **Valid order** and pay. The page shows **Paid 623.00 test XLM** and a link to the transaction. Pay the same order again and the contract answers **This order was already paid. Duplicate payment blocked.**
+1. Select **Try a payment with oracle #…** from the publication result. Check the ID under **Rate oracle**. The order starts at 1,000 test XLM and the first day of the selected rate. The December 16, 2026 rate of 62.30% gave 623 test XLM. A later week can differ.
+2. Select **Verify source**. If the site blocks direct browser access, open **Old Dominion** and copy the whole paragraph from **CONTAINER SHIPMENTS** through **ODFL 705 TARIFF ONLY**. Select **Compare pasted text**. The comparison reports the Testnet sequence, rate and dates. Review any difference before paying.
+3. Choose **Wrong category** and select **Pay on Testnet with test XLM**. The contract refuses a mismatched shipment. **Expired rate** selects a day outside the displayed period.
+4. Choose **Valid order** and pay. Check the order ID, oracle ID and transaction link. **Test duplicate payment** retries the same order. A stored receipt prevents a second transfer.
+
+### Check a source independently
+
+The browser can read the container and LTL presets, Coinbase XLM/USD and the New York temperature directly. It sends no cookies. It requests the rule and reading from Stellar RPC. The check rejects changed rules, missing readings and mismatched categories or dates. A matching number is a point-in-time comparison. It cannot prove the original website response or prevent a later change. A pasted comparison stays in the browser and only checks the supplied text. Neither check signs transactions or changes the contract's trust model.
+
+For a currency example, paste the [European Central Bank rate table](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) into **Create oracle**, select **Suggest data** and choose **JPY**. Verify the heading and row before publishing.
 
 Paying needs a key, so the page keeps a test account in the local storage of this browser. It controls only worthless Testnet funds. Never send real funds to it.
 
@@ -46,7 +53,7 @@ These examples record runs of the live demo from December 17 to 20, 2026. The Da
 | A whole table from its data address. The composite "Stellar assets" holds the prices of XLM, USDC and AQUA | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/0d93c06069e5ae593de5ca8d150d7f19d1e8f3c5559bbc157248ecf1a0478fa9) |
 | Several addresses under one ID. The composite "Game prices" reads three Steam addresses, and `get_group_latest` returned the three prices in one call | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/12eb1fc5cd9e4c057aad20dd61f1093d24e8caef97091d9357dc077451df0386) |
 | Updates with nobody on the page. We asked for "XLM payments" once. On December 18, 2026 at 01:10 UTC the service signed [its reading number 21](https://stellar.expert/explorer/testnet/tx/0415ab87937f0f413b5aafcbaa6003e94cab0ecdaff03277fd33113ed1bfd15d) | [Every transaction of the service account](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) |
-| Created and published in one step. Oracle number 72, "JPY", comes from the page of the European Central Bank by the steps of [the walkthrough](#1-create-an-oracle-from-a-web-page) | [First publication](https://stellar.expert/explorer/testnet/tx/b8aa847533c50b1c6dac7fb21257597623bd15f3875c459972f4f8f17f63c3da) |
+| Created and published in one step. Oracle number 72, "JPY", comes from the page of the European Central Bank by the steps of [the currency example](#check-a-source-independently) | [First publication](https://stellar.expert/explorer/testnet/tx/b8aa847533c50b1c6dac7fb21257597623bd15f3875c459972f4f8f17f63c3da) |
 | A payment from the **Payments** page. Oracle number 73 holds the container rate. The contract refused a wrong category and a date outside the rate period, paid 623 test XLM for a valid order and refused to pay it twice | [Rate published](https://stellar.expert/explorer/testnet/tx/4d90cfadd7377e4e8f4b149e0fdd827e21a50c199fcc087738cf0d1ff8a999ca) · [Payment](https://stellar.expert/explorer/testnet/tx/b5f66003017304ff251418957fc14d61c0f20d24f02f66340a1d9caf28c57ec6) |
 | A whole list in one oracle. **Select all** on three rates of a JSON address gave composite number 8, "rates per USD" | [Three readings in one transaction](https://stellar.expert/explorer/testnet/tx/dbfc6386c08393d4f7bff1190388c718b2cb325232544897b48b8ae56949ad5e) |
 | A public oracle with no account. The service registered oracle number 201 from the page of the European Central Bank and owns it. The browser held no key | [First publication](https://stellar.expert/explorer/testnet/tx/ffbdada62844575dcce41e9d58375ab8eafb8a3e3ad99f0afc0f806ed043745b) |

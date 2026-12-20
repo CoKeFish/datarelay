@@ -14,7 +14,7 @@ import {
   webDecimals,
   type Origin,
 } from '../rule'
-import { intervalName, periods, type Reading } from '../sources'
+import { intervalName, periods, isFreight, type Reading } from '../sources'
 import { referenceUrl, tolerance } from '../alternatives'
 import { Evidence, Help, Val } from './ui'
 
@@ -100,7 +100,10 @@ function DraftRow({
           })}
         </p>
       )}
-      <details className="flow-more" open={invalid || undefined}>
+      <details
+        className="flow-more"
+        open={invalid || (!multiple && isFreight(origin.key)) || undefined}
+      >
         <summary>
           {multiple ? t('Details and name') : t('Source evidence')} ·{' '}
           {reading.sample ? t('Sample') : info.org}
