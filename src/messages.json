@@ -764,9 +764,9 @@
   "{n} recent readings": ["{n} lecturas recientes", "{n} leituras recentes"],
   "{n} of {max} selected": ["{n} de {max} seleccionados", "{n} de {max} selecionados"],
   "Exchange rates": ["Divisas", "Câmbio"],
-  "Paste any public page or API address. Select the numbers your contract needs.": [
-    "Pega la URL de una página o API pública y elige los datos que necesita tu contrato.",
-    "Cole a URL de uma página ou API pública e escolha os dados de que seu contrato precisa."
+  "Paste any public page or API address. AI finds the numbers that matter, and you choose the ones your contract needs.": [
+    "Pega la dirección de cualquier página o API pública. La IA encuentra los números que importan y tú eliges los que necesita tu contrato.",
+    "Cole o endereço de qualquer página ou API pública. A IA encontra os números que importam e você escolhe os que seu contrato precisa."
   ],
   "Paste any public HTTPS page or JSON address, or choose a preset. DataRelay lists the numbers it finds in tables, text and JSON. Each one you select becomes an oracle. Units are labels you supply.": [
     "Pega una URL HTTPS pública o elige una fuente. DataRelay encuentra cifras en tablas, texto y JSON. Define las unidades y crea oráculos independientes o uno compuesto.",

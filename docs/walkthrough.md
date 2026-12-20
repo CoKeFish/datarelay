@@ -144,7 +144,7 @@ For offline use, open `dist/index.html` directly in a modern browser. That copy 
 
 ### Run the service and the browser too
 
-These commands start everything the hosted demo has. Use one terminal for each `node` command.
+These commands start the page, its API, the publishing service and the browser, with no keys to set up. Two things of the hosted demo need keys of your own. [The AI agent](hosting.md#the-agent) is one: without it, fixed rules suggest and name the numbers, and the same page always gives the same suggestions. [Deposits](hosting.md#deposits-that-pay-for-updates) are the other. Use one terminal for each `node` command.
 
 ```bash
 npm run server:build

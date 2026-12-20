@@ -14,7 +14,7 @@ A Soroban contract cannot open a web page. A team that needs an exchange rate, a
 
 Copying the number is not enough either. On December 17, 2026 one [carrier page](https://www.odfl.com/us/en/resources/fuel-surcharge.html) showed two fuel surcharges, 62.30% and 40.82%, for different shipments and weeks. On a 1,000 XLM order, the wrong row changes the surcharge by **214.80 XLM**. We have no report of a customer losing that amount. [The evidence](docs/problem-evidence.md) covers 10 public repositories.
 
-With DataRelay you paste the address. An AI agent finds the numbers that matter on the page and gives their names and units. You pick one, check it and publish. The service keeps it updated, and withholds it when the page changes or stops answering.
+With DataRelay you paste the address. An AI agent finds the numbers that matter on the page and gives their names and units. You pick one, check it and publish. The service keeps it updated. When the page changes or stops answering, it publishes nothing new, and a contract gets nothing once the last reading expires.
 
 ## Try it in 2 minutes
 
@@ -87,7 +87,7 @@ npm ci
 npm run dev
 ```
 
-`npm run lint`, `npm test` and `npm run build` check the app. Scheduled updates and pages drawn by scripts need [the service and the browser](docs/walkthrough.md#run-the-service-and-the-browser-too). See also the [architecture](docs/architecture.md) and the [hosting guide](docs/hosting.md).
+`npm run lint`, `npm test` and `npm run build` check the app. It works without the AI agent: fixed rules suggest the numbers instead, the same ones every time. Scheduled updates, passkeys and pages drawn by scripts need [the service and the browser](docs/walkthrough.md#run-the-service-and-the-browser-too). See also the [architecture](docs/architecture.md) and the [hosting guide](docs/hosting.md).
 
 ### Build and verify the contracts
 

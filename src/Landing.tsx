@@ -117,7 +117,9 @@ function Delivery({ create, proof }: Pick<Props, 'create' | 'proof'>) {
           <div>
             <h3>{t('Pick a source')}</h3>
             <p>
-              {t('Paste any public page or API address. Select the numbers your contract needs.')}
+              {t(
+                'Paste any public page or API address. AI finds the numbers that matter, and you choose the ones your contract needs.',
+              )}
             </p>
           </div>
         </li>
