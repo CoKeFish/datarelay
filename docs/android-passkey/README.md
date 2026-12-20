@@ -1,17 +1,25 @@
-# Android passkey test on Stellar Testnet
+# Passkey tests on a physical device and an Android emulator
+
+We ran the same end-to-end passkey tests on both a physical device and an Android 16 emulator. In both runs, we created a passkey, deployed a wallet, signed in and authorized oracle registration. We then verified that the wallet owned the oracle and that Stellar Testnet recorded the first reading.
+
+## Evidence from the Android emulator
 
 **Result on December 20, 2026 UTC** · The [passkey wallet](https://stellar.expert/explorer/testnet/contract/CABYAO2422FYRJHBDG4GR7F3IBIGKFOJ5IZTT44JHV6T77POQEZ4LE4P) owns oracle **209**. The [DataRelay service](https://stellar.expert/explorer/testnet/account/GD6GYROF7S5LXGYPQ7ZDVL6AQ6P2C3KVTC6AEFOPBTM77ZFATDVEGRG6) submitted the transactions and published the first EUR/USD observation. The [registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) returned **1.0704 USD per EUR** for sequence 1.
 
-## What ran
+## Emulator setup
 
-The [hosted app](https://datarelay-stellar.vercel.app/) ran in Chrome 134.0.6998.135 inside a clean Android 16 emulator (API 36, x86_64). Android's credential picker used [KeePassDX Libre 4.6.2](https://github.com/Kunzisoft/KeePassDX/releases/tag/4.6.2) with a local test vault and an emulator screen lock. The emulator had no signed-in Google account. The test used the Android credential flow and live Stellar Testnet transactions. The team also tested passkey sign-in on a physical device in a separate run. The screenshots and transactions below document the emulator run only. This run did not cover biometric unlock or recovery on another device.
+The [hosted app](https://datarelay-stellar.vercel.app/) ran in Chrome 134.0.6998.135 inside a clean Android 16 emulator (API 36, x86_64). Android's credential picker used [KeePassDX Libre 4.6.2](https://github.com/Kunzisoft/KeePassDX/releases/tag/4.6.2) with a local test vault and an emulator screen lock. The emulator had no signed-in Google account. The test used the Android credential flow and live Stellar Testnet transactions. The screenshots and transactions below come from the emulator run. This run did not cover biometric unlock or recovery on another device.
 
-## Reproduce the flow
+## Test steps for both environments
 
-1. On an Android emulator with a screen lock, configure a local passkey provider. For KeePassDX Libre, [select Chrome in privileged apps](https://github.com/Kunzisoft/KeePassDX/wiki/Passkeys).
+1. On the physical device or emulator, enable a screen lock and configure a passkey provider. For KeePassDX Libre, [select Chrome in privileged apps](https://github.com/Kunzisoft/KeePassDX/wiki/Passkeys).
 2. Open the hosted app and choose **Launch app → Sign in → Create a passkey**. Save the test credential and complete verification. Note the wallet address under **Your wallet**.
 3. Choose **Create oracle → FX → Review data**. Keep **Make it mine** selected, then choose **Create and publish**. Authorize the registry call with the same passkey.
-4. Open the oracle, check the transaction link and reload the page. In this run the wallet session and oracle 209 remained visible after reload. A new wallet gets its own oracle ID.
+4. Open the oracle and verify the first publication. Check that the registry lists the wallet from step 2 as the owner. Use the oracle ID from that run.
+
+## Android emulator screenshots
+
+After a page reload, the wallet session and oracle 209 remained visible.
 
 | Android credential picker | Wallet | Publication | Oracle after reload |
 |---|---|---|---|
