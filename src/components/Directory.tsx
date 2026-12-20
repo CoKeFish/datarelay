@@ -81,6 +81,7 @@ function Snippet({ text }: { text: string }) {
 }
 
 function Detail({
+  studio,
   row: { item, copies },
   registry,
   service,
@@ -89,6 +90,7 @@ function Detail({
   close,
 }: {
   row: Row
+  studio: (id: string) => void
   registry: string
   service?: string
   /** Whether this server takes deposits that pay for updates. */
@@ -118,6 +120,9 @@ function Detail({
           {label(state(item, now))}
         </span>
       </div>
+      <button className="wide flat" onClick={() => studio(String(item.id))}>
+        Oracle Studio <ChevronRight />
+      </button>
       <dl className="facts">
         {about.url && (
           <>
@@ -196,7 +201,15 @@ function Detail({
 }
 
 /** Every oracle of the registry, for anyone: no account and no key. */
-export function Directory({ now, wallet }: { now: number; wallet?: string }) {
+export function Directory({
+  now,
+  wallet,
+  studio,
+}: {
+  now: number
+  wallet?: string
+  studio: (id: string) => void
+}) {
   const [list, setList] = useState<List>()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -360,6 +373,7 @@ export function Directory({ now, wallet }: { now: number; wallet?: string }) {
       {open && list && (
         <Detail
           row={open}
+          studio={studio}
           registry={list.registry}
           service={service}
           deposits={deposits}

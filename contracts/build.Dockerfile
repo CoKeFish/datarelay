@@ -7,4 +7,4 @@ COPY --chown=stellar:stellar contracts/ contracts/
 RUN rustc --version | grep '^rustc 1\.95\.0 ' && stellar contract build --locked --manifest-path contracts/Cargo.toml
 
 FROM scratch
-COPY --from=compiler /workspace/contracts/target/wasm32v1-none/release/datarelay_*.wasm /
+COPY --from=compiler /workspace/contracts/target/wasm32v1-none/release/datarelay_registry.wasm /workspace/contracts/target/wasm32v1-none/release/datarelay_freight.wasm /workspace/contracts/target/wasm32v1-none/release/datarelay_reader.wasm /

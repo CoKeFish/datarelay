@@ -6,7 +6,7 @@
 
 [![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://datarelay-stellar.vercel.app)
 
-On December 17, 2026, [Old Dominion](https://www.odfl.com/us/en/resources/fuel-surcharge.html) showed two fuel surcharges on one page: 62.30% for containers and 40.82% for less-than-truckload shipments ([saved readings](contracts/deployments/settlement.json)). On a 1,000 XLM base, choosing the wrong row changes the surcharge by **214.80 XLM**.
+On December 17, 2026, [Old Dominion](https://www.odfl.com/us/en/resources/fuel-surcharge.html) showed two fuel surcharges on one page: 62.30% for ODFL 705 containers on December 16–22 and 40.82% for less-than-truckload shipments on December 23–29 ([saved readings](contracts/deployments/settlement.json)). On a 1,000 XLM base, choosing the wrong row changes the surcharge by **214.80 XLM**.
 
 DataRelay lets you choose the row, check it against the page and publish a rule that a Soroban contract can read. The [freight example](contracts/freight/src/lib.rs) pays only with the rate of the right row and week. The same works for exchange rates, store prices or any other public number.
 
@@ -14,16 +14,12 @@ Built for [Build Your Bridge](https://demo.stellarpassport.xyz/hackathons/build-
 
 ## Try it in 2 minutes
 
-1. Open the [live demo](https://datarelay-stellar.vercel.app) and choose **Try an example**. DataRelay opens the European Central Bank’s exchange rate table. The interface supports English, Spanish and Brazilian Portuguese.
-2. Select **JPY** and then **Review data**. Check the row and column against **Source evidence**, and choose how often to check it and the largest change to accept.
-3. Choose **Create and publish** and keep the tab open. A new oracle shows **View transaction**. If someone created it before, you see **Existing oracle found**, its confirmed value and **View last publication**, the transaction that published that value. Save the oracle ID for your contract.
-4. Open **Explore** to see the latest reading, owner and source. To own a new oracle yourself, choose **Sign in**, create a passkey and select **Make it mine** during review. Without a passkey the service owns the public oracle.
+1. Choose **Try an example** in the [app](https://datarelay-stellar.vercel.app). Keep **Container · ODFL 705** selected and choose **Review data**. Check the tariff and both dates in **Source evidence**.
+2. Select **Create and publish**. If the service finds an existing oracle, compare the web reading with its last confirmed value. Choose **Try a payment with oracle #…** and check that **Rate oracle** shows the same ID.
+3. Choose **Verify source**. The browser compares the carrier's rate and dates with the reading for the service day on Stellar. If the carrier blocks the request, open its page and paste the complete rate into the local comparison. The result identifies pasted text explicitly.
+4. Choose **Wrong category** and **Pay on Testnet with test XLM**. The order should fail. Choose **Valid order**, pay and open the receipt. Select **Test duplicate payment** to see the contract refuse the same order twice.
 
-### Try a payment
-
-In **Payments**, select **Use the public container rate**. Choose **Wrong category**, then **Pay on Testnet with test XLM**. The contract should refuse the order. Try **Valid order** and repeat the payment. The second attempt should fail because the contract has already stored the receipt.
-
-The browser keeps a disposable Testnet account for this example: never send real funds to it. The [full walkthrough](docs/walkthrough.md) covers composite oracles, pages drawn by scripts and deposits.
+The browser uses a disposable account. Never send real funds to it. The [walkthrough](docs/walkthrough.md) also covers currency tables, passkeys and deposits.
 
 ## Proof on Testnet
 
@@ -37,6 +33,10 @@ The browser keeps a disposable Testnet account for this example: never send real
 **Stellar Testnet** · [Oracle Registry](https://stellar.expert/explorer/testnet/contract/CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY) · [Example consumer contract](https://stellar.expert/explorer/testnet/contract/CB5XF653C36LJJOD4R5ZNFEVEAZC7PNRRQXNKVK223BPEPWTVKXVSBK4)
 
 The [deployment record](contracts/deployments/bridge.json) lists the contract IDs, WASM hashes and rules. The [evidence tables](docs/walkthrough.md#proof-on-testnet) link to individual transactions. These are historical results. Live values and network fees change.
+
+### Reproduce a payment from the Docker build
+
+A [separate Testnet deployment](contracts/deployments/reproducible.json) runs the pinned Registry and Freight binaries. It [paid 623 test XLM](https://stellar.expert/explorer/testnet/tx/b6a5e453befb11f1e674226af6b5ac379df27d45e3ce4c9f8b0002e79bd44395) and [rejected a duplicate](https://stellar.expert/explorer/testnet/tx/d9df3fd5e1afae96556cd878e6c0f3e5e99577a92b829e9e7c52c2903d513edc). Run `npm run contracts:reproduce` and `npm run contracts:compare` to compare both files byte for byte with Testnet. The app retains the original registry and its feed IDs. Its [historical build difference](contracts/DEPLOY.md#reproducible-build) remains documented.
 
 ## Evidence of the problem
 
@@ -79,6 +79,12 @@ let Some(reading) = registry.get_latest(&feed) else {
 ```
 
 The [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK) read oracle 72: [172.87 yen per euro](https://stellar.expert/explorer/testnet/tx/82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575). It is byte for byte the pinned Docker build, which `npm run contracts:reproduce` repeats. Copy it with the [client of the registry](contracts/interface/src/lib.rs).
+
+## Oracle Studio
+
+Run the app locally and open `/#studio` to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
+
+For oracle 208, the [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) left 62.30% pending. The [second vote](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56) met the two-of-three threshold. One test runner controlled all three publisher accounts. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).
 
 ## What is real and what is not
 

@@ -1669,3 +1669,26 @@ h3.upkeep {
 .field-tools + button.add-address {
   margin-top: 0;
 }
+.source-check {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.source-check textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  margin: 6px 0;
+}
+.source-check .notice {
+  display: grid;
+  gap: 4px;
+}

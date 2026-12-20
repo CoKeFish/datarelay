@@ -47,12 +47,22 @@ function recordField(name, field) {
 }
 
 /** Install a throwaway project whose owner and publisher keys are never stored. */
-async function disposableProject() {
+async function disposableProject(reproducible) {
   const owner = memorySigner()
   const publisher = memorySigner()
-  await Promise.all([fund(owner.address), fund(publisher.address)])
   const template = makeTemplate('demo', ['container', 'ltl', 'diesel'])
-  const project = describe(template, owner.address, publisher.address)
+  const project = describe(
+    template,
+    owner.address,
+    publisher.address,
+    reproducible ? 'contracts/target/reproducible' : undefined,
+  )
+  if (reproducible) {
+    const hashes = load('contracts/build-hashes.json')
+    for (const [name, artifact] of Object.entries(project.contracts))
+      assert.equal(artifact.wasm, hashes[name], 'Unexpected Docker build for ' + name)
+  }
+  await Promise.all([fund(owner.address), fund(publisher.address)])
   await installContracts(project, owner, true, record)
   const feeds = await installFeeds(project, owner, true, record)
   const captures = await publishReadings(project, feeds, publisher, record)
@@ -132,12 +142,25 @@ async function settle({ consumer, read, owner }) {
 }
 
 async function main() {
+  assert(
+    process.argv.length === 2 ||
+      (process.argv.length === 3 && ['--installed', '--reproducible'].includes(process.argv[2])),
+    'Invalid Testnet demo arguments',
+  )
   const installed = process.argv[2] === '--installed'
+  const reproducible = process.argv[2] === '--reproducible'
   proof.protocol = (await assertTestnet()).protocolVersion
-  const project = await (installed ? installedProject() : disposableProject())
+  const project = await (installed ? installedProject() : disposableProject(reproducible))
   proof.contracts = project.contracts
   await settle(project)
-  save(installed ? '.stellar/deployments/settlement.json' : 'dist/testnet-proof.json', proof)
+  save(
+    reproducible
+      ? 'contracts/target/reproducible-proof.json'
+      : installed
+        ? '.stellar/deployments/settlement.json'
+        : 'dist/testnet-proof.json',
+    proof,
+  )
 }
 main().catch((error) => {
   console.error(error.message ?? String(error))

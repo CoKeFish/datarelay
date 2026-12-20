@@ -7,7 +7,7 @@ import { label, t } from '../i18n'
 import { ModalBox, Val } from './ui'
 import { Delivery } from './Delivery'
 import { host, type PublicationStages } from '../useWorkspace'
-import { intervalName } from '../sources'
+import { intervalName, isFreight } from '../sources'
 
 type Props = {
   stages: PublicationStages
@@ -15,6 +15,7 @@ type Props = {
   busy: string[]
   retry: (feed: Feed) => void
   open: (feed: Feed) => void
+  pay: (feed: Feed) => void
   close: () => void
 }
 
@@ -36,7 +37,7 @@ function ElapsedTime() {
   )
 }
 
-export function Publication({ feeds, busy, stages, retry, open, close }: Props) {
+export function Publication({ feeds, busy, stages, retry, open, pay, close }: Props) {
   const running = feeds.some((f) => busy.includes(f.id))
   const pending = feeds.filter((f) => !f.chain?.reused && !isPublished(f))
   const reused = feeds.filter((f) => f.chain?.reused).length
@@ -173,6 +174,11 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
                 {host(f)} <ArrowUpRight size={15} />
               </a>
             )}
+            {!running && isFreight(f.key) && f.chain && isPublished(f) && (
+              <button className="wide primary" onClick={() => pay(f)}>
+                {t('Try a payment with oracle #{id}', { id: f.chain.id })}
+              </button>
+            )}
             {feeds.length > 1 && pending.includes(f) && !batch && (
               <small>{f.chain ? t('Registered · awaiting first reading') : t('Pending')}</small>
             )}
@@ -206,7 +212,11 @@ export function Publication({ feeds, busy, stages, retry, open, close }: Props) 
         </button>
       ) : (
         <button
-          className={pending.length ? 'wide' : 'wide primary'}
+          className={
+            pending.length || feeds.some((f) => isFreight(f.key) && isPublished(f))
+              ? 'wide'
+              : 'wide primary'
+          }
           onClick={() => (feeds.length === 1 ? open(feeds[0]) : close())}
         >
           {!pending.length && <Check />}

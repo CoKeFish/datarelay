@@ -18,6 +18,11 @@ jobs:
         with:
           node-version: 22
       - run: npm run contracts:reproduce
+      - name: Compare the Docker artifacts with the parallel Testnet deployment
+        if: github.event_name == 'push'
+        run: |
+          npm ci --ignore-scripts
+          npm run contracts:compare
 
   web:
     runs-on: ubuntu-latest

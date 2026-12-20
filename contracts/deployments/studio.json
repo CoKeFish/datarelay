@@ -1,0 +1,68 @@
+{
+  "network": "Testnet",
+  "registry": "CCLEUK3KJA33ZSOJCCDGVA4NJASP23DBMCBUKWOK23MQDPRJASLCQLTY",
+  "contract": "CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC",
+  "wasm": "b534cd10167e739f5c723447e2cd4f085ab84b90061cd47999f006c724137762",
+  "example": {
+    "owner": "GDUKU6N5UMAQAKOA23AAMX5UZXCBZNEKMGITN4F6U76FF4RCNVFXAGWS",
+    "id": "208"
+  },
+  "policy": {
+    "feeds": [
+      "208"
+    ],
+    "versions": [
+      1
+    ],
+    "tolerance": "0",
+    "minimum": "0",
+    "maximum": "10000",
+    "max_age": "259200",
+    "skew": "3600",
+    "publishers": [
+      "GBTPLLYRK5ICZD3RJXRTRUPKPZWCNZOMWCJ7HFZ4RYVYSZVWLN75WD7T",
+      "GCURKIUVNRMEPTOJF7TWVPDKUK4U7NENBC4BLNBYDAVHH7U5RQPPZFFO",
+      "GCAGAW6NVG76AHTHPTL2JSTJXPHZBSFSF7N7XV4XTOIZV5HVW77MUZWR"
+    ],
+    "threshold": 2
+  },
+  "candidate": {
+    "revision": 1,
+    "sequences": [
+      "1"
+    ],
+    "value": "6230"
+  },
+  "transactions": [
+    {
+      "label": "studioUpload",
+      "hash": "96a67cb8e683b3f5924f3ca86cc345694b39cfedbcf454ef55109556969a3532",
+      "ledger": 6345395
+    },
+    {
+      "label": "studioDeploy",
+      "hash": "697d6aee53535e6f8d2508f26129a6c84e1517faa687891dc4e50596ad0a69d8",
+      "ledger": 6345396
+    },
+    {
+      "label": "configure",
+      "hash": "d230f991bfb30694cf6c171ec0a337e8331c73be1280eb70aff804ee5ecd0679",
+      "ledger": 6345397
+    },
+    {
+      "label": "first",
+      "hash": "84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657",
+      "ledger": 6345398
+    },
+    {
+      "label": "second",
+      "hash": "42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56",
+      "ledger": 6345399
+    }
+  ],
+  "simulationErrors": {
+    "unlisted": 204,
+    "duplicate": 206
+  },
+  "note": "Three disposable keys controlled by one test runner. Two signed votes released the recorded sequence. No keys were retained."
+}

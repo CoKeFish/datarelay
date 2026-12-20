@@ -35,11 +35,11 @@ function specFor(field, publisher) {
 }
 
 /** Addresses and rules of a project. Nothing is sent to the network. */
-export function describe(template, owner, publisher) {
+export function describe(template, owner, publisher, directory) {
   assert.notEqual(owner, publisher)
   const { project, freight, feeds } = template
-  const registry = instance(project, 'registry', owner)
-  const consumer = freight ? instance(project, 'freight', owner) : null
+  const registry = instance(project, 'registry', owner, directory)
+  const consumer = freight ? instance(project, 'freight', owner, directory) : null
   const contracts = [registry, consumer].filter(Boolean)
   return {
     owner,
