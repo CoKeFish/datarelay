@@ -90,6 +90,12 @@ const skip = new Set(
     'el la los las un una para de del en y a que es quiero saber cual me muestra dame cuanto por o os as um uma do dos da das em qual quero saber the of in a an for to show me what is how much',
   ),
 )
+/** Words of a title that say nothing of its subject. */
+const filler = new Set(
+  words(
+    'and the for with from your you are com org net www con los las del por una para uma dos das',
+  ),
+)
 const metadata =
   /\b(id|timestamp|version|updated|created|year|date|time|page|offset|precision|decimals|latitude|longitude|index|rank|height|width|copyright|phone|zip)\b/
 const useful =
@@ -108,6 +114,9 @@ const fieldName = (s: string, lang: number) =>
       .join(' '),
   )
 
+/** The currencies and coins whose name beside a value on display makes it a price. */
+const currencies =
+  /\b(usd|eur|gbp|jpy|cop|ars|mxn|brl|clp|pen|try|cad|aud|chf|cny|inr|btc|eth|xlm|usdc|usdt)\b/
 /** A number next to the name of a month is part of a date. */
 const months =
   /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|january|february|march|april|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|janeiro|fevereiro|marco|maio|junho|julho|setembro|outubro|novembro|dezembro)$/
@@ -115,6 +124,8 @@ const months =
 const relevant = 8
 /** A unit and a name that says what the number is. */
 const named = 22
+/** How far a price shown in a box of its own moves ahead of the other numbers. */
+const onDisplay = 16
 /** One oracle holds this many numbers at most. Never suggest more than fit. */
 export const most = 8
 
@@ -172,7 +183,8 @@ export function guidanceFor(found: Inspection, language: string, request = ''): 
     return { name: fieldName(key, lang) || label, detail }
   })
   const lists = listsOf(found, fields, lang)
-  return { request, fields, lists, suggestions: suggest(found.candidates, fields, lists, request) }
+  const suggestions = suggest(found.candidates, fields, lists, request, found.title)
+  return { request, fields, lists, suggestions }
 }
 
 /**
@@ -253,7 +265,7 @@ export function listsOf(found: Inspection, fields: FieldDescription[], lang = 0)
       }
     }
   })
-  const scores = scoresOf(found.candidates, fields)
+  const scores = scoresOf(found.candidates, fields, found.title)
   return [...groups.values()]
     .filter((group) => group.rows.length > 1)
     .map((group) => ({
@@ -264,11 +276,16 @@ export function listsOf(found: Inspection, fields: FieldDescription[], lang = 0)
     .map(({ group: { name, column, rows, labels } }) => ({ name, column, rows, labels }))
 }
 
-type Scored = { index: number; score: number; primary: string[]; all: string[] }
+/** `lead` only orders: it never makes a number worth suggesting by itself. */
+type Scored = { index: number; score: number; lead: number; primary: string[]; all: string[] }
 /** How much each number looks like data someone would track, before any request. */
-function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[] {
+function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = ''): Scored[] {
   const first = candidates.find((c) => c.locator.kind === 'offer')?.locator
-  return candidates.map(({ label, unit, evidence, locator, value }, index) => {
+  // What the page is about, in its own words.
+  const subject = new Set(
+    words(title).filter((word) => word.length > 2 && !skip.has(word) && !filler.has(word)),
+  )
+  return candidates.map(({ label, unit, evidence, locator, value, alone }, index) => {
     const field = fields[index]
     // In running text only the words right next to the number describe it.
     const near =
@@ -301,10 +318,21 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[]
     const money =
       locator.kind === 'text' &&
       /^[-−]?[$€£¥]/.test(evidence.slice(locator.before.length).trimStart())
+    // So is a number in a box of its own after the name of a currency: "USD … 337.76".
+    // A count beside the name of a coin is whole. A price rarely is.
+    const quoted =
+      alone === true &&
+      locator.kind === 'text' &&
+      !Number.isInteger(value) &&
+      currencies.test(words(locator.before).slice(-4).map(token).join(' '))
+    const cash = money || quoted || (Boolean(unit) && unit !== '%')
     let score =
       (useful.test(keys) ? 14 : inherited ? 10 : 0) +
-      (unit || money ? 8 : 0) +
+      (unit || cash ? 8 : 0) +
       (locator.kind === 'table' ? 8 : 0)
+    // A price on display comes before a figure that a sentence mentions, and a number
+    // beside the words of the title before one about something else.
+    const lead = (alone && cash ? onDisplay : 0) + (near.some((word) => subject.has(word)) ? 8 : 0)
     if (locator.kind === 'offer') {
       score += 40 + (sameOffer(first, locator) ? 32 : 0)
       if (locator.metric === 'price') {
@@ -320,7 +348,7 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[]): Scored[]
       all.push('rate', 'price')
     }
     if (key === 'amount' && locator.kind === 'json' && locator.path.length === 1) score -= 3
-    return { index, score, primary, all }
+    return { index, score, lead, primary, all }
   })
 }
 const sameOffer = (first: Locator | undefined, locator: Locator) =>
@@ -333,13 +361,18 @@ function isDate(locator: Locator & { kind: 'text' }, value: number, unit: string
   return !unit && Number.isInteger(value) && value >= 1900 && value <= 2100
 }
 
-function rank(candidates: Candidate[], fields: FieldDescription[], request: string) {
+function rank(
+  candidates: Candidate[],
+  fields: FieldDescription[],
+  request: string,
+  title?: string,
+) {
   const query = words(request)
     .filter((w) => !skip.has(w))
     .map(token)
   if (request.includes('%')) query.push('%')
-  const ranked = scoresOf(candidates, fields)
-    .map(({ index, score, primary, all }) => {
+  const ranked = scoresOf(candidates, fields, title)
+    .map(({ index, score, lead, primary, all }) => {
       let hits = 0
       for (const term of query) {
         const weight = primary.includes(term)
@@ -356,10 +389,10 @@ function rank(candidates: Candidate[], fields: FieldDescription[], request: stri
           hits++
         }
       }
-      return { index, score, hits }
+      return { index, score, lead, hits }
     })
     .filter((row) => !query.length || row.hits > 0)
-    .sort((a, b) => b.hits - a.hits || b.score - a.score || a.index - b.index)
+    .sort((a, b) => b.hits - a.hits || b.score + b.lead - (a.score + a.lead) || a.index - b.index)
   return {
     searching: query.length > 0,
     ranked: ranked.filter((row) => row.hits === ranked[0].hits),
@@ -367,8 +400,13 @@ function rank(candidates: Candidate[], fields: FieldDescription[], request: stri
 }
 
 /** Rank indices, never reorder the actual list. Expose even low-scoring metadata on explicit search. */
-export function rankFields(candidates: Candidate[], fields: FieldDescription[], request: string) {
-  return rank(candidates, fields, request).ranked.map((row) => row.index)
+export function rankFields(
+  candidates: Candidate[],
+  fields: FieldDescription[],
+  request: string,
+  title?: string,
+) {
+  return rank(candidates, fields, request, title).ranked.map((row) => row.index)
 }
 
 /**
@@ -380,8 +418,10 @@ export function suggest(
   fields: FieldDescription[],
   lists: DataList[],
   request: string,
+  /** The title of the page, which says what it is about. */
+  title?: string,
 ) {
-  const { searching, ranked } = rank(candidates, fields, request)
+  const { searching, ranked } = rank(candidates, fields, request, title)
   // The only number of a page is the one to offer, unless it is a date or the like: the
   // year in the footer of a page that draws everything else with scripts.
   if (!searching && candidates.length === 1) return ranked[0].score >= 0 ? [0] : []

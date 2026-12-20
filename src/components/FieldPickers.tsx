@@ -52,10 +52,14 @@ export function FoundNumbers({
   )
   const lists = useMemo(() => guidance?.lists ?? [], [guidance])
   const searching = Boolean(query.trim())
-  const results = useMemo(() => rankFields(candidates, fields, query), [candidates, fields, query])
+  const { title } = found
+  const results = useMemo(
+    () => rankFields(candidates, fields, query, title),
+    [candidates, fields, query, title],
+  )
   const suggestions = useMemo(
-    () => suggest(candidates, fields, lists, query),
-    [candidates, fields, lists, query],
+    () => suggest(candidates, fields, lists, query, title),
+    [candidates, fields, lists, query, title],
   )
   const inLists = useMemo(() => new Set(lists.flatMap((group) => group.rows)), [lists])
   const others = suggestions.filter((i) => !inLists.has(i))

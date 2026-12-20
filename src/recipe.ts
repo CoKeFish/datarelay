@@ -47,6 +47,8 @@ export type Candidate = {
   /** A guess from the symbol next to the number. The owner can change it. */
   unit: string
   spot?: Spot
+  /** The number is the whole text of its element: a value on display, not a mention. */
+  alone?: true
 }
 /** An address that a page asked for its data, and how many numbers it holds. */
 export type PageData = { url: string; numbers: number }

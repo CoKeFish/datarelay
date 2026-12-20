@@ -244,14 +244,39 @@ function fromOffers($: CheerioAPI) {
   return offers
 }
 
+/** A box that holds a number on display has little else: a label, a sign, a change. */
+const aloneWithin = 60
+/** An invisible character put before a number that is the whole text of its element. */
+const mark = '\u2063'
+/** Take the marks out and keep where each marked number starts. The text is as if they never were there. */
+function unmarked(marked: string) {
+  const alone = new Set<number>()
+  let text = ''
+  marked.split(mark).forEach((part, i) => {
+    const head = text.trimEnd()
+    const next = part.trimStart()
+    if (i) alone.add(head ? head.length + 1 : 0)
+    text = head && next ? head + ' ' + next : head + next
+  })
+  return { text, alone }
+}
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
 function fromText($: CheerioAPI, decimal: Decimal) {
   $('script,style,noscript,template,svg,table,select,head').remove()
+  // A price in a box of its own is data. The same figure inside a sentence is a mention.
+  $('body *').each((_, element) => {
+    const node = $(element)
+    if (node.children().length) return
+    const own = node.text()
+    if (own.length > 40 || !written.test(own.trim())) return
+    // Within a sentence it is still a mention, whatever element wraps it.
+    if (clean(node.parent().text()).length <= aloneWithin) node.prepend(mark)
+  })
   // A space at every element edge keeps the order of the page and never joins two numbers.
   $('body *').prepend(' ').append(' ')
-  const text = clean($('body').text())
+  const { text, alone } = unmarked(clean($('body').text()))
   const found: Candidate[] = []
   const seen = new Map<string, number>()
   for (const match of text.matchAll(token)) {
@@ -270,7 +295,11 @@ function fromText($: CheerioAPI, decimal: Decimal) {
     const locator = { kind: 'text', before: before.slice(-maxLabel), after: clean(tail) } as const
     if (!letters.test(locator.before)) continue
     nth(seen, locatorKey(locator))
+    // A plus sign is written before the number but is not part of it.
+    const displayed =
+      alone.has(match.index) || (text[match.index - 1] === '+' && alone.has(match.index - 1))
     found.push({
+      ...(displayed ? { alone: true as const } : {}),
       locator,
       label: `${locator.before} … ${locator.after}`.trim(),
       value,
@@ -293,11 +322,43 @@ function parseJson(raw: string, contentType: string) {
   }
 }
 /**
+ * An element of an XML answer as a row: its attributes and its children are its fields,
+ * and a tag that repeats is a list of rows. A feed is then read like a JSON one.
+ */
+function xmlRow($: CheerioAPI, node: ReturnType<CheerioAPI>, depth = 0): unknown {
+  const children = node.children()
+  const attributes = node.attr() ?? {}
+  if (!children.length && !Object.keys(attributes).length) return clean(node.text())
+  if (depth > maxDepth) return
+  const row: Row = { ...attributes }
+  const text = children.length ? '' : clean(node.text())
+  if (text) row['#text'] = text
+  const lists = new Map<string, unknown[]>()
+  children.each((_, child) => {
+    const list = lists.get(child.name) ?? []
+    list.push(xmlRow($, $(child), depth + 1))
+    lists.set(child.name, list)
+  })
+  for (const [name, list] of lists) row[name] = list.length === 1 ? list[0] : list
+  return row
+}
+function parseXml(raw: string, contentType: string) {
+  const declared = /xml/i.test(contentType) && !/html/i.test(contentType)
+  const looksLike = /^\s*<\?xml/i.test(raw) && !/<html[\s>]/i.test(raw.slice(0, 2000))
+  if (!declared && !looksLike) return
+  const $ = load(raw, { xml: true })
+  const top = $.root().children().first()
+  return top.length ? { body: xmlRow($, top) } : undefined
+}
+/** A JSON answer, or an XML one as the same kind of rows and fields. */
+const parseData = (raw: string, contentType: string) =>
+  parseJson(raw, contentType) ?? parseXml(raw, contentType)
+/**
  * Every number that can be found again later, in the order of the page. Without a
  * decimal mark, the language that the page declares decides it.
  */
 export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
-  const json = parseJson(raw, contentType)
+  const json = parseData(raw, contentType)
   if (json) {
     const decimal: Decimal = '.'
     const context = raw.slice(0, contextLength)
@@ -305,6 +366,10 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
     const baseCurrency = typeof base === 'string' && /^[A-Z]{3}$/.test(base) ? base : undefined
     return { title: '', decimal, candidates: fromJson(json.body), context, baseCurrency }
   }
+  return fromPage(raw, mark)
+}
+/** The numbers of a page: its offers, the cells of its tables and its text. */
+function fromPage(raw: string, mark?: Decimal) {
   const $ = load(raw)
   const title = clean($('title').first().text()).slice(0, maxLabel)
   const decimal = mark ?? decimalOf($('html').attr('lang'))
@@ -316,16 +381,18 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal) {
   return { title, decimal, candidates: [...offers, ...cells, ...found], context }
 }
 function matching(raw: string, contentType: string, { locator, decimal }: Omit<Recipe, 'url'>) {
-  const json = locator.kind === 'json' ? parseJson(raw, contentType) : undefined
+  const json = locator.kind === 'json' ? parseData(raw, contentType) : undefined
   if (json && locator.kind === 'json') {
     // A path is followed directly, so a position still works in a list that now has names.
     const hit = jsonAt(json.body, locator.path)
     return hit ? [hit] : []
   }
   const key = locatorKey(locator)
-  return findNumbers(raw, contentType, decimal).candidates.filter(
-    (candidate) => locatorKey(candidate.locator) === key,
-  )
+  // A recipe written when a feed in XML was read as a page still finds its number that way.
+  const found = parseJson(raw, contentType)
+    ? findNumbers(raw, contentType, decimal)
+    : fromPage(raw, decimal)
+  return found.candidates.filter((candidate) => locatorKey(candidate.locator) === key)
 }
 /**
  * Follow a recipe. Listing and reading share one path, so a number offered to the owner

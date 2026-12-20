@@ -221,20 +221,102 @@ test('the year in a footer is not offered as the only number of a page', () => {
   const counter = inspect(page('<p>Subscribers 48200</p>'))
   assert.deepEqual(guidanceFor(counter, 'en').suggestions, [0])
 })
-test('the two prices of an exchange house come before the figures of its headlines', () => {
+test('the prices of an exchange house come before the rates that its headlines mention', () => {
+  // The page writes each price in a box of its own, with a sign that names no currency.
+  const box = (label: string, price: string) =>
+    '<div class="values"><div class="label">' +
+    label +
+    '</div><div class="val">' +
+    price +
+    '</div></div>'
   const house = inspect(
-    '<html lang="es"><body><h2>Dólar blue</h2><p>Compra $1.670</p><p>Venta $1.690</p>' +
-      '<h3>El Senado aprobó el presupuesto con una inflación de 18% y 24 artículos</h3></body></html>',
+    '<html lang="es"><head><title>Dólar hoy</title></head><body>' +
+      '<h3>El banco central subió la tasa a 2,75% y el mercado no se inmutó</h3>' +
+      '<h2>Dólar blue</h2>' +
+      box('Compra', '$1.670') +
+      box('Venta', '$1.690') +
+      '<p>El Senado aprobó el presupuesto con 24 artículos</p></body></html>',
   )
   const { suggestions } = guidanceFor(house, 'es')
   assert.deepEqual(
-    suggestions.slice(0, 2).map((i) => house.candidates[i].value),
-    [1670, 1690],
+    suggestions.map((i) => house.candidates[i].value),
+    [1670, 1690, 2.75],
   )
   // The page does not say which currency its sign means, so the number keeps no unit.
   assert.deepEqual(
     suggestions.slice(0, 2).map((i) => house.candidates[i].unit),
     ['', ''],
   )
-  assert.ok(!suggestions.some((i) => house.candidates[i].value === 24))
+})
+test('a price on display is not put before the sentence that names what the page is about', () => {
+  const coin = inspect(
+    '<html lang="en"><head><title>Stellar price today</title></head><body>' +
+      '<aside><div><span>Gold</span><span>$3,647.43</span></div></aside>' +
+      '<p>The live Stellar price today is $0.1208 with a volume that changes by the hour.</p>' +
+      '</body></html>',
+  )
+  assert.deepEqual(
+    guidanceFor(coin, 'en').suggestions.map((i) => coin.candidates[i].value),
+    [0.1208, 3647.43],
+  )
+})
+test('a number in a box of its own after the name of a currency is a price', () => {
+  const quote = (inside: string) =>
+    inspect(
+      '<html lang="en"><head><title>Example Inc. (EXM) stock</title></head><body>' +
+        '<p>Read 12 stories about markets.</p><div><span>USD</span> <h1>Example Inc. (EXM)</h1></div>' +
+        inside +
+        '</body></html>',
+    )
+  const shown = quote('<div><span> 337.76 </span><span>+2.99</span></div>')
+  assert.deepEqual(
+    guidanceFor(shown, 'en').suggestions.map((i) => shown.candidates[i].value),
+    [337.76],
+  )
+  // The same figure inside a sentence is a mention, whatever element wraps it.
+  const mentioned = quote(
+    '<p>Shares of Example Inc. (EXM) closed the long session of this Friday at <b>337.76</b> again.</p>',
+  )
+  assert.deepEqual(guidanceFor(mentioned, 'en').suggestions, [])
+})
+test('an XML feed is read by its rows and fields, like a JSON one', () => {
+  const xml = 'application/xml'
+  const row = (code: string, buying: string) =>
+    '<Currency CrossOrder="0" Kod="' +
+    code +
+    '"><Isim>' +
+    code +
+    ' NAME</Isim><ForexBuying>' +
+    buying +
+    '</ForexBuying></Currency>'
+  const feed = (...rows: string[]) =>
+    '<?xml version="1.0" encoding="UTF-8"?><Tarih_Date Date="12/18/2026">' +
+    rows.join('') +
+    '</Tarih_Date>'
+  const found = inspect(feed(row('USD', '51.2318'), row('EUR', '54.8819')), xml)
+  const usd = found.candidates.find((c) => c.value === 51.2318)!
+  assert.deepEqual(usd.locator, { kind: 'json', path: ['Currency', '?Kod=USD', 'ForexBuying'] })
+  const [list] = guidanceFor(found, 'en').lists.filter((one) => one.column === 'Forex Buying')
+  assert.deepEqual(list.labels, ['USD', 'EUR'])
+  // The feed changed order and value. The row is found by its name.
+  const later = feed(row('EUR', '55.1'), row('USD', '52.5'))
+  assert.equal(pick(later, xml, { locator: usd.locator, decimal: '.', divide: 1 }).value, 52.5)
+  // A feed that keeps its numbers in attributes, as the European Central Bank does.
+  const cubes =
+    '<gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01"><Cube><Cube time="2026-12-18">' +
+    '<Cube currency="USD" rate="1.0704"/><Cube currency="JPY" rate="172.87"/></Cube></Cube></gesmes:Envelope>'
+  const rates = inspect(cubes, 'text/xml')
+  assert.deepEqual(
+    rates.candidates.map((c) => [c.locator.kind === 'json' && c.locator.path.join(' '), c.value]),
+    [
+      ['Cube Cube Cube ?currency=USD rate', 1.0704],
+      ['Cube Cube Cube ?currency=JPY rate', 172.87],
+    ],
+  )
+  // A recipe written when the feed was read as a page still finds its number in the text.
+  const old = { kind: 'text', before: 'USD NAME', after: '' } as const
+  assert.equal(pick(later, xml, { locator: old, decimal: '.', divide: 1 }).value, 52.5)
+  // A page is still a page, even when it opens like XML.
+  const page = inspect('<?xml version="1.0"?><html><body><p>Total 42%</p></body></html>')
+  assert.equal(page.candidates[0].locator.kind, 'text')
 })
