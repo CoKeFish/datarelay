@@ -4,7 +4,7 @@
 
 The page must be public and accept automated readers. Some sites refuse them, such as Bloomberg and Investing.com, and DataRelay [does not work around that](docs/limits.md).
 
-[Open DataRelay](https://drelay.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
+[Watch the 3-minute video](https://youtu.be/DB-jZYfu1xs) · [Open DataRelay](https://drelay.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
 
 [![DataRelay home screen with Create oracle, Try an example and sample feeds](docs/datarelay.png)](https://drelay.vercel.app)
 
