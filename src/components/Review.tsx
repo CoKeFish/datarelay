@@ -77,7 +77,8 @@ function DraftRow({
       <div className="metric between">
         <div>
           <div className="small-title">
-            {multiple || draft.alternative || origin.web?.locator.kind === 'offer'
+            {/* A cell has the heading of its column. Any other position is for machines. */}
+            {multiple || draft.alternative || (origin.web && origin.web.locator.kind !== 'table')
               ? name
               : origin.web
                 ? info.field
