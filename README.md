@@ -42,7 +42,7 @@ The [evidence tables](docs/walkthrough.md#proof-on-testnet) list the individual 
 ## How it works
 
 1. **Read.** The [reader](docs/reading.md) records where the number is in a table, text, JSON or XML, never its value. [The agent](docs/hosting.md#the-agent) chooses what to offer and writes the name, unit and scale. It takes no part in later readings. An excerpt of the public page goes to OpenAI, or to another AI provider when OpenAI fails. A page drawn by scripts opens in a browser on our server.
-2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication costs about 0.1 test XLM, which the network sets, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
+2. **Publish.** The registry stores the rule, its hash and each reading. The service publishes changes and confirms values that stay the same. Each publication pays a network fee that varies with demand: 0.093 test XLM on December 18, 2026 and 0.124 on December 20. Review shows the fee of the moment, and [a deposit](docs/reading.md#what-updates-cost) can pay for it.
 3. **Consume.** A contract calls `get_latest`, or `get_group_latest` for up to eight values. It gets nothing when the reading is too old.
 
 [Oracle Studio](docs/studio.md) is an optional layer for contracts that want two sources to agree, or several publishers to sign. Copy the XLM/USD example to a draft to test a different tolerance without signing.

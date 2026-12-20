@@ -91,7 +91,10 @@ test('a problem is one line with its cause and its transaction, and nothing abou
 
 test('only a refusal in the simulation says that nothing was sent', async () => {
   const simulated = Promise.reject(Error('HostError: Error(Contract, #101)'))
-  await assert.rejects(send(simulated), (error) => error instanceof Refused)
+  // The page shows the recorded refusal of a duplicate only for that error.
+  await assert.rejects(send(simulated), (error) => error instanceof Refused && error.code === 101)
+  const late = Promise.reject(Error('HostError: Error(Contract, #110)'))
+  await assert.rejects(send(late), (error) => error instanceof Refused && error.code === 110)
   // The network received this one, so it has a transaction to show.
   const received = Promise.resolve({
     result: 0,

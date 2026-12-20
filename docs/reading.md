@@ -53,7 +53,7 @@ A deposit buys a number of future publications. Each accepted change or heartbea
 
 ## What updates cost
 
-Review shows the estimated cost of 30 days if every check publishes. The server averages the cost per reading across its last 20 confirmed batches within 24 hours. Without recent data it uses a [configurable estimate](hosting.md#deposits-that-pay-for-updates) of 0.112 test XLM per reading.
+The network sets the fee of each publication, and it varies with demand: 0.093 test XLM on December 18, 2026, 0.112 early on December 20 and 0.124 that evening. Review shows the estimated cost of 30 days if every check publishes. The server averages the cost per reading across its last 20 confirmed batches within 24 hours. Without recent data it uses a [configurable estimate](hosting.md#deposits-that-pay-for-updates) of 0.112 test XLM per reading.
 
 An optional deposit in test USDC helps pay for publications. Reflector supplies the XLM price. Trustless Work holds the funds in escrow, split into up to four parts rounded up to whole cents. The payer approves each delivery and can reclaim undelivered parts. Existing deposits keep their agreed amounts.
 

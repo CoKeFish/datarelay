@@ -6,7 +6,15 @@ import { reason } from './reasons'
 type Found = { diagnosticEventsXdr?: unknown[]; resultXdr?: unknown }
 
 /** The contract refused a call when it was simulated, so no transaction was sent. */
-export class Refused extends Error {}
+export class Refused extends Error {
+  constructor(
+    message: string,
+    /** The error number of the contract. */
+    readonly code?: number,
+  ) {
+    super(message)
+  }
+}
 
 export class Undone extends Error {
   /** The transaction, to look it up on any explorer. */

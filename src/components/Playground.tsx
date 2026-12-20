@@ -25,12 +25,16 @@ import { SourceCheck } from './SourceCheck'
 import { Refused } from '../undone'
 import { transactions } from '../../contracts/deployments/payment.json'
 
+/** The error of the contract for an order that was already paid. */
+const duplicateCode = transactions.duplicate.contractError
+
 const amountText = (units: bigint) =>
   localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
 const nextDay = (iso: string) => new Date(Date.parse(iso) + 86400000).toISOString().slice(0, 10)
 
 type Order = { id: string; shipment: Key; date: string; amount: string }
-type Payment = { state: 'busy' } | { state: 'refused'; text: string; unsent: boolean }
+type Payment =
+  { state: 'busy' } | { state: 'refused'; text: string; unsent: boolean; duplicate: boolean }
 
 /** Settles the same order in the deployed freight contract, with test XLM. */
 function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: Workspace['log'] }) {
@@ -47,7 +51,9 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
       log(event(feed, 'Paid on Testnet', `${order.id} · ${amount} XLM`, 'ok'))
     } catch (e) {
       const text = e instanceof Error ? e.message : t('Payment failed.')
-      setPayment({ state: 'refused', text, unsent: e instanceof Refused })
+      // Only a duplicate has a refusal of its own on the ledger to show.
+      const duplicate = e instanceof Refused && e.code === duplicateCode
+      setPayment({ state: 'refused', text, unsent: e instanceof Refused, duplicate })
       log(event(feed, 'Testnet refused payment', `${order.id} · ${text}`, 'warn'))
     }
   }
@@ -73,10 +79,15 @@ function TestnetPayment({ feed, order, log }: { feed: Feed; order: Order; log: W
             <p>
               {t(
                 'It refused the order in a simulation, before anything was sent. This attempt has no transaction and paid nothing.',
-              )}{' '}
-              <a href={txUrl(transactions.duplicate.hash)} target="_blank" rel="noreferrer">
-                {t('See a duplicate payment refused on Stellar')} <ArrowUpRight size={13} />
-              </a>
+              )}
+              {payment.duplicate && (
+                <>
+                  {' '}
+                  <a href={txUrl(transactions.duplicate.hash)} target="_blank" rel="noreferrer">
+                    {t('See a duplicate payment refused on Stellar')} <ArrowUpRight size={13} />
+                  </a>
+                </>
+              )}
             </p>
           )}
         </div>

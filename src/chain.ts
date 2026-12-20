@@ -191,7 +191,7 @@ function explain(error: unknown): Error {
   if (error instanceof Undone) return error
   const text = error instanceof Error ? error.message : String(error)
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(text)?.[1])
-  if (reason[code]) return new Refused(reason[code])
+  if (reason[code]) return new Refused(reason[code], code)
   return Error('Testnet rejected the transaction. ' + text.slice(0, 160))
 }
 export async function send<T>(prepare: Promise<Prepared<T>>) {
