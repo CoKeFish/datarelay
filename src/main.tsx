@@ -98,7 +98,9 @@ function App() {
       .querySelector('meta[name="description"]')
       ?.setAttribute(
         'content',
-        t('Build no-code oracles from websites and public APIs for smart contracts on Stellar.'),
+        t(
+          'DataRelay lets teams building on Stellar turn any number published on a web page into an oracle their smart contract can read, without writing code.',
+        ),
       )
   }, [language])
   const workspace = useWorkspace()

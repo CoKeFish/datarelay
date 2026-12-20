@@ -18,6 +18,9 @@ export class Refusal extends Error {
  * finds the next value after the page changes.
  */
 export type OfferMetric = 'price' | 'original' | 'discount'
+/** The most characters kept of a label, a row name or the words before a number. */
+export const maxLabel = 80
+
 export type Locator =
   | { kind: 'offer'; packageId: string; currency: string; metric: OfferMetric }
   // Each step is a key. In a list it is a position, or a row step such as "?symbol=XLM".

@@ -25,10 +25,6 @@
     "DataRelay — Datos web en Stellar",
     "DataRelay — Dados da web na Stellar"
   ],
-  "Build no-code oracles from websites and public APIs for smart contracts on Stellar.": [
-    "Crea oráculos sin código con sitios web y APIs públicas para contratos inteligentes en Stellar.",
-    "Crie oráculos sem programar com sites e APIs públicas para contratos inteligentes na Stellar."
-  ],
   "View Stellar Testnet proof": [
     "Ver comprobante de Stellar Testnet",
     "Ver comprovante da Stellar Testnet"
@@ -74,9 +70,9 @@
   "Launch app": ["Abrir app", "Abrir app"],
   "Web data,": ["Datos web", "Dados web"],
   "delivered.": ["en Stellar.", "na Stellar."],
-  "Turn websites and APIs into oracles for Stellar smart contracts. No code required.": [
-    "Convierte sitios web y APIs en oráculos para contratos inteligentes de Stellar. Sin programar.",
-    "Transforme sites e APIs em oráculos para contratos inteligentes na Stellar. Sem programar."
+  "DataRelay lets teams building on Stellar turn any number published on a web page into an oracle their smart contract can read, without writing code.": [
+    "DataRelay permite a los equipos que construyen en Stellar convertir cualquier número publicado en una página web en un oráculo que su contrato inteligente puede leer, sin escribir código.",
+    "O DataRelay permite que equipes que constroem na Stellar transformem qualquer número publicado em uma página web em um oráculo que seu contrato inteligente pode ler, sem escrever código."
   ],
   "Create oracle": ["Crear oráculo", "Criar oráculo"],
   "Try demo": ["Probar demo", "Ver demo"],
@@ -1209,9 +1205,9 @@
   ],
   "Bringing the rate…": ["Trayendo la tarifa…", "Trazendo a tarifa…"],
   "Publish a rate of my own": ["Publicar una tarifa propia", "Publicar uma tarifa própria"],
-  "For teams building on Stellar whose contract needs a number that only a web page publishes: a rate table, a store price, a public statistic.": [
-    "Para equipos que construyen en Stellar y cuyo contrato necesita un número que solo publica una página web: una tabla de tasas, el precio de una tienda, una estadística pública.",
-    "Para equipes que constroem na Stellar e cujo contrato precisa de um número que só uma página web publica: uma tabela de taxas, o preço de uma loja, uma estatística pública."
+  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge.": [
+    "Por ejemplo, la tabla de tasas de un banco central, el precio de una tienda o el recargo de combustible de una transportadora.",
+    "Por exemplo, a tabela de taxas de um banco central, o preço de uma loja ou a sobretaxa de combustível de uma transportadora."
   ],
   "City": ["Ciudad", "Cidade"],
   "For example, Bogotá": ["Por ejemplo, Bogotá", "Por exemplo, Bogotá"],

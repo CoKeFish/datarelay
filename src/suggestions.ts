@@ -6,6 +6,7 @@ import {
   type Guidance,
   type Inspection,
   type Locator,
+  maxLabel,
 } from './recipe'
 
 const words = (s: string) =>
@@ -150,7 +151,10 @@ export function guidanceFor(found: Inspection, language: string, request = ''): 
       return { name: row, detail: columns.join(' · ') }
     }
     if (locator.kind === 'text') {
-      const before = locator.before
+      // The words kept before a number can start in the middle of one: leave it out.
+      const whole =
+        locator.before.length >= maxLabel ? locator.before.replace(/^\S*\s/, '') : locator.before
+      const before = whole
         .split(/[.!?]\s/)
         .at(-1)
         ?.trim()
@@ -342,6 +346,12 @@ function scoresOf(candidates: Candidate[], fields: FieldDescription[], title = '
     }
     if (metadata.test(keys) || (value > 1e9 && Number.isInteger(value))) score -= 18
     if (locator.kind === 'text' && isDate(locator, value, unit)) score -= 30
+    // The same holds in a table: the year of a calendar or a date picker is not data.
+    if (locator.kind === 'table' && isYear(value, unit)) score -= 30
+    // A figure with decimals in a box of its own, after its name, is on display: an
+    // indicator such as "Unidad de fomento (UF) 41.590,13". A whole number alone is more
+    // often a count, a page or a year.
+    if (locator.kind === 'text' && alone && !cash && !Number.isInteger(value)) score += relevant
     if (locator.kind === 'json' && locator.path[0] === 'rates' && field.name.includes('(')) {
       score += 16
       if (['USD', 'EUR', 'GBP'].includes(key)) score += 3
@@ -358,8 +368,10 @@ function isDate(locator: Locator & { kind: 'text' }, value: number, unit: string
   const after = words(locator.after)[0] ?? ''
   const before = words(locator.before).at(-1) ?? ''
   if (months.test(after) || months.test(before)) return true
-  return !unit && Number.isInteger(value) && value >= 1900 && value <= 2100
+  return isYear(value, unit)
 }
+const isYear = (value: number, unit: string) =>
+  !unit && Number.isInteger(value) && value >= 1900 && value <= 2100
 
 function rank(
   candidates: Candidate[],

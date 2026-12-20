@@ -221,6 +221,42 @@ test('the year in a footer is not offered as the only number of a page', () => {
   const counter = inspect(page('<p>Subscribers 48200</p>'))
   assert.deepEqual(guidanceFor(counter, 'en').suggestions, [0])
 })
+test('the year of a date picker is not data, and indicators on display are offered', () => {
+  // A central bank lists its daily indicators, each in a box of its own after its name,
+  // below a calendar whose title is the year. One indicator has no value today.
+  const row = (name: string, value: string) =>
+    '<li><div class="row"><div class="name"><label>' +
+    name +
+    '</label></div><div class="value"><label>' +
+    value +
+    '</label></div><div><a>Ver serie</a></div></div></li>'
+  const bank = inspect(
+    '<html lang="es"><head><title>Indicadores diarios</title></head><body>' +
+      '<label>Seleccione fecha</label><table><tr><td></td><td><div>2026</div></td><td></td></tr></table>' +
+      '<ul>' +
+      row('Unidad de fomento (UF)', '41.590,13') +
+      row('Indice de valor promedio (IVP)', '43.005,41') +
+      row('Dólar observado', 'ND') +
+      '</ul><footer>Agustinas 1180, Santiago</footer></body></html>',
+  )
+  const { suggestions, fields } = guidanceFor(bank, 'es')
+  const offered = suggestions.map((i) => bank.candidates[i].value)
+  assert.deepEqual(offered, [41590.13, 43005.41])
+  assert.ok(!offered.includes(2026))
+  assert.match(fields[suggestions[0]].name, /Unidad de fomento \(UF\)$/)
+  // A whole number alone in its box is still not offered for that alone.
+  const pages = inspect(page('<nav><a>Page</a><span>2</span></nav><p>Results</p>'))
+  assert.deepEqual(guidanceFor(pages, 'en').suggestions, [])
+})
+test('a name that was cut in the middle of a word starts at the next word', () => {
+  const words =
+    'Indicadores diarios Seleccione fecha Unidad de Reajustabilidad Unidad de fomento (UF)'
+  const cut = inspect(page('<p>' + words + ' <b>41.590,13</b> pesos</p>'))
+  const name = guidanceFor(cut, 'es').fields[0].name
+  assert.equal(cut.candidates[0].locator.kind, 'text')
+  assert.ok(!/^\S*adores\b/.test(name), name)
+  assert.match(name, /Unidad de fomento \(UF\)$/)
+})
 test('the prices of an exchange house come before the rates that its headlines mention', () => {
   // The page writes each price in a box of its own, with a sign that names no currency.
   const box = (label: string, price: string) =>

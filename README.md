@@ -1,6 +1,6 @@
 # DataRelay
 
-**Turn numbers from public web pages and JSON APIs into oracles for Stellar smart contracts, without writing code.**
+**DataRelay lets teams building on Stellar turn any number published on a web page into an oracle their smart contract can read, without writing code.**
 
 [Open DataRelay](https://datarelay-stellar.vercel.app) · [Try it in 2 minutes](#try-it-in-2-minutes) · [Verify on Testnet](#proof-on-testnet) · [Run locally](#run-it-locally)
 
@@ -80,7 +80,7 @@ npm run contracts:build
 npm run oracle:verify -- --published
 ```
 
-Verification reads Testnet without a signing key. The native Windows build of Registry passed the function comparison. The repeatable Linux build differs by nine bytes and fails that comparison. Run `npm run contracts:verify` to check both deployed hashes independently. See the [verification guide](contracts/DEPLOY.md#reproducible-build) for the Docker build and exact scope of each check.
+Verification reads Testnet without a signing key. A native build on Windows matches byte for byte or passes the function comparison, depending on the folder it runs in. The repeatable Linux build differs by nine bytes and fails that comparison. Run `npm run contracts:verify` to check both deployed hashes independently. See the [verification guide](contracts/DEPLOY.md#reproducible-build) for the Docker build and exact scope of each check.
 
 ## Prior work and credits
 

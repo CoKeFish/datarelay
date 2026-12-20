@@ -11,11 +11,11 @@ import {
   type OfferMetric,
   type Reader,
   type Recipe,
+  maxLabel,
 } from '../src/recipe'
 
 type Decimal = Reader['decimal']
 const maxValue = 9_000_000_000
-const maxLabel = 80
 const maxDepth = 12
 /** Enough for any real page. It bounds the work a hostile one can cause. */
 const maxFound = 20_000

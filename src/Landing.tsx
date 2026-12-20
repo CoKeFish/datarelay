@@ -268,12 +268,12 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
               </h1>
               <p>
                 {t(
-                  'Turn websites and APIs into oracles for Stellar smart contracts. No code required.',
+                  'DataRelay lets teams building on Stellar turn any number published on a web page into an oracle their smart contract can read, without writing code.',
                 )}
               </p>
               <p className="who">
                 {t(
-                  'For teams building on Stellar whose contract needs a number that only a web page publishes: a rate table, a store price, a public statistic.',
+                  "For example, a central bank's rate table, a store price or a carrier's fuel surcharge.",
                 )}
               </p>
               <div className="hero-actions">
