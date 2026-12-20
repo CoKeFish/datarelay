@@ -46,6 +46,9 @@ function sitesOf({ searchParams }: URL, body: unknown) {
 // The edge answers repeated requests, so visitors cannot overload a publisher.
 const brief = 'public, max-age=0, s-maxage=30'
 
+/** The language of the visitor, for the names that the agent writes. */
+const spokenOf = (language: unknown) =>
+  ['en', 'es', 'pt'].find((known) => known === language) ?? 'en'
 /** How long a listed page serves the agent, in milliseconds, and how many are kept. */
 const rememberPage = 3 * 60_000
 const mostPages = 10
@@ -139,13 +142,19 @@ export function createHandler(
       asking--
     }
   }
-  async function suggest(url: string, request: string, deep: boolean, caller: string) {
+  async function suggest(
+    url: string,
+    request: string,
+    language: string,
+    deep: boolean,
+    caller: string,
+  ) {
     if (!author) throw new HttpError(503, 'This server has no agent.')
     if (!request.trim()) throw new HttpError(400, 'Describe the number you need.')
     const { shown, context } = await examine(url, deep)
     const about = { site: new URL(url).hostname, context }
     const suggestion = await askAgent(caller, (agent) =>
-      agent.pick(request, shown.candidates, about),
+      agent.pick(request, shown.candidates, about, spokenOf(language)),
     )
     return {
       suggestion: suggestion ?? null,
@@ -160,7 +169,7 @@ export function createHandler(
     const { sources, language } = (body ?? {}) as Record<string, unknown>
     if (!Array.isArray(sources) || !sources.length || sources.length > mostItems)
       throw new HttpError(400, 'Send the numbers to describe.')
-    const spoken = ['en', 'es', 'pt'].includes(language as string) ? (language as string) : 'en'
+    const spoken = spokenOf(language)
     const recipes = sources.map((source) =>
       typeof source === 'string' ? decodeSource(source) : null,
     )
@@ -240,7 +249,10 @@ export function createHandler(
     }
     if (method === 'GET' && path === 'suggest') {
       const deep = inBrowser(param('browser'))
-      return reading(() => suggest(param('url'), param('request'), deep, caller), 'no-store')
+      return reading(
+        () => suggest(param('url'), param('request'), param('lang'), deep, caller),
+        'no-store',
+      )
     }
     if (method === 'POST' && path === 'describe')
       return reading(() => describe(body, caller), 'no-store')

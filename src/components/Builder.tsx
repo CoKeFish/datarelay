@@ -112,7 +112,7 @@ async function inspect(
 }
 async function askAgent(found: Found, request: string) {
   const { url, via } = found
-  const query = new URLSearchParams({ url, request })
+  const query = new URLSearchParams({ url, request, lang: getLanguage() })
   if (via) query.set('browser', '1')
   const answer = await fromServer<{ suggestion: Suggestion | null; locator?: Locator }>(
     'suggest?' + query,

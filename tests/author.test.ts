@@ -36,7 +36,7 @@ test('the agent gets the request, the page and the lines, and answers with a rec
     const line = text.split('\\n').find((l) => l.includes('GBP')).split('\\t')[0]
     const seen = text.includes('Request: pounds') && text.includes('prices in pence')
     console.log(seen ? 'Here: {"line": ' + line + ', "divide": 100, "unit": "GBP", "name": "Pound"}' : 'no')`)
-  assert.deepEqual(await author.pick('pounds', candidates, about('prices in pence')), {
+  assert.deepEqual(await author.pick('pounds', candidates, about('prices in pence'), 'en'), {
     index: 2,
     divide: 100,
     unit: 'GBP',
@@ -90,12 +90,12 @@ test('HTTP author sends a bounded request and accepts only a real candidate', as
   try {
     const url = 'http://127.0.0.1:' + (endpoint.address() as AddressInfo).port + '/chat'
     const author = httpAuthor(url, 'test-model', 'test-key')
-    assert.equal((await author.pick('precio', candidates, about('rates')))?.index, 1)
+    assert.equal((await author.pick('precio', candidates, about('rates'), 'en'))?.index, 1)
     assert.equal(auth, 'Bearer test-key')
     assert.equal(JSON.parse(requestBody).model, 'test-model')
-    assert.match(JSON.parse(requestBody).messages[0].content, /Request: precio/)
+    assert.match(JSON.parse(requestBody).messages[0].content, /language "en"[\s\S]*Request: precio/)
     line = 99
-    assert.equal(await author.pick('euro', candidates, about('rates')), undefined)
+    assert.equal(await author.pick('euro', candidates, about('rates'), 'en'), undefined)
   } finally {
     endpoint.close()
   }
@@ -112,12 +112,12 @@ test('a slower agent answers when the fast one cannot', async () => {
   }
   const page = about('rates')
   const asked = async (author: ReturnType<typeof withBackup>) => [
-    (await author.pick('euro', candidates, page))?.name,
+    (await author.pick('euro', candidates, page, 'en'))?.name,
     (await author.describe(candidates, page, 'en'))[0]?.name,
   ]
   assert.deepEqual(await asked(withBackup(said('fast'), said('slow'))), ['fast', 'fast'])
   assert.deepEqual(await asked(withBackup(down, said('slow'))), ['slow', 'slow'])
-  await assert.rejects(withBackup(down, down).pick('euro', candidates, page), /429/)
+  await assert.rejects(withBackup(down, down).pick('euro', candidates, page, 'en'), /429/)
 })
 
 test('the agent sees the fields beside a number, which can say how many it is the price of', () => {

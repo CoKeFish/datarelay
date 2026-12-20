@@ -11,7 +11,12 @@ export type Description = Omit<Suggestion, 'index'>
 export type About = { site: string; context: string }
 export type Author = {
   /** The recipe for the number a person describes, or nothing when no line matches. */
-  pick: (request: string, candidates: Candidate[], about: About) => Promise<Suggestion | undefined>
+  pick: (
+    request: string,
+    candidates: Candidate[],
+    about: About,
+    language: string,
+  ) => Promise<Suggestion | undefined>
   /** The name, unit and scale of every number given, in the same order. */
   describe: (
     candidates: Candidate[],
@@ -68,12 +73,12 @@ const rules = [
   '"unit" is the currency code or the short unit alone, such as TRY, % or kg, and never two of them. Work it out from the page and its site: a national bank quotes other currencies in its own. Correct a unit given with a line only when the page shows that it is wrong. Use "" for a count, a rank, a score or an identifier, and when the page does not let you know.',
   '"divide" is 1, 10, 100, 1000 or 1000000. Use it only when the page writes the number in a smaller unit than people expect, such as cents. A price already in currency units needs 1.',
 ]
-const pickPrompt = (request: string, candidates: Candidate[], about: About) =>
+const pickPrompt = (request: string, candidates: Candidate[], about: About, language: string) =>
   [
     'You write the recipe that reads one number from a web page.',
     'Choose the line that matches the request and answer with one JSON object and nothing else:',
     '{"line": <number of the line>, "divide": <scale>, "unit": "<unit>", "name": "<short name of the value>"}',
-    'Give the name in the language of the request. Answer {"line": -1} if no line matches.',
+    `Write the name in the language "${language}", even when the page uses another. Answer {"line": -1} if no line matches.`,
     ...rules,
     'Request: ' + request,
     ...pageOf(about),
@@ -84,7 +89,7 @@ const describePrompt = (candidates: Candidate[], about: About, language: string)
     'You write the recipes that read numbers from a web page and publish them for smart contracts.',
     'Say what the number of every line is. Answer with one JSON array and nothing else, with one object for each line:',
     '[{"line": <number of the line>, "divide": <scale>, "unit": "<unit>", "name": "<name>"}]',
-    `"name" has at most 40 characters, in the language "${language}". It says what is measured and of what, as a person would, and is different for each line. When a field beside the number says that it is the price of several, such as 100 yen, the name says how many. Otherwise do not name a quantity.`,
+    `"name" has at most 40 characters, in the language "${language}", even when the page uses another. It says what is measured and of what, as a person would, and is different for each line. When a field beside the number says that it is the price of several, such as 100 yen, the name says how many. Otherwise do not name a quantity.`,
     ...rules,
     ...pageOf(about),
     chosenLines(candidates),
@@ -123,10 +128,10 @@ export function parseDescriptions(answer: string, count: number) {
   return all
 }
 const authorWith = (ask: Ask): Author => ({
-  async pick(request, candidates, about) {
+  async pick(request, candidates, about, language) {
     const shown = candidates.slice(0, offered)
     return parseSuggestion(
-      await ask(pickPrompt(request.slice(0, maxRequest), shown, about)),
+      await ask(pickPrompt(request.slice(0, maxRequest), shown, about, language)),
       shown.length,
     )
   },
