@@ -1083,6 +1083,19 @@
     "Não está? Ver os {n} números"
   ],
   "Unit and number adjustment": ["Unidad y ajuste del número", "Unidade e ajuste do número"],
+  "Number adjustment": ["Ajuste del número", "Ajuste do número"],
+  "The page does not say it. Without a unit, a contract gets a number and nothing else.": [
+    "La página no la dice. Sin unidad, un contrato recibe un número y nada más.",
+    "A página não a informa. Sem unidade, um contrato recebe um número e nada mais."
+  ],
+  "Unit of the value without one (optional)": [
+    "Unidad del valor que no la tiene (opcional)",
+    "Unidade do valor que não a tem (opcional)"
+  ],
+  "Unit of the {n} values without one (optional)": [
+    "Unidad de los {n} valores que no la tienen (opcional)",
+    "Unidade dos {n} valores que não a têm (opcional)"
+  ],
   "Unit of measure (optional)": ["Unidad de medida (opcional)", "Unidade de medida (opcional)"],
   "What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.": [
     "Qué mide el número: una moneda (COP), % o °C. Es solo una etiqueta y no convierte el valor.",
@@ -1375,6 +1388,12 @@
     "O DataRelay não conseguiu ler esta URL."
   ],
   "Pay for its updates": ["Pagar sus actualizaciones", "Pagar as atualizações"],
+  "Optional": ["Opcional", "Opcional"],
+  "See the deposit": ["Ver el depósito", "Ver o depósito"],
+  "DataRelay keeps it updated either way. A deposit in test USDC covers the network fees: you approve each part after its readings are published, and take back the rest.": [
+    "DataRelay lo mantiene al día de todas formas. Un depósito en USDC de prueba cubre las comisiones de la red: apruebas cada parte cuando sus lecturas ya están publicadas y retiras el resto.",
+    "A DataRelay o mantém atualizado de qualquer forma. Um depósito em USDC de teste cobre as taxas da rede: você aprova cada parte depois que suas leituras são publicadas e retira o resto."
+  ],
   "1 day": ["1 día", "1 dia"],
   "7 days": ["7 días", "7 dias"],
   "30 days": ["30 días", "30 dias"],

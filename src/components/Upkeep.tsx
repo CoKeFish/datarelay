@@ -93,7 +93,8 @@ export function Upkeep({ feed, every }: { feed: number; every: number }) {
       <h3 className="upkeep">
         {t('Pay for its updates')} <Help text={t(explained)} />
       </h3>
-      {state?.funded && (
+      {/* What someone else already finished is of no use to this visitor. */}
+      {state?.funded && (mine || !state.over) && (
         <>
           <dl className="facts parts">
             {state.parts.map((part, index) => {

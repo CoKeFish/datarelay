@@ -75,6 +75,8 @@ const server = createServer((req, res) => {
   res.end(pathname === '/' ? page : 'Not found')
 })
 
+/** Ask for the public list after every round, so no visitor waits while it is gathered. */
+const warm = () => fetch(`http://127.0.0.1:${port}/api/directory`).catch(() => undefined)
 async function update() {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/api/tick`, { method: 'POST' })
@@ -82,9 +84,11 @@ async function update() {
   } catch (error) {
     note('round', error)
   }
+  await warm()
 }
 server.listen(port, () => {
   console.log('Listening on', port)
+  void warm()
   void update()
   setInterval(update, updateEvery)
 })

@@ -213,7 +213,7 @@ test('concurrent table readings survive a restart and a changed heading replaces
   assert.equal(reader('Sell').nameOf(encodeSource(cell('JPY'))), 'JPY · Sell')
 })
 
-test('a list nobody asked for in a while is renewed before it is given', async (t) => {
+test('only the first visitor waits for the list, and an old one is renewed behind the answer', async (t) => {
   const start = 1_800_000_000_000
   t.mock.timers.enable({ apis: ['Date'], now: start })
   const { seq, registry } = fakeRegistry()
@@ -221,6 +221,11 @@ test('a list nobody asked for in a while is renewed before it is given', async (
   await directory.list()
   seq[2] = 1n
   t.mock.timers.setTime(start + 10 * 60 * 1000)
+  // The old list comes at once and says its age, so the page knows to ask again.
+  const old = await directory.list()
+  assert.equal(old.feeds.find((f) => f.id === 2)?.seq, 0)
+  assert.equal(old.updated, start / 1000)
+  await new Promise((done) => setImmediate(done))
   const { feeds, updated } = await directory.list()
   assert.equal(feeds.find((f) => f.id === 2)?.seq, 1)
   assert.equal(updated, (start + 10 * 60 * 1000) / 1000)

@@ -286,3 +286,63 @@ test('numbers and dates never name a row, because they change', () => {
   ]
   assert.equal(find(JSON.stringify(ids), 'application/json')[1].label, '$[id=7].v')
 })
+
+test('a central bank does not write its own money, so the country of the site gives it', () => {
+  const feed = (code: string) =>
+    `<Currency Kod="${code}"><Unit>1</Unit><ForexBuying>51.2318</ForexBuying>` +
+    `<ForexSelling>51.3241</ForexSelling><CrossRateUSD>1.5457</CrossRateUSD></Currency>`
+  const xml = `<?xml version="1.0"?><Tarih_Date>${feed('USD')}${feed('EUR')}</Tarih_Date>`
+  const unitsAt = (host: string) =>
+    findNumbers(xml, 'text/xml', undefined, host)
+      .candidates.filter(({ label }) => label.includes('Kod=EUR'))
+      .map(({ label, unit }) => [label.split('.').at(-1), unit])
+  assert.deepEqual(unitsAt('www.tcmb.gov.tr'), [
+    ['Unit', ''],
+    ['ForexBuying', 'TRY'],
+    ['ForexSelling', 'TRY'],
+    // A rate between two other currencies is not in lira.
+    ['CrossRateUSD', ''],
+  ])
+  // A site that belongs to no country says nothing, and the page asks for the unit.
+  assert.deepEqual(
+    unitsAt('rates.example.com').map(([, unit]) => unit),
+    ['', '', '', ''],
+  )
+  // The European Central Bank counts how much of each currency one euro buys.
+  const table =
+    '<table><thead><tr><th>Currency</th><th>Spot</th></tr></thead>' +
+    '<tr><td>JPY</td><td>172.87</td></tr><tr><td>USD</td><td>1.0704</td></tr></table>'
+  const ecb = findNumbers(table, 'text/html', undefined, 'www.ecb.europa.eu').candidates
+  assert.deepEqual(
+    ecb.map(({ unit }) => unit),
+    ['JPY', 'USD'],
+  )
+})
+
+test('a dollar sign is the money of the country of the site, unless the page says which', () => {
+  const unitOn = (host: string, price: string, lang = 'es') =>
+    findNumbers(
+      `<html lang="${lang}"><body><p>Precio del telefono ${price} con envio</p></body></html>`,
+      'text/html',
+      undefined,
+      host,
+    ).candidates[0].unit
+  assert.equal(unitOn('www.tienda.com.co', '$ 89.900'), 'COP')
+  assert.equal(unitOn('www.tienda.com.co', '$89.900'), 'COP')
+  assert.equal(unitOn('www.tienda.com.mx', '$1,299.00', 'es-MX'), 'MXN')
+  assert.equal(unitOn('www.tienda.com.co', 'US$ 12'), 'USD')
+  assert.equal(unitOn('www.loja.com.br', 'R$ 89,90', 'pt-BR'), 'BRL')
+  // Anyone can hold a name that ends in ".co".
+  assert.equal(unitOn('shop.co', '$12.50', 'en'), 'USD')
+  assert.equal(unitOn('www.example.com', '$ 89.900'), '')
+})
+
+test('a heading gives its unit to the cells under it', () => {
+  const table =
+    '<table><thead><tr><th>Name</th><th>Price (EUR)</th><th>Change %</th><th>Sales (USD million)</th>' +
+    '</tr></thead><tr><td>Copper</td><td>9.50</td><td>1.2</td><td>40</td></tr></table>'
+  assert.deepEqual(
+    findNumbers(table, 'text/html').candidates.map(({ unit }) => unit),
+    ['EUR', '%', ''],
+  )
+})

@@ -35,6 +35,8 @@ const account = (address: string) =>
 
 /** Seconds after which a list counts as old. A changed value can already have been published. */
 const tooOld = 120
+/** The last list this page got. Coming back to it shows something at once. */
+let remembered: List | undefined
 /**
  * The server answers with the list it has and renews it behind the answer, so the first
  * visitor after a quiet hour gets an old one. Show it, and ask again a moment later.
@@ -45,6 +47,7 @@ async function latest(show: (list: List) => void, has?: number, tries = 2): Prom
   const again = has ? `?after=${has}&try=${tries}` : ''
   // Gathering the registry for the first visitor takes a few seconds.
   const found = await fromServer<List>('directory' + again, 60000)
+  remembered = found
   show(found)
   if (!tries || Date.now() / 1000 - found.updated <= tooOld) return
   await new Promise((done) => setTimeout(done, 6000))
@@ -210,7 +213,7 @@ export function Directory({
   wallet?: string
   studio: (id: string) => void
 }) {
-  const [list, setList] = useState<List>()
+  const [list, setList] = useState(remembered)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')

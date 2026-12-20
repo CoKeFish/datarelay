@@ -20,6 +20,8 @@ With DataRelay you paste the address, pick the number and publish. The service k
 2. Under **Who owns it?**, keep **Public**, which needs no sign-in. Or choose **Mine, with a passkey**: your fingerprint, face or PIN opens a Stellar wallet that owns the oracle. Select **Create and publish**, then **View transaction**.
 3. Choose **Try a payment with oracle #…**. With **Wrong category**, the order is refused. With **Valid order**, a Soroban contract reads the oracle and pays in test XLM. **Test duplicate payment** shows it refuse to pay twice.
 
+After publishing, the page also offers an optional deposit for the next updates, held in a Trustless Work escrow and priced with Reflector.
+
 Then try a page of your own, or the indicators of Chile (`https://mindicador.cl/api`) and the central bank of Türkiye (`https://www.tcmb.gov.tr/kurlar/today.xml`). The [walkthrough](docs/walkthrough.md) adds deposits, whole tables and an independent check of the source.
 
 ## Proof on Testnet

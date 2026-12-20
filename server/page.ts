@@ -69,11 +69,51 @@ function writtenNumber(text: string, decimal: Decimal) {
   const sign = /^[-−]/.test(trimmed) ? '-' : ''
   return numeric(sign + whole.join('') + (isPoint ? '.' + body.slice(cut + 1) : ''))
 }
-function unitOf(text: string, decimal: Decimal) {
+const pesos: Record<string, string> = { ar: 'ARS', cl: 'CLP', co: 'COP', mx: 'MXN', uy: 'UYU' }
+const moneyOf: Record<string, string> = { ...pesos, br: 'BRL', pe: 'PEN', tr: 'TRY' }
+const currencies = new Set(Intl.supportedValuesOf('currency'))
+/** The money of the country that an address belongs to, when the address says one. */
+function localMoney(host: string) {
+  const [kind, country] = host.split('.').slice(-2)
+  // Anyone can hold a name that ends in ".co". Only these kinds are of Colombia.
+  if (country === 'co' && !/^(com|gov|org|edu|net)$/.test(kind)) return
+  return moneyOf[country]
+}
+function unitOf(text: string, decimal: Decimal, local?: string) {
   if (text.includes('%')) return '%'
-  // A dollar sign names many currencies. Only guess where it usually means one.
-  if (text.includes('$')) return decimal === '.' ? 'USD' : ''
+  // A dollar sign names many currencies. The country of the site says which one.
+  if (text.includes('$')) {
+    if (local && Object.values(pesos).includes(local)) return local
+    return decimal === '.' ? 'USD' : ''
+  }
   return symbols[/[€£¥]/.exec(text)?.[0] ?? ''] ?? ''
+}
+/** A unit that the heading of a column gives to all of it: "Price (USD)" or "Change %". */
+function headingUnit(text = '') {
+  if (/^%|%$|\(%\)/.test(text)) return '%'
+  const said = /\(([^()]{1,4})\)|\b(?:in|en|em) ([A-Z]{3})$/.exec(text)
+  const word = said?.[1] ?? said?.[2] ?? ''
+  if (/^US\$$/i.test(word)) return 'USD'
+  return symbols[word] ?? (currencies.has(word) ? word : '')
+}
+/**
+ * What an exchange rate is counted in, when its row is a currency. A central bank does not
+ * write it: in its own list a dollar is bought and sold for the money of the country.
+ */
+function quotedIn({ locator, label }: Candidate, host: string) {
+  const row =
+    locator.kind === 'table'
+      ? /\b[A-Z]{3}\b/.exec(locator.row)?.[0]
+      : locator.kind === 'json'
+        ? locator.path.map((step) => parseRowStep(step)?.value).find(Boolean)
+        : undefined
+  if (!row || !currencies.has(row)) return ''
+  // The European Central Bank says how much of each currency one euro buys.
+  if (/(^|\.)ecb\.europa\.eu$/.test(host)) return row
+  const field = locator.kind === 'json' ? locator.path.at(-1)! : label
+  const isTrade = /buying|selling|compra|venta|venda|alış|satış/i.test(field)
+  const local = localMoney(host)
+  return isTrade && local && local !== row ? local : ''
 }
 /** How many times a key was seen before, so repeated labels stay distinct. */
 function nth(seen: Map<string, number>, key: string) {
@@ -109,7 +149,6 @@ function rowKey(rows: unknown[]) {
 const titleKeys = ['nombre', 'name', 'title', 'titulo', 'label']
 const unitKeys = ['unidad_medida', 'unidad', 'unit', 'units']
 const priceKey = /^(price|precio|rate|last|close)$/i
-const pesos: Record<string, string> = { ar: 'ARS', cl: 'CLP', co: 'COP', mx: 'MXN', uy: 'UYU' }
 /** A unit written in words, as the code that contracts use. */
 function unitWord(said: unknown, host: string) {
   const text = typeof said === 'string' ? clean(said) : ''
@@ -187,7 +226,7 @@ const rankedName = (texts: string[]) =>
  * The cells of every table. `byPlace` finds the rows of a ranking by their position, the
  * way recipes did before such a row was known by its name.
  */
-function fromTables($: CheerioAPI, decimal: Decimal, byPlace = false) {
+function fromTables($: CheerioAPI, decimal: Decimal, byPlace = false, local?: string) {
   const found: Candidate[] = []
   const tables = new Map<string, number>()
   $('table').each((_, element) => {
@@ -234,7 +273,7 @@ function fromTables($: CheerioAPI, decimal: Decimal, byPlace = false) {
           label,
           value,
           evidence: label + ' = ' + text,
-          unit: unitOf(text, decimal),
+          unit: unitOf(text, decimal, local) || headingUnit(header[column]),
           spot: { before: column ? texts[column - 1].slice(-60) : '', text },
         })
       })
@@ -354,7 +393,7 @@ function unmarked(marked: string, names: string[]) {
 // Not part of a date, a time, a range, a version or a word.
 const token = new RegExp(String.raw`(?<![\w.,/:-])[-−]?[$€£¥]?${digits}(?![\w/:-]|[.,]\d)`, 'g')
 const letters = /\p{L}.*\p{L}.*\p{L}/u
-function fromText($: CheerioAPI, decimal: Decimal) {
+function fromText($: CheerioAPI, decimal: Decimal, local?: string) {
   // A cell that holds only a number was read by its row and column. The rest of a table
   // is text like any other: "165 points by …" in a cell is found here.
   $('table').each((_, element) => {
@@ -388,7 +427,13 @@ function fromText($: CheerioAPI, decimal: Decimal) {
   const found: Candidate[] = []
   const seen = new Map<string, number>()
   for (const match of text.matchAll(token)) {
-    const colombian = /COL\$\s*$/i.test(text.slice(Math.max(0, match.index - 10), match.index))
+    const ahead = text.slice(Math.max(0, match.index - 10), match.index)
+    const colombian = /COL\$\s*$/i.test(ahead)
+    // "US$ 12", "R$ 12" and "$ 12": the sign is written apart from the number.
+    const signed = /(?:^|[^\p{L}])(US|R)?\$\s*$/iu.exec(ahead)
+    const money =
+      signed &&
+      { us: 'USD', r: 'BRL', '': unitOf('$', ',', local) }[(signed[1] ?? '').toLowerCase()]
     const value = writtenNumber(match[0], colombian ? ',' : decimal)
     if (value === undefined || found.length >= maxFound) continue
     const end = match.index + match[0].length
@@ -413,7 +458,9 @@ function fromText($: CheerioAPI, decimal: Decimal) {
       label: `${locator.before} … ${locator.after}`.trim(),
       value,
       evidence: clean(`${locator.before} ${match[0]}${tail}`),
-      unit: colombian ? 'COP' : unitOf(match[0] + locator.after.slice(0, 2), decimal),
+      unit: colombian
+        ? 'COP'
+        : money || unitOf(match[0] + locator.after.slice(0, 2), decimal, local),
       spot: { before: locator.before.split(' ').slice(-4).join(' '), text: match[0] },
     })
   }
@@ -480,19 +527,22 @@ export function findNumbers(raw: string, contentType: string, mark?: Decimal, ho
         const [parent, code] = candidate.locator.kind === 'json' ? candidate.locator.path : []
         if (parent === 'rates' && /^[A-Z]{3}$/.test(code)) candidate.unit ||= code
       }
+    for (const candidate of candidates) candidate.unit ||= quotedIn(candidate, host)
     return { title: '', decimal, candidates, context, baseCurrency }
   }
-  return fromPage(raw, mark)
+  return fromPage(raw, mark, false, host)
 }
 /** The numbers of a page: its offers, the cells of its tables and its text. */
-function fromPage(raw: string, mark?: Decimal, byPlace = false) {
+function fromPage(raw: string, mark?: Decimal, byPlace = false, host = '') {
   const $ = load(raw)
   const title = clean($('title').first().text()).slice(0, maxLabel)
   const decimal = mark ?? decimalOf($('html').attr('lang'))
   // Tables first: reading the text removes them from the document.
   const offers = fromOffers($)
-  const cells = fromTables($, decimal, byPlace)
-  const { found, text } = fromText($, decimal)
+  const local = localMoney(host)
+  const cells = fromTables($, decimal, byPlace, local)
+  for (const cell of cells) cell.unit ||= quotedIn(cell, host)
+  const { found, text } = fromText($, decimal, local)
   const context = clean(title + '. ' + text).slice(0, contextLength)
   return { title, decimal, candidates: [...offers, ...cells, ...found], context }
 }

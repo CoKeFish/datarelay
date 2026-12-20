@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Clock3 } from 'lucide-react'
-import { isPublished, isManaged, meta, type Feed } from '../engine'
+import { isPublished, isManaged, meta, offline, serviceInfo, type Feed } from '../engine'
 import { contractUrl, displayName, txUrl } from '../format'
 import { ConfirmedReading } from './TestnetPanel'
 import { label, t } from '../i18n'
 import { ModalBox, Val } from './ui'
 import { Delivery } from './Delivery'
+import { Upkeep } from './Upkeep'
 import { host, type PublicationStages } from '../useWorkspace'
 import { intervalName, isFreight } from '../sources'
 
@@ -34,6 +35,38 @@ function ElapsedTime() {
       <Clock3 aria-hidden="true" />
       {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}
     </span>
+  )
+}
+
+/** What can follow a publication. Nobody has to: the oracle already works and is kept updated. */
+function NextStep({ feed }: { feed: Feed }) {
+  const [offered, setOffered] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!offline) void serviceInfo().then((info) => setOffered(Boolean(info.deposits)))
+  }, [])
+  if (!offered) return null
+  return (
+    <section className="next-step">
+      {open ? (
+        <Upkeep feed={Number(feed.chain!.id)} every={feed.interval * 60} />
+      ) : (
+        <>
+          <div className="between">
+            <strong>{t('Pay for its updates')}</strong>
+            <small>{t('Optional')}</small>
+          </div>
+          <p className="hint">
+            {t(
+              'DataRelay keeps it updated either way. A deposit in test USDC covers the network fees: you approve each part after its readings are published, and take back the rest.',
+            )}
+          </p>
+          <button type="button" className="wide" onClick={() => setOpen(true)}>
+            {t('See the deposit')}
+          </button>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -215,6 +248,9 @@ export function Publication({ feeds, busy, stages, retry, open, pay, close }: Pr
           </>
         )}
       </div>
+      {!running && !pending.length && feeds.length === 1 && isManaged(feeds[0]) && (
+        <NextStep feed={feeds[0]} />
+      )}
       {running ? (
         <button className="wide" onClick={close}>
           {t('Minimize')}

@@ -14,10 +14,10 @@ Every figure we quote, with how it was measured. The [README](../README.md) show
 | Opening a page drawn by scripts | 2.7 to 3.4 s for the StellarExpert asset list. The idle browser holds 186 MB | Calls through the hosted demo and `docker stats` on December 17, 2026 |
 | Cost of creating the registry | 29.78 test XLM, mostly 30 days of storage for its code | Simulation on Testnet on December 17, 2026 |
 | Rust tests | 28 passed: 25 contract tests (17 Registry/Freight, 3 Reader, 5 Studio) and 3 core rule tests | `npm run contracts:test` on December 20, 2026 |
-| TypeScript tests | 187 passed, including locale handling, suggestions, names and units, tables, deposits, passkeys, Studio and repeat payments | `npm test` on December 20, 2026 |
+| TypeScript tests | 190 passed, including locale handling, suggestions, names and units, tables, deposits, passkeys, Studio and repeat payments | `npm test` on December 20, 2026 |
 | Optimized WASM | 22,185 bytes registry and 11,022 bytes consumer | Stellar CLI 28.0.0 build on December 17, 2026 |
 | What the directory shows | 20 rows for 206 oracles: they read 28 different numbers, and 20 of those had a reading in force | The **Explore** page of a local copy against the shared registry on December 18, 2026 |
-| Gathering the whole registry for the directory | 9.1 s the first time for 189 oracles, then 50 ms from memory for a minute | Two calls to `GET /api/directory` on a local copy on December 18, 2026 |
+| Gathering the whole registry for the directory | 9.1 s the first time for 189 oracles, then 50 ms from memory for a minute | Two calls to `GET /api/directory` on a local copy on December 18, 2026. Since December 20 the server gathers it when it starts and after every round, so a visitor does not wait for it |
 | Creating a public oracle through the service | 11 s for one number and 11 s for a group of three. The same number asked for again took 2 s and gave the same oracle | Three runs on a local copy on December 18, 2026 |
 | [Android passkey on the hosted app](android-passkey/README.md) | Wallet deployed at 03:30:41 UTC, oracle 209 registered at 03:32:36 and first observation published at 03:32:41 | Android 16 emulator, Chrome 134 and KeePassDX Libre. Checked the three Testnet transactions and read the registry on December 20, 2026 UTC. |
 | Signing in with a new passkey | 7 s from the click to the wallet created on Testnet. An oracle owned by that wallet took 14 s, and a group of three 15 s | Two runs on a local copy with a virtual authenticator on December 18, 2026 |

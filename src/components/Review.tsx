@@ -48,14 +48,65 @@ function rescale(draft: Draft, divide: number): Partial<Draft> | undefined {
   }
 }
 
+/** The same draft with another unit. Only a number of the owner's choice can change it. */
+const measuredIn = (draft: Draft, unit: string): Draft =>
+  draft.origin.key === 'web'
+    ? { ...draft, origin: { key: 'web', web: { ...draft.origin.web, unit } } }
+    : draft
+/** The page does not say what this number measures, so its owner is asked. */
+const lacksUnit = ({ origin }: Draft) =>
+  origin.key === 'web' && !origin.web.check && !origin.web.unit.trim()
+
+function UnitField({
+  title,
+  unit,
+  change,
+  asked,
+}: {
+  title: string
+  unit: string
+  change: (unit: string) => void
+  /** Shown in sight, with what happens when it stays empty. */
+  asked?: boolean
+}) {
+  return (
+    <label>
+      <span className="label-line">
+        {title}
+        <Help
+          text={t(
+            'What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.',
+          )}
+        />
+      </span>
+      <input
+        maxLength={10}
+        placeholder="USD, %, °C"
+        value={unit}
+        onChange={(e) => change(e.target.value)}
+      />
+      {asked && !unit.trim() && (
+        <small className="field-help">
+          {t(
+            'The page does not say it. Without a unit, a contract gets a number and nothing else.',
+          )}
+        </small>
+      )}
+    </label>
+  )
+}
+
 function DraftRow({
   draft,
   edit,
   multiple,
   invalid,
+  asked,
 }: {
   multiple: boolean
   invalid: boolean
+  /** Its unit was not found, so it is asked in sight and not among the details. */
+  asked: boolean
   draft: Draft
   edit: (patch: Partial<Draft>) => void
 }) {
@@ -71,6 +122,14 @@ function DraftRow({
         onChange={(e) => edit({ name: e.target.value })}
       />
     </label>
+  )
+  const unitField = origin.key === 'web' && (
+    <UnitField
+      title={t('Unit of measure (optional)')}
+      unit={origin.web.unit}
+      change={(unit) => edit(measuredIn(draft, unit))}
+      asked={asked}
+    />
   )
   return (
     <div className={multiple ? 'review-row compact' : 'review-row'}>
@@ -116,27 +175,13 @@ function DraftRow({
       </details>
       <div>
         {!multiple && nameField}
+        {asked && !multiple && unitField}
         {origin.key === 'web' && !origin.web.check && (
           <details className="flow-more">
-            <summary>{t('Unit and number adjustment')}</summary>
-            <label>
-              <span className="label-line">
-                {t('Unit of measure (optional)')}
-                <Help
-                  text={t(
-                    'What the number measures: a currency (USD), % or °C. It is only a label and does not convert the value.',
-                  )}
-                />
-              </span>
-              <input
-                maxLength={10}
-                placeholder="USD, %, °C"
-                value={origin.web.unit}
-                onChange={(e) =>
-                  edit({ origin: { key: 'web', web: { ...origin.web, unit: e.target.value } } })
-                }
-              />
-            </label>
+            <summary>
+              {asked && !multiple ? t('Number adjustment') : t('Unit and number adjustment')}
+            </summary>
+            {(!asked || multiple) && unitField}
             <label>
               <span className="label-line">
                 {t('Divide the number by')}
@@ -196,6 +241,10 @@ export function Review({
   add: (feeds: Feed[]) => void
 }) {
   const [drafts, setDrafts] = useState(initial)
+  // Decided once, so the question stays in its place while it is answered.
+  const [unmeasured] = useState(() => initial.map(lacksUnit))
+  const [sharedUnit, setSharedUnit] = useState('')
+  const missing = unmeasured.filter(Boolean).length
   const [frequency, setFrequency] = useState(saved?.frequency ?? minutes)
   const [change, setChange] = useState(saved?.change ?? 0)
   const [composite, setComposite] = useState(
@@ -283,9 +332,25 @@ export function Review({
           )}
         </>
       )}
+      {drafts.length > 1 && missing > 0 && (
+        <UnitField
+          title={
+            missing === 1
+              ? t('Unit of the value without one (optional)')
+              : t('Unit of the {n} values without one (optional)', { n: missing })
+          }
+          unit={sharedUnit}
+          change={(unit) => {
+            setSharedUnit(unit)
+            setDrafts((rows) => rows.map((row, n) => (unmeasured[n] ? measuredIn(row, unit) : row)))
+          }}
+          asked
+        />
+      )}
       {drafts.map((draft, i) => (
         <DraftRow
           key={i}
+          asked={unmeasured[i]}
           draft={draft}
           multiple={drafts.length > 1}
           invalid={!names[i] || names.indexOf(names[i]) !== i}
