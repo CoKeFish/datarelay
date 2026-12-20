@@ -405,5 +405,5 @@ export function pick(raw: string, contentType: string, recipe: Omit<Recipe, 'url
   const value = divided(found[0].value, recipe.divide)
   if (value === undefined)
     throw new Refusal('The value needs more than six decimal places after dividing.')
-  return { value, evidence: found[0].evidence, spot: found[0].spot }
+  return { value, evidence: found[0].evidence, spot: found[0].spot, label: found[0].label }
 }

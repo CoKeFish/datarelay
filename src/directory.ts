@@ -21,6 +21,8 @@ export type Listed = {
   /** When it was observed, in seconds. */
   at?: number
   group?: { id: number; name: string }
+  /** What the page calls the number: the row of a table and the heading of its column. */
+  label?: string
 }
 export type Directory = { registry: string; updated: number; feeds: Listed[] }
 
@@ -42,8 +44,15 @@ const metrics = { price: 'Price', original: 'Price before discount', discount: '
  * Where the number is, the way a person would say it. Nothing is invented: every word
  * comes from the rule on the chain. `locatorText` stays as the exact position.
  */
-export function nameOf(locator: Locator) {
+/**
+ * A cell that holds a code and a site, such as "XLM" and "stellar.org", reads as one word
+ * once its text is joined. Show the two apart.
+ */
+const apart = (text: string) => text.replace(/([A-Z0-9]{2})(?=[a-z]{3})/g, '$1 ')
+export function nameOf(locator: Locator, label?: string) {
   if (locator.kind === 'offer') return metrics[locator.metric] + ' · package ' + locator.packageId
+  // The reader of the server knows the heading of the column. The rule only has its number.
+  if (locator.kind === 'table') return apart(label ?? locatorText(locator))
   if (locator.kind !== 'json') return locatorText(locator)
   const parts = locator.path
     // A row step such as "?code=AQUA" is known by its value.
@@ -55,13 +64,13 @@ export function nameOf(locator: Locator) {
 }
 
 /** What an oracle reads, in words: where the number is, and on which site. */
-export function describeListed({ category, source }: Listed) {
+export function describeListed({ category, source, label }: Listed) {
   const key = keys.find((k) => k === category) as Key | undefined
   if (key) return { title: sources[key].field, host: sources[key].org, url: sources[key].url }
   const recipe = category === 'web' ? decodeSource(source) : null
   if (!recipe) return { title: category, host: '', url: '' }
   return {
-    title: nameOf(recipe.locator),
+    title: nameOf(recipe.locator, label),
     host: new URL(recipe.url).hostname,
     url: recipe.url,
     browser: recipe.via === 'browser',

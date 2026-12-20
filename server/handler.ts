@@ -70,7 +70,7 @@ export function createHandler(
   depositSetup?: DepositSetup,
 ) {
   const reader = createReader(browse, apiKeys)
-  const directory = createDirectory()
+  const directory = createDirectory(undefined, reader.nameOf)
   const creations = limiter()
   /** Every step of a deposit asks Trustless Work with this server's key, so steps are counted too. */
   const depositSteps = limiter(120, 5000)

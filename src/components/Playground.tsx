@@ -5,8 +5,10 @@ import {
   event,
   offline,
   formatUnits,
+  makeFeed,
   onChain,
   quote,
+  read,
   tokenUnits,
   readingFor,
   type Feed,
@@ -15,9 +17,9 @@ import {
 import { txUrl, displayName, localizedValue as valueText, localizedUnits } from '../format'
 import { reason } from '../reasons'
 import { simulationResult, unusedOrder } from '../simulation'
-import { isFreight, type FreightKey, type Key } from '../sources'
+import { isFreight, sources, type FreightKey, type Key } from '../sources'
 import type { Workspace } from '../useWorkspace'
-import { Evidence } from './ui'
+import { Evidence, Problem } from './ui'
 
 const amountText = (units: bigint) =>
   localizedUnits(formatUnits(units)) + (offline ? ' USDC' : ' XLM')
@@ -80,7 +82,7 @@ type Props = {
   openCreate: () => void
   viewProof: () => void
 }
-export function Playground({ workspace, now, id, openCreate, viewProof }: Props) {
+function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
   const { data, log, recordPaid } = workspace
   const list = data.feeds.filter(
     (f): f is Feed & { key: FreightKey } => isFreight(f.key) && (offline || onChain(f)),
@@ -254,6 +256,54 @@ export function Playground({ workspace, now, id, openCreate, viewProof }: Props)
           <ArrowRight />
         </button>
       </section>
+    </div>
+  )
+}
+
+/**
+ * The payment example. Its first visit has no rate to pay with, so one button brings the
+ * public container rate: the service already keeps that oracle, and nothing new is registered.
+ */
+export function Playground(props: Props) {
+  const { workspace, openCreate } = props
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState('')
+  const freight = workspace.data.feeds.filter((f) => isFreight(f.key))
+  if (offline || freight.some(onChain)) return <Orders key={freight.find(onChain)?.id} {...props} />
+  // The rate was asked for and Testnet has not answered yet.
+  const waiting = loading || freight.some((f) => !f.chainError && workspace.busy.includes(f.id))
+  // A rate that was brought but could not be published is tried again, not brought twice.
+  const stuck = freight.find((f) => f.chainError)
+  const problem = failed || stuck?.chainError
+  async function bringRate() {
+    setLoading(true)
+    setFailed('')
+    try {
+      const origin = { key: 'container' as const }
+      const { name, interval } = sources.container
+      workspace.add([makeFeed(origin, name, interval, await read(origin, false))])
+    } catch (error) {
+      setFailed(error instanceof Error ? error.message : 'Source unavailable.')
+    } finally {
+      setLoading(false)
+    }
+  }
+  return (
+    <div className="empty">
+      <Truck />
+      {t('This example pays the fuel surcharge of a freight order from a rate on Testnet.')}
+      <button
+        className="primary"
+        disabled={waiting}
+        onClick={() => void (stuck ? workspace.publish(stuck) : bringRate())}
+      >
+        {waiting ? <RefreshCw className="spin" /> : <ArrowRight />}
+        {waiting ? t('Bringing the rate…') : t('Use the public container rate')}
+      </button>
+      <button className="flat" disabled={waiting} onClick={openCreate}>
+        {t('Publish a rate of my own')}
+      </button>
+      {problem && <Problem text={problem} />}
     </div>
   )
 }

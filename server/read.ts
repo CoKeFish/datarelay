@@ -1,9 +1,9 @@
 // Reads any origin: a reviewed parser, or a recipe that travels with the rule.
 import { createHash } from 'node:crypto'
-import { Refusal, type Inspection, type Locator, type Spot } from '../src/recipe'
+import { encodeSource, Refusal, type Inspection, type Locator, type Spot } from '../src/recipe'
 import type { Origin } from '../src/rule'
-import type { Reading } from '../src/sources'
-import { extract } from './extract'
+import { sources, type Key, type Reading } from '../src/sources'
+import { parse } from './extract'
 import { findNumbers, pick } from './page'
 import { keyFor, type ApiKey } from './keys'
 import { fetchPublic } from './public-fetch'
@@ -16,6 +16,8 @@ const fresh = 15_000
 /** Longer while its owner chooses: an agent must see the same list that the owner sees. */
 const choosing = 120_000
 const maxKept = 20
+/** Names of table cells remembered, each a few dozen characters. */
+const maxNamed = 2000
 
 /** The words a page must show for a recipe to find its number: the row, or the text before it. */
 function expected(locator: Locator) {
@@ -30,6 +32,11 @@ function expected(locator: Locator) {
  */
 export function createReader(browse?: Browse, keys: ApiKey[] = []) {
   const kept = new Map<string, { time: number; page: Promise<Opened> }>()
+  /**
+   * What the page calls each table cell that was read: its row and the heading of its
+   * column. A rule only holds the number of the column, so the directory asks here.
+   */
+  const named = new Map<string, string>()
   function opened(url: string, maxAge: number, expect?: string) {
     if (!browse) throw new Refusal('This page needs a browser, and this server has none.')
     const hit = kept.get(url)
@@ -69,11 +76,19 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
     return { shown, context }
   }
 
+  /**
+   * A reviewed source is downloaded like any other page, by the reader that names itself,
+   * and then read by its reviewed parser. A site that refuses the reader counts as blocked.
+   */
+  async function readReviewed(key: Key): Promise<Reading> {
+    const page = await fetchPublic(sources[key].url, keys)
+    return { ...parse(key, page.body), time: page.time }
+  }
   async function readOrigin(
     origin: Origin,
     purpose: 'preview' | 'publish' = 'preview',
   ): Promise<Reading> {
-    if (origin.key !== 'web') return extract(origin.key)
+    if (origin.key !== 'web') return readReviewed(origin.key)
     const { web } = origin
     const inBrowser = web.via === 'browser'
     const expect = expected(web.locator)
@@ -95,7 +110,8 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
       refuseLab(page.labProfile)
       found = pick(page.body, page.contentType, web)
     }
-    const { value, evidence, spot } = found
+    const { value, evidence, spot, label } = found
+    if (web.locator.kind === 'table' && named.size < maxNamed) named.set(encodeSource(web), label)
     const hash = createHash('sha256').update(evidence).digest('hex')
     return { value, evidence, time: page.time, sample: false, hash, spot }
   }
@@ -105,6 +121,8 @@ export function createReader(browse?: Browse, keys: ApiKey[] = []) {
     examine,
     inspect: async (url: string, inBrowser = false) => (await examine(url, inBrowser)).shown,
     readOrigin,
+    /** The words of the page for the table cell that a rule source points at, once it was read. */
+    nameOf: (source: string) => named.get(source),
     /** A picture of the page as the browser shows it, with the number framed. */
     async picture(url: string, mark: Spot) {
       if (!browse) throw new Refusal('This server has no browser.')

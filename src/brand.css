@@ -211,6 +211,13 @@ a:focus-visible {
   text-wrap: balance;
   margin: 32px 0 0;
 }
+/* Who it is for, under the line that says what it does. */
+.pitch p.who {
+  font-size: clamp(15px, 1.1vw, 17px);
+  color: #5d5564;
+  max-width: 30em;
+  margin-top: 14px;
+}
 .hero-actions {
   display: flex;
   gap: 31px;

@@ -24,6 +24,8 @@ async function twice<T>(work: () => Promise<T>): Promise<T> {
 
 export function createDirectory(
   connect: () => Promise<Registry> = () => connectReader(registryId),
+  /** What the page calls the number of a rule source, when a reader of this server knows. */
+  nameOf: (source: string) => string | undefined = () => undefined,
 ) {
   let client: Promise<Registry> | undefined
   const feeds = new Map<number, Known>()
@@ -99,6 +101,7 @@ export function createDirectory(
         value,
         at,
         group: groups.get(id),
+        label: nameOf(feed.rule.source),
       }))
       return { registry: registryId, updated, feeds: listed.sort((a, b) => b.id - a.id) }
     },

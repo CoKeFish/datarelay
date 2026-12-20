@@ -78,6 +78,11 @@ const send: Send = (url, headers) =>
     headers,
   })
 /**
+ * How the reader names itself to every site: what it is, its version and where to learn
+ * about it. Some sites refuse a name without a version, and none is asked to guess.
+ */
+export const readerName = 'DataRelay/1.0 (+https://github.com/CoKeFish/datarelay)'
+/**
  * Follow an address to its answer. `keys` are the keys of this server: each hop gets
  * the key of its own address or none, and the answer comes back without any of them.
  */
@@ -87,7 +92,7 @@ export async function download(first: string, keys: ApiKey[] = [], ask = send): 
     const request = withKey(keys, url)
     const response = await ask(request.url, {
       accept: 'text/html,application/json;q=0.9,*/*;q=0.5',
-      'user-agent': 'DataRelay',
+      'user-agent': readerName,
       ...request.headers,
     })
     const location = response.headers.get('location')

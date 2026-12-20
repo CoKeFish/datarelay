@@ -1192,5 +1192,19 @@
   "{fee} XLM, at {price} USD per XLM from Reflector": [
     "{fee} XLM, a {price} USD por XLM según Reflector",
     "{fee} XLM, a {price} USD por XLM segundo a Reflector"
+  ],
+  "This example pays the fuel surcharge of a freight order from a rate on Testnet.": [
+    "Este ejemplo paga el recargo de combustible de un pedido de flete a partir de una tarifa en Testnet.",
+    "Este exemplo paga a sobretaxa de combustível de um pedido de frete a partir de uma tarifa na Testnet."
+  ],
+  "Use the public container rate": [
+    "Usar la tarifa pública de contenedores",
+    "Usar a tarifa pública de contêineres"
+  ],
+  "Bringing the rate…": ["Trayendo la tarifa…", "Trazendo a tarifa…"],
+  "Publish a rate of my own": ["Publicar una tarifa propia", "Publicar uma tarifa própria"],
+  "For teams building on Stellar whose contract needs a number that only a web page publishes: a rate table, a store price, a public statistic.": [
+    "Para equipos que construyen en Stellar y cuyo contrato necesita un número que solo publica una página web: una tabla de tasas, el precio de una tienda, una estadística pública.",
+    "Para equipes que constroem na Stellar e cujo contrato precisa de um número que só uma página web publica: uma tabela de taxas, o preço de uma loja, uma estatística pública."
   ]
 }

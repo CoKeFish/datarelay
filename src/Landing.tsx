@@ -271,6 +271,11 @@ export function Landing({ launch, demo, docs, proof, create }: Props) {
                   'Turn websites and APIs into oracles for Stellar smart contracts. No code required.',
                 )}
               </p>
+              <p className="who">
+                {t(
+                  'For teams building on Stellar whose contract needs a number that only a web page publishes: a rate table, a store price, a public statistic.',
+                )}
+              </p>
               <div className="hero-actions">
                 <button className="create" onClick={() => create('')}>
                   {t('Create oracle')} <ArrowRight />

@@ -121,6 +121,34 @@ test('a number is named the way a person would say it, with words from its rule 
   assert.equal(nameOf(json('data')), locatorText(json('data')))
 })
 
+test('a table cell takes the heading of its column once a reader of the server knows it', async () => {
+  const cell: Locator = {
+    kind: 'table',
+    table: '',
+    tableNth: 0,
+    row: 'XLMstellar.org',
+    rowNth: 0,
+    column: 4,
+  }
+  // The rule only has the number of the column, and the page joins a code with its site.
+  assert.equal(nameOf(cell), 'XLM stellar.org · column 5')
+  assert.equal(nameOf(cell, 'XLMstellar.org · Payments'), 'XLM stellar.org · Payments')
+  // A plural keeps its letter, and an ordinary row is left as it is.
+  assert.equal(nameOf({ ...cell, row: 'ETFs' }, 'ETFs · Assets'), 'ETFs · Assets')
+  assert.equal(nameOf({ ...cell, row: 'JPY' }, 'JPY · Spot'), 'JPY · Spot')
+  // The directory hands on what the reader remembers, by the source of the rule.
+  const { registry } = fakeRegistry()
+  const named = createDirectory(
+    async () => registry as never,
+    (asked) => (asked === source ? 'JPY · Spot' : undefined),
+  )
+  const [first] = (await named.list()).feeds
+  assert.equal(first.label, 'JPY · Spot')
+  assert.equal(describeListed(first).title, 'JPY · Spot')
+  const plain = createDirectory(async () => registry as never)
+  assert.equal((await plain.list()).feeds[0].label, undefined)
+})
+
 test('a list nobody asked for in a while is renewed before it is given', async (t) => {
   const start = 1_800_000_000_000
   t.mock.timers.enable({ apis: ['Date'], now: start })
