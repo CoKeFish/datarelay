@@ -39,6 +39,9 @@ test('reusing an ID reports get_latest separately, never substitutes live or exp
   }
   t.mock.method(contract.Client, 'from', async () => registry)
   t.mock.method(rpcServer, 'getAccount', async () => ({}))
+  // Testnet may have real publication events for these fixture IDs.
+  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 150000 }))
+  t.mock.method(rpcServer, 'getEvents', async () => ({ events: [] }))
   const service = createService(signer.secret(), 'parser', async () => ({
     time: 2000000,
     value: 173,

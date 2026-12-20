@@ -6,6 +6,8 @@ Newest first. A reversed decision gets a new row instead of losing its old one.
 
 | Date | Decision | Why | What we discarded |
 |---|---|---|---|
+| 2026-12-20 | Put [Oracle Studio](studio.md) in its own tab and contract. | A consumer can add checks to a public oracle without changing the source or existing orders. | Requiring every creator to configure multiple sources and publishers. |
+| 2026-12-20 | Pin the policy revision, registry versions and every source sequence for a signed round. | A rule change or a new observation needs fresh approval, even at the same price. | Carrying signatures over to a later reading or averaging mismatched sources. |
 | 2026-12-20 | Carry the selected Old Dominion feed ID into the payment form and receipt. | People can follow one rate from the page to the order. | Switching from exchange rates to a separate freight oracle during the demo. |
 | 2026-12-20 | Compare supported presets in the browser against Stellar RPC. Label pasted text separately. | A visitor can check the source without asking the publisher to vouch for itself. | Claiming the publisher is trustless or a pasted excerpt authenticates a site. |
 | 2026-12-20 | Deploy the pinned Registry and Freight [in parallel](../contracts/deployments/reproducible.json) and compare the bytes on every push to main. | The exact Docker artifacts can settle a real Testnet order while the original registry retains its history. | Migrating users during the event or relaxing the comparison for the older binary. |

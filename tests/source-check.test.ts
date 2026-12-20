@@ -33,6 +33,8 @@ const feed = {
     ...definition({ key: 'container' }),
     publisher: 'service',
     rule_hash: new Uint8Array(32),
+    min: 0n,
+    max: 10000n,
     max_age: 1000n,
     max_delta: 100n,
   },

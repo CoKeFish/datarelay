@@ -140,6 +140,8 @@ export type ChainFeed = {
     unit: string
     decimals: number
     rule_hash: Uint8Array
+    min: bigint
+    max: bigint
     max_age: bigint
     max_delta: bigint
   }

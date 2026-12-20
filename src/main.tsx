@@ -16,6 +16,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { Account } from './components/Account'
 import { ActivityLog } from './components/ActivityLog'
@@ -25,6 +26,8 @@ import { Confirm } from './components/Confirm'
 import { Directory } from './components/Directory'
 import { Docs } from './components/Docs'
 import { OracleDetail } from './components/OracleDetail'
+import { Studio } from './components/Studio'
+import { studioHash } from './studio'
 import { OracleTable } from './components/OracleTable'
 import { Playground } from './components/Playground'
 import { Proof } from './components/Proof'
@@ -38,8 +41,9 @@ import { useWallet } from './useWallet'
 import { useWorkspace } from './useWorkspace'
 import './style.css'
 import './brand.css'
+import './studio.css'
 
-type Page = 'Overview' | 'Oracles' | 'Explore' | 'Activity' | 'Playground'
+type Page = 'Overview' | 'Oracles' | 'Explore' | 'Activity' | 'Playground' | 'Oracle Studio'
 type Modal =
   'publication' | 'new' | 'detail' | 'docs' | 'delete' | 'reset' | 'proof' | 'account' | null
 const links = [
@@ -47,6 +51,7 @@ const links = [
   ['Explore', Compass],
   ['Activity', Activity],
   ['Playground', FlaskConical],
+  ['Oracle Studio', SlidersHorizontal],
 ] as const
 
 const routes: Record<Page, string> = {
@@ -55,28 +60,34 @@ const routes: Record<Page, string> = {
   Explore: '#explore',
   Activity: '#activity',
   Playground: '#playground',
+  'Oracle Studio': '#studio',
 }
 function currentPage(): Page {
+  if (!offline && location.hash.startsWith('#studio?')) return 'Oracle Studio'
+  if (offline && location.hash === '#studio') return 'Oracles'
   return (Object.keys(routes) as Page[]).find((key) => location.hash === routes[key]) ?? 'Overview'
 }
 /** Keeps the page in the address bar, so back, forward and bookmarks work. */
 function usePage(onLeave: () => void) {
   const [page, setPage] = useState<Page>(currentPage)
+  const [navigation, setNavigation] = useState(0)
   const leave = useEffectEvent(onLeave)
   useEffect(() => {
     const navigate = () => {
       leave()
+      // Reload a shared policy even when both history entries point to Studio.
+      setNavigation((n) => n + 1)
       setPage(currentPage())
     }
     window.addEventListener('popstate', navigate)
     return () => window.removeEventListener('popstate', navigate)
   }, [])
   function go(next: Page) {
-    if (location.hash !== routes[next]) history.pushState(null, '', routes[next])
+    if (next !== page && location.hash !== routes[next]) history.pushState(null, '', routes[next])
     setPage(next)
     window.scrollTo(0, 0)
   }
-  return [page, go] as const
+  return [page, go, navigation] as const
 }
 
 /** Current time, refreshed often enough for relative times and expiry checks. */
@@ -113,7 +124,7 @@ function App() {
   const { data, busy, temporary } = workspace
   const now = useNow(10000)
   const [modal, show] = useState<Modal>(null)
-  const [page, go] = usePage(() => show(null))
+  const [page, go, navigation] = usePage(() => show(null))
   const [id, select] = useState('')
   const [url, setUrl] = useState('')
   const [created, setCreated] = useState<string[]>([])
@@ -125,6 +136,11 @@ function App() {
 
   const current = data.feeds.find((f) => f.id === id)
   const close = () => show(null)
+  const studio = (feedId: string) => {
+    close()
+    go('Oracle Studio')
+    history.replaceState(null, '', studioHash(feedId))
+  }
   const start = (value: string) => {
     setUrl(value)
     show('new')
@@ -168,7 +184,9 @@ function App() {
               </button>
               <nav>
                 {links
-                  .filter(([label]) => label !== 'Explore' || !offline)
+                  .filter(
+                    ([label]) => !offline || (label !== 'Explore' && label !== 'Oracle Studio'),
+                  )
                   .map(([label, Icon]) => (
                     <button
                       key={label}
@@ -285,8 +303,10 @@ function App() {
                     'Every oracle in the registry on Stellar Testnet. Any contract can read them, and nobody has to sign in.',
                   )}
                 </p>
-                <Directory now={now} wallet={wallet.who?.wallet} />
+                <Directory now={now} wallet={wallet.who?.wallet} studio={studio} />
               </>
+            ) : page === 'Oracle Studio' ? (
+              <Studio key={navigation} feeds={data.feeds} now={now} create={() => start('')} />
             ) : page === 'Activity' ? (
               <>
                 <h1>{t('Activity')}</h1>
@@ -394,6 +414,7 @@ function App() {
       {modal === 'detail' && current && (
         <OracleDetail
           feed={current}
+          studio={studio}
           busy={busy.includes(id)}
           close={close}
           remove={() => show('delete')}

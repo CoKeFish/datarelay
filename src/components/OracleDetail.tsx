@@ -1,6 +1,7 @@
 import { t, label } from '../i18n'
 import { ArrowRight, FlaskConical, Pause, Play, RefreshCw, ScanSearch, Trash2 } from 'lucide-react'
 import { meta, offline, onChain, type Feed } from '../engine'
+import { registryId } from '../chain'
 import { stamp, displayName } from '../format'
 import { Chart } from '../Relay'
 import { intervalName, isFreight } from '../sources'
@@ -20,6 +21,7 @@ type Props = {
   /** Write a new recipe for a page that no longer matches the old one. */
   repair: () => void
   test: () => void
+  studio: (id: string) => void
 }
 function refreshLabel(feed: Feed, busy: boolean) {
   if (busy) return t('Checking…')
@@ -37,6 +39,7 @@ export function OracleDetail({
   publish,
   repair,
   test,
+  studio,
 }: Props) {
   const reading = feed.readings[0]
   const info = meta(feed)
@@ -80,6 +83,11 @@ export function OracleDetail({
       )}
       <Evidence web={feed.web} k={feed.key} r={reading} />
       <TestnetPanel feed={feed} busy={busy} publish={publish} />
+      {!offline && feed.chain?.registry === registryId && (
+        <button className="wide flat" onClick={() => studio(feed.chain!.id)}>
+          {t('Advanced settings')} · Oracle Studio <ArrowRight />
+        </button>
+      )}
       {isFreight(feed.key) && (offline || onChain(feed)) && (
         <button className="wide" onClick={test}>
           <FlaskConical />

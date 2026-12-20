@@ -1,4 +1,182 @@
 {
+  "No matching reference listed. Enter an oracle ID or create a compatible oracle.": [
+    "No hay referencias compatibles en la lista. Introduce un ID o crea un oráculo compatible.",
+    "Não há referências compatíveis na lista. Insira um ID ou crie um oráculo compatível."
+  ],
+  "Checks in this tab": ["Consultas en esta pestaña", "Consultas nesta aba"],
+  "Refresh this tab": ["Actualizar esta pestaña", "Atualizar esta aba"],
+  "Manually": ["Manualmente", "Manualmente"],
+  "Paused while editing, signing or viewing Consensus.": [
+    "En pausa cuando editas, firmas o consultas Consenso.",
+    "Em pausa ao editar, assinar ou consultar Consenso."
+  ],
+  "Oracle Studio": ["Oracle Studio", "Oracle Studio"],
+  "Advanced settings": ["Configuración avanzada", "Configurações avançadas"],
+  "A reading is missing, paused or too old.": [
+    "Falta una lectura, está pausada o caducó.",
+    "Uma leitura está ausente, pausada ou vencida."
+  ],
+  "A source rule changed. Review the new rule before saving.": [
+    "Cambió la regla de una fuente. Revísala antes de guardar.",
+    "A regra de uma fonte mudou. Confira antes de salvar."
+  ],
+  "Accepted": ["Aceptada", "Aceita"],
+  "Add publishers": ["Agregar publicadores", "Adicionar publicadores"],
+  "Add source": ["Agregar fuente", "Adicionar fonte"],
+  "Awaiting votes": ["Faltan votos", "Aguardando votos"],
+  "Basic": ["Básico", "Básico"],
+  "Check the limits, tolerance and decimal places.": [
+    "Revisa los límites, la tolerancia y los decimales.",
+    "Confira os limites, a tolerância e as casas decimais."
+  ],
+  "Choose distinct sources with the same category, unit and precision.": [
+    "Elige fuentes distintas con la misma categoría, unidad y precisión.",
+    "Escolha fontes distintas com a mesma categoria, unidade e precisão."
+  ],
+  "Compare the same measurement across registered feeds. Check units, market and location before adding a source.": [
+    "Compara la misma medida en oráculos registrados. Revisa las unidades, el mercado y la ubicación antes de agregar una fuente.",
+    "Compare a mesma medida em oráculos registrados. Confira as unidades, o mercado e a localização antes de adicionar uma fonte."
+  ],
+  "Confirmed on Testnet": ["Confirmado en Testnet", "Confirmado na Testnet"],
+  "Consensus": ["Consenso", "Consenso"],
+  "Could not prepare the test account. Try again.": [
+    "No se pudo preparar la cuenta de prueba. Intenta de nuevo.",
+    "Não foi possível preparar a conta de teste. Tente novamente."
+  ],
+  "Could not read this oracle. Check its ID or retry.": [
+    "No se pudo consultar este oráculo. Verifica el ID o vuelve a intentar.",
+    "Não foi possível consultar este oráculo. Confira o ID ou tente novamente."
+  ],
+  "Decide which readings your contract can use.": [
+    "Decide qué lecturas puede usar tu contrato.",
+    "Decida quais leituras seu contrato pode usar."
+  ],
+  "Discard changes": ["Descartar cambios", "Descartar alterações"],
+  "Discard unsaved policy changes?": [
+    "¿Descartar los cambios sin guardar?",
+    "Descartar alterações não salvas?"
+  ],
+  "Draft": ["Borrador", "Rascunho"],
+  "Each publisher signs the same value, policy version and source sequences. A new reading starts a new round.": [
+    "Cada publicador firma el mismo valor, versión de la política y secuencias de las fuentes. Una nueva lectura inicia otra ronda.",
+    "Cada publicador assina o mesmo valor, versão da política e sequências das fontes. Uma nova leitura inicia outra rodada."
+  ],
+  "Enter the value you independently observed": [
+    "Ingresa el valor que observaste por tu cuenta",
+    "Digite o valor que você verificou por conta própria"
+  ],
+  "Get test address": ["Obtener dirección de prueba", "Obter endereço de teste"],
+  "History": ["Historial", "Histórico"],
+  "Last check": ["Última consulta", "Última consulta"],
+  "Latest 16 policy changes and signed votes recorded by Soroban.": [
+    "Últimos 16 cambios de política y votos firmados registrados en Soroban.",
+    "Últimas 16 alterações de política e votos assinados registrados no Soroban."
+  ],
+  "Maximum age": ["Antigüedad máxima", "Idade máxima"],
+  "Maximum age (seconds)": ["Antigüedad máxima (segundos)", "Idade máxima (segundos)"],
+  "Maximum difference in source units": [
+    "Diferencia máxima en unidades de la fuente",
+    "Diferença máxima em unidades da fonte"
+  ],
+  "Maximum time gap (seconds)": ["Desfase máximo (segundos)", "Desvio máximo de tempo (segundos)"],
+  "Maximum value": ["Valor máximo", "Valor máximo"],
+  "Minimum value": ["Valor mínimo", "Valor mínimo"],
+  "My policy": ["Mi política", "Minha política"],
+  "My test address": ["Mi dirección de prueba", "Meu endereço de teste"],
+  "No entries yet.": ["Sin registros aún.", "Sem registros ainda."],
+  "Not saved": ["Sin guardar", "Não salva"],
+  "Off": ["Desactivado", "Desativado"],
+  "Only an approved reading is available to consumers.": [
+    "Los contratos solo reciben una lectura aprobada.",
+    "Os contratos só recebem uma leitura aprovada."
+  ],
+  "Open by ID": ["Abrir por ID", "Abrir por ID"],
+  "Open my policy": ["Abrir mi política", "Abrir minha política"],
+  "Overview": ["Resumen", "Resumo"],
+  "Policy check": ["Estado de la política", "Estado da política"],
+  "Policy owner": ["Dueño de la política", "Dono da política"],
+  "Policy saved": ["Política guardada", "Política salva"],
+  "Preview": ["Vista previa", "Prévia"],
+  "Preview only. Save a policy to check it on Stellar.": [
+    "Vista previa. Guarda la política para comprobarla en Stellar.",
+    "Prévia. Salve a política para verificar na Stellar."
+  ],
+  "Primary reading": ["Lectura principal", "Leitura principal"],
+  "Public policy": ["Política pública", "Política pública"],
+  "Publisher": ["Publicador", "Publicador"],
+  "Publisher votes": ["Votos de publicadores", "Votos de publicadores"],
+  "Read from the Studio contract": [
+    "Lectura desde el contrato de Studio",
+    "Leitura pelo contrato do Studio"
+  ],
+  "Reference ID": ["ID de referencia", "ID de referência"],
+  "Reference oracle": ["Oráculo de referencia", "Oráculo de referência"],
+  "Refresh needed": ["Actualiza la consulta", "Atualize a consulta"],
+  "Registry age limit": ["Antigüedad máxima del registro", "Idade máxima do registro"],
+  "Remove publisher": ["Quitar publicador", "Remover publicador"],
+  "Remove source": ["Quitar fuente", "Remover fonte"],
+  "Required votes": ["Votos necesarios", "Votos necessários"],
+  "Rules": ["Reglas", "Regras"],
+  "Save on Testnet": ["Guardar en Testnet", "Salvar na Testnet"],
+  "Sequence": ["Secuencia", "Sequência"],
+  "Set the range and expiry your contract accepts. These limits cannot extend registry freshness.": [
+    "Elige el rango y la vigencia que acepta tu contrato. Se respeta la caducidad del registro.",
+    "Escolha a faixa e a validade aceitas pelo contrato. A validade do registro continua valendo."
+  ],
+  "Share policy link": ["Compartir política", "Compartilhar política"],
+  "Sign vote on Testnet": ["Firmar voto en Testnet", "Assinar voto na Testnet"],
+  "Signed": ["Firmado", "Assinado"],
+  "Soroban returned the reading for this version.": [
+    "Soroban devolvió la lectura para esta versión.",
+    "Soroban retornou a leitura desta versão."
+  ],
+  "Source updates follow the original oracle schedule. Saving changes the policy version and clears all votes.": [
+    "Se conserva la frecuencia del oráculo original. Al guardar se crea una versión y se reinician los votos.",
+    "A frequência do oráculo original é mantida. Salvar cria uma versão e reinicia os votos."
+  ],
+  "Sources": ["Fuentes", "Fontes"],
+  "Testnet did not confirm the change. Check the account and refresh before retrying.": [
+    "Testnet no confirmó el cambio. Revisa la cuenta y actualiza antes de reintentar.",
+    "A Testnet não confirmou a alteração. Confira a conta e atualize antes de tentar novamente."
+  ],
+  "Testnet example": ["Ejemplo de Testnet", "Exemplo da Testnet"],
+  "The difference exceeds the tolerance.": [
+    "La diferencia supera la tolerancia.",
+    "A diferença supera a tolerância."
+  ],
+  "The primary value is outside the allowed range.": [
+    "El valor principal está fuera del rango permitido.",
+    "O valor principal está fora da faixa permitida."
+  ],
+  "The readings are too far apart in time.": [
+    "Las lecturas exceden el desfase máximo.",
+    "As leituras excedem o intervalo permitido."
+  ],
+  "The service periods differ.": [
+    "Los períodos de servicio son distintos.",
+    "Os períodos de serviço são diferentes."
+  ],
+  "This device uses a disposable Testnet key, separate from your passkey. Never send real funds.": [
+    "Este dispositivo usa una clave temporal de Testnet distinta de tu passkey. Nunca envíes fondos reales.",
+    "Este dispositivo usa uma chave temporária da Testnet diferente da sua passkey. Nunca envie fundos reais."
+  ],
+  "This policy belongs to your browser test account. The source oracle and existing payments stay unchanged.": [
+    "Esta política pertenece a tu cuenta de prueba del navegador. El oráculo original y los pagos actuales se conservan.",
+    "Esta política pertence à conta de teste do navegador. O oráculo de origem e os pagamentos existentes continuam iguais."
+  ],
+  "Three test accounts run by one operator. The votes are real. This example is read-only.": [
+    "Un mismo operador controló las tres cuentas de prueba. Los votos son reales. El ejemplo es de solo lectura.",
+    "Um único operador controlou as três contas de teste. Os votos são reais. O exemplo é somente leitura."
+  ],
+  "Use distinct Stellar accounts and a majority of at least two.": [
+    "Usa cuentas de Stellar distintas y una mayoría de al menos dos votos.",
+    "Use contas Stellar diferentes e uma maioria de pelo menos dois votos."
+  ],
+  "Use whole seconds. The time gap cannot exceed the maximum age.": [
+    "Usa segundos enteros. El desfase no puede superar la antigüedad máxima.",
+    "Use segundos inteiros. O intervalo não pode superar a idade máxima."
+  ],
+  "Verified": ["Verificado", "Verificado"],
   "Verify source": ["Verificar fuente", "Verificar fonte"],
   "Checking source…": ["Verificando fuente…", "Verificando fonte…"],
   "Direct reading unavailable. The site may block browser requests.": [

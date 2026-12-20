@@ -80,6 +80,12 @@ let Some(reading) = registry.get_latest(&feed) else {
 
 The [deployed reader](https://stellar.expert/explorer/testnet/contract/CCKP4AIZJZJOHD3ZIKCTDY3S7IXSYJJYYJCE6AP2NBTOP3RSXHRE6JCK) read oracle 72: [172.87 yen per euro](https://stellar.expert/explorer/testnet/tx/82c744882a151a67d58333129640c9900f5f11e71e8cf576ff18043133481575). It is byte for byte the pinned Docker build, which `npm run contracts:reproduce` repeats. Copy it with the [client of the registry](contracts/interface/src/lib.rs).
 
+## Oracle Studio
+
+Run the app locally and open `/#studio` to try the optional [advanced view](docs/studio.md). Compare up to three registered sources, set limits or require signed votes. The original creation and payment flows stay the same. Consumers opt in by calling the [Studio contract on Testnet](https://stellar.expert/explorer/testnet/contract/CBLQLZUFR6SHJG4UTNGD733XVNAMIF64JT3BXKQM3BA4SSPDVA3CZ2CC) with a policy owner, oracle ID and revision.
+
+For oracle 208, the [first vote](https://stellar.expert/explorer/testnet/tx/84985fd3e1e7a13f87551f0ec207688d4b22e639550bab8c9839e3f67d5f2657) left 62.30% pending. The [second vote](https://stellar.expert/explorer/testnet/tx/42aad891bb7d7a84c8dd914773b870e9407aa7e8ac290887e84ba64dd1db6d56) met the two-of-three threshold. One test runner controlled all three publisher accounts. Run `npm run studio:verify` to check the [deployment record](contracts/deployments/studio.json).
+
 ## What is real and what is not
 
 The hosted service publishes on Stellar Testnet. The publisher reports the value and observation time. A hash connects a reading to the text the service retained. It cannot prove what the website served. The contracts enforce authorization, bounds and expiry.
