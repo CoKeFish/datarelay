@@ -118,18 +118,32 @@ export function describeListed({ category, source, label, names }: Listed, langu
 }
 
 /** Two oracles read the same data when their rules name the same number of the same page. */
-const sameData = (item: Listed) => [item.category, item.source, item.unit].join('\n')
+const sameNumber = (item: Listed) => [item.category, item.source].join('\n')
+const hasUnit = (item: Listed) => item.unit !== 'unitless'
+/**
+ * The unit is a label of whoever created the oracle. A copy without one joins the copies that
+ * have it. Copies that name different units stay apart: nobody can tell which one is right.
+ */
+function byUnit(same: Listed[]) {
+  const units = new Set(same.filter(hasUnit).map((item) => item.unit))
+  if (units.size < 2) return [same]
+  return [...new Set(same.map((item) => item.unit))].map((unit) =>
+    same.filter((item) => item.unit === unit),
+  )
+}
 export type Row = { item: Listed; copies: Listed[] }
 
 /**
  * One row for each piece of data. Anyone can register an oracle, so the same number is
  * often registered many times. The row shows the copy a contract should prefer: one with
- * a reading in force, then one the service keeps updated, then the one with most readings.
+ * a reading in force, then one the service keeps updated, then one that says its unit, then the
+ * one with most readings.
  */
 export function collapse(feeds: Listed[], now: number, service?: string): Row[] {
   const rank = (item: Listed) => [
     isFresh(item, now) ? 0 : 1,
     item.publisher === service ? 0 : 1,
+    hasUnit(item) ? 0 : 1,
     -item.seq,
     item.id,
   ]
@@ -141,8 +155,8 @@ export function collapse(feeds: Listed[], now: number, service?: string): Row[] 
   }
   const groups = new Map<string, Listed[]>()
   for (const item of feeds)
-    groups.set(sameData(item), [...(groups.get(sameData(item)) ?? []), item])
-  return [...groups.values()].map((group) => {
+    groups.set(sameNumber(item), [...(groups.get(sameNumber(item)) ?? []), item])
+  return [...groups.values()].flatMap(byUnit).map((group) => {
     const [item, ...copies] = group.sort(better)
     return { item, copies }
   })

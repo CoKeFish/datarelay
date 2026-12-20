@@ -264,6 +264,22 @@ test('the same data registered many times is one row, with the copy to prefer', 
       [4, []],
     ],
   )
+  // A copy that does not say its unit joins the ones that do, and those are shown.
+  const bare = [
+    { ...base, id: 6, seq: 8, unit: 'unitless', publisher: 'GSERVICE' },
+    { ...base, id: 7, publisher: 'GSERVICE' },
+  ]
+  assert.deepEqual(
+    collapse(bare, 20000, 'GSERVICE').map((row) => [row.item.id, row.copies.length]),
+    [[7, 1]],
+  )
+  // Someone else's label does not take the place of an oracle of the service.
+  assert.equal(
+    collapse([bare[0], { ...base, id: 8, unit: 'USD' }], 20000, 'GSERVICE')[0].item.id,
+    6,
+  )
+  // With two different units nobody can tell which copy the bare one belongs to.
+  assert.equal(collapse([...bare, { ...base, id: 8, unit: 'USD' }], 20000).length, 3)
   // The oracle with most readings comes first.
   assert.deepEqual(
     inOrder(rows, 20000).map((row) => row.item.id),

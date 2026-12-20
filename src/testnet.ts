@@ -265,6 +265,7 @@ export function wantedOf(members: Feed[]) {
     minutes: first.interval,
     change: web?.maxChange === undefined ? defaultChange : web.maxChange,
     group: members.length > 1 ? first.group?.name : undefined,
+    inForce: members.every((feed) => feed.inForce) || undefined,
   }
 }
 type Made = ServicePublication &

@@ -1,5 +1,5 @@
 import { t, decimalInput, label } from '../i18n'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ArrowUpRight, FlaskConical, RefreshCw, ShieldCheck, Truck } from 'lucide-react'
 import {
   event,
@@ -296,6 +296,8 @@ function Orders({ workspace, now, id, openCreate, viewProof }: Props) {
   )
 }
 
+const containerRate = { key: 'container' as const }
+
 /**
  * The payment example. Its first visit has no rate to pay with, so one button brings the
  * public container rate: the service already keeps that oracle, and nothing new is registered.
@@ -305,6 +307,12 @@ export function Playground(props: Props) {
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState('')
   const freight = workspace.data.feeds.filter((f) => isFreight(f.key))
+  const missing = !offline && !freight.length
+  // The page is read while the visitor looks at the button, so the rate comes sooner.
+  const early = useRef<ReturnType<typeof read>>(undefined)
+  useEffect(() => {
+    if (missing) early.current ??= read(containerRate, false)
+  }, [missing])
   if (offline || freight.some(onChain)) return <Orders key={freight.find(onChain)?.id} {...props} />
   // The rate was asked for and Testnet has not answered yet.
   const waiting = loading || freight.some((f) => !f.chainError && workspace.busy.includes(f.id))
@@ -315,9 +323,11 @@ export function Playground(props: Props) {
     setLoading(true)
     setFailed('')
     try {
-      const origin = { key: 'container' as const }
       const { name, interval } = sources.container
-      workspace.add([makeFeed(origin, name, interval, await read(origin, false))])
+      const reading =
+        (await early.current?.catch(() => undefined)) ?? (await read(containerRate, false))
+      early.current = undefined
+      workspace.add([makeFeed(containerRate, name, interval, reading, { inForce: true })])
     } catch (error) {
       setFailed(error instanceof Error ? error.message : 'Source unavailable.')
     } finally {

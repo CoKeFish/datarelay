@@ -264,16 +264,24 @@ export function Review({
   const [canOwn, setCanOwn] = useState(Boolean(wallet))
   // Whether the server creates the oracle for the visitor, and then owns it.
   const [byService, setByService] = useState(false)
+  // Until the server answers, nobody was asked who owns the oracle, so it cannot be published.
+  const [asked, setAsked] = useState(offline)
   const [fee, setFee] = useState(updateFee)
   const [updated, setUpdated] = useState<number>()
   useEffect(() => {
     if (offline) return
-    void serviceInfo(true).then((info) => {
+    const learn = (info: Awaited<ReturnType<typeof serviceInfo>>) => {
       setByService(Boolean(info.creates))
       if (info.wallets) setCanOwn(true)
       setFee(info.feePerReading ?? updateFee)
       setUpdated(info.feeUpdatedAt)
-    })
+      setAsked(true)
+    }
+    // What is known already comes first, and the fee of this moment after it.
+    void serviceInfo()
+      .then(learn)
+      .then(() => serviceInfo(true))
+      .then(learn)
   }, [])
   const names = drafts.map((d) => d.name.trim())
   const distinct = names.every(Boolean) && new Set(names).size === names.length
@@ -502,7 +510,7 @@ export function Review({
           <ArrowLeft />
           {t('Back')}
         </button>
-        <button className="primary" disabled={!valid}>
+        <button className="primary" disabled={!valid || !asked}>
           <Check />
           {offline
             ? t('Approve & create')

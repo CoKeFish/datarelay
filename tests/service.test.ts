@@ -118,6 +118,66 @@ test('an oracle that already exists gets the reading of whoever asks, once a min
   assert.deepEqual([again.seq, again.tx, sent.length], ['5', 'ab5', 1])
 })
 
+test('whoever only needs the reading in force gets it without a new publication', async (t) => {
+  const signer = Keypair.random()
+  const origin: Origin = { key: 'container' }
+  const rule = await buildRule(origin, signer.publicKey(), 'parser', limitsFor(origin, 62), 259200)
+  const now = Math.floor(Date.now() / 1000)
+  const period = { start: '2026-12-16', end: '2026-12-22' }
+  const day = (iso: string) => Date.parse(iso) / 86400000
+  const last = { value: 6230n, start_day: day(period.start), end_day: day(period.end) }
+  let observed = now - 3600
+  const sent: unknown[] = []
+  const registry = {
+    feed_id: async () => ({ result: 208n }),
+    get_feed: async () => ({ result: { rule, seq: 4n, version: 1 } }),
+    get_latest: async () => ({
+      result: { ...last, feed_id: 208n, observed_at: BigInt(observed), seq: 4n, version: 1 },
+    }),
+    publish_batch: async () => ({
+      async signAndSend() {
+        sent.push(1)
+        return {
+          sendTransactionResponse: { hash: 'ab' },
+          getTransactionResponse: { status: 'SUCCESS' },
+        }
+      },
+    }),
+  }
+  t.mock.method(contract.Client, 'from', async () => registry)
+  t.mock.method(rpcServer, 'getAccount', async () => ({}))
+  t.mock.method(rpcServer, 'getLatestLedger', async () => ({ sequence: 9, closeTime: now + 60 }))
+  t.mock.method(rpcServer, 'getEvents', async () => ({ events: [] }))
+  let value = 62.3
+  const ask = async () => {
+    const service = createService(signer.secret(), 'parser', async () => ({
+      ...period,
+      value,
+      evidence: 'source',
+      hash: '11'.repeat(32),
+      time: Date.now(),
+      sample: false,
+    }))
+    const wanted = { origins: [origin], minutes: 1440, change: 0.25, inForce: true }
+    return (await service.create(wanted)).feeds[0]
+  }
+  const made = await ask()
+  assert.deepEqual(
+    [made.id, made.seq, made.confirmed?.value, made.renewed],
+    ['208', '4', 62.3, undefined],
+  )
+  assert.equal(sent.length, 0)
+  // The page says another number now, so the old one is not served.
+  value = 63
+  assert.equal((await ask()).renewed, true)
+  assert.equal(sent.length, 1)
+  // The same number, about to expire, is confirmed again.
+  value = 62.3
+  observed = now - 259000
+  assert.equal((await ask()).renewed, true)
+  assert.equal(sent.length, 2)
+})
+
 test('work asked at once runs one piece at a time, in order', async () => {
   const inTurn = oneAtATime()
   const seen: string[] = []

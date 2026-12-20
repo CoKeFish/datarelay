@@ -8,11 +8,18 @@ import { keys, periods, type Key } from '../src/sources'
 export const mostItems = 8
 const changes = [0.25, 0.5, 1, null]
 
-export type Wanted = { origins: Origin[]; minutes: number; change: number | null; group?: string }
+export type Wanted = {
+  origins: Origin[]
+  minutes: number
+  change: number | null
+  group?: string
+  /** An oracle that exists is published again only when its reading changed or is about to expire. */
+  inForce?: boolean
+}
 
 /** Read a request to create. A mistake is named, and nothing else gets through. */
 export function parseWanted(body: unknown): Wanted {
-  const { items, minutes, change = 0.25, group } = (body ?? {}) as Record<string, unknown>
+  const { items, minutes, change = 0.25, group, inForce } = (body ?? {}) as Record<string, unknown>
   if (!Array.isArray(items) || !items.length || items.length > mostItems)
     throw Error(`Send between 1 and ${mostItems} numbers.`)
   if (typeof minutes !== 'number' || !Object.hasOwn(periods, minutes))
@@ -38,6 +45,7 @@ export function parseWanted(body: unknown): Wanted {
     minutes,
     change: change as number | null,
     group: typeof group === 'string' && origins.length > 1 ? group.trim() : undefined,
+    inForce: inForce === true || undefined,
   }
 }
 

@@ -376,20 +376,34 @@ export function createService(
   /**
    * Give oracles that already exist the reading that a visitor just asked for, so a request
    * always ends in a publication. One updated less than a minute ago keeps that reading, and
-   * one that refuses the new value keeps its last.
+   * one that refuses the new value keeps its last. With `inForce`, whoever asks only needs a
+   * reading to use, so nothing is published while the last one still says the same.
    */
-  async function renew(asked: { id: bigint; reading: Reading }[]) {
+  async function renew(asked: { id: bigint; reading: Reading }[], inForce = false) {
     const waiting = asked.filter(({ id }) => !justPublished(id))
     const entries = await Promise.all(waiting.map(({ id }) => load(id)))
-    const ready = waiting.flatMap(({ id, reading }, i): Prepared[] => {
-      const entry = entries[i]
-      if (!entry) return []
-      return [{ entry, reading, next: nextReading(id, entry.feed, entry.origin, reading) }]
-    })
-    await publishAll(ready)
+    const ready = await Promise.all(
+      waiting.map(async ({ id, reading }, i): Promise<Prepared[]> => {
+        const entry = entries[i]
+        if (!entry) return []
+        const next = nextReading(id, entry.feed, entry.origin, reading)
+        if (inForce) {
+          const { previous } = await lastReading(entry)
+          const { max_age } = entry.feed.rule
+          if (!schedule.shouldSend(previous, next, Number(max_age), false)) return []
+        }
+        return [{ entry, reading, next }]
+      }),
+    )
+    await publishAll(ready.flat())
   }
   /** Publish the first reading of the new oracles and say what each one is now. */
-  async function finish(made: Plan, owner: string, groupId?: bigint): Promise<Created> {
+  async function finish(
+    made: Plan,
+    owner: string,
+    groupId?: bigint,
+    inForce?: boolean,
+  ): Promise<Created> {
     const { origins, readings, rules, ids, isNew } = made
     // They are followed from now on, without waiting for the next look at the registry.
     followed.looked(0n, ids)
@@ -403,9 +417,8 @@ export function createService(
     })
     const published = items.length ? await publish(items) : []
     // Without a new reading the oracle still shows its last one, so a failure is only noted.
-    await renew(ids.flatMap((id, i) => (isNew[i] ? [] : [{ id, reading: readings[i] }]))).catch(
-      (error) => note('renew', error),
-    )
+    const known = ids.flatMap((id, i) => (isNew[i] ? [] : [{ id, reading: readings[i] }]))
+    await renew(known, inForce).catch((error) => note('renew', error))
     const client = await registry()
     const feeds = await Promise.all(
       origins.map(async (_, i) => {
@@ -464,7 +477,7 @@ export function createService(
       const { result } = await register(() => client.install_feeds({ owner: address, specs }))
       made.missing.forEach(({ i }, k) => (made.ids[i] = result[k]))
     }
-    return finish(made, address, groupId)
+    return finish(made, address, groupId, wanted.inForce)
   }
 
   /** What a wallet was asked to sign, until it answers or a few minutes pass. */

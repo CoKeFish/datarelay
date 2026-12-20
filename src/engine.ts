@@ -66,6 +66,8 @@ export type FeedState = {
   group?: { id: string; name: string }
   /** The passkey wallet that will own it. Without one, the service owns a public oracle. */
   ownedBy?: string
+  /** Asked for to be used at once: the reading in force is enough. */
+  inForce?: boolean
   chain?: ChainState
   chainError?: string
 }
@@ -273,7 +275,7 @@ export function makeFeed(
   name: string,
   interval: number,
   r: Reading,
-  extra: Pick<FeedState, 'maxChange' | 'group' | 'ownedBy'> = {},
+  extra: Pick<FeedState, 'maxChange' | 'group' | 'ownedBy' | 'inForce'> = {},
   id = crypto.randomUUID().slice(0, 8),
 ): Feed {
   return {
